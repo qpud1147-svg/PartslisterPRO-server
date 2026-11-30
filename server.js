@@ -1,4 +1,8 @@
-// QPUD Lister server — v513
+// QPUD Lister server — v514
+// v514: REPEAT BUYERS — each order keeps the buyer's eBay username (ebay_orders.buyer; one-time 2-year re-import fills in
+//       the past). Returns are logged in ebay_return_log (last 18 months filled in once, then kept up to date), so
+//       /api/orders/list gives buyerStats for the buyers on the page and GET /api/orders/buyer/:name lists a buyer's
+//       past orders and returns. eBay's account deletion notices also blank that buyer on your orders and returns.
 // v513: the live listings list loads 5 pages at a time instead of one by one (Active refresh, counts, swaps) — much quicker.
 // v512: /api/active/item also gives the category and each specific's separate values (for List Another from the Active page).
 // v511: Performance page (/performance, performance.html) + GET /api/performance — seller standards (current + projected) and
@@ -401,6 +405,14 @@ async function setupDatabase() {
     ALTER TABLE ebay_orders ADD COLUMN IF NOT EXISTS ship_service TEXT;   -- v494: the shipping service the buyer picked (eBay's code)
     ALTER TABLE ebay_orders ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;      -- v490
     ALTER TABLE ebay_orders ADD COLUMN IF NOT EXISTS delivery_checked TIMESTAMPTZ;  -- v490
+    ALTER TABLE ebay_orders ADD COLUMN IF NOT EXISTS buyer TEXT;                       -- v514: the buyer's eBay username
+    CREATE INDEX IF NOT EXISTS ebay_orders_buyer_idx ON ebay_orders (user_id, lower(buyer));
+    CREATE TABLE IF NOT EXISTS ebay_return_log (                                       -- v514: every return, for repeat-buyer history
+      user_id INTEGER NOT NULL, return_id TEXT NOT NULL, order_id TEXT, item_id TEXT, buyer TEXT, reason TEXT,
+      state TEXT, status TEXT, amount NUMERIC, created_at TIMESTAMPTZ, updated_at TIMESTAMPTZ DEFAULT now(),
+      PRIMARY KEY (user_id, return_id));
+    CREATE INDEX IF NOT EXISTS ebay_return_log_buyer_idx ON ebay_return_log (user_id, lower(buyer));
+    ALTER TABLE ebay_connections ADD COLUMN IF NOT EXISTS returns_logged_at TIMESTAMPTZ;   -- v514: the 18-month returns fill-in ran
     -- v319: what was in each order (for the Orders page) + whether it has shipped
     CREATE TABLE IF NOT EXISTS ebay_order_items (
       user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -1459,6 +1471,7 @@ function mapOrder(o) {
     shipStatus: o.orderFulfillmentStatus || null,          // v319: NOT_STARTED / IN_PROGRESS / FULFILLED
     note: o.buyerCheckoutNotes ? String(o.buyerCheckoutNotes).slice(0, 1000) : null,   // v487
     service: String(((((o.fulfillmentStartInstructions || [])[0] || {}).shippingStep || {}).shippingServiceCode) || '').slice(0, 100) || null,   // v494
+    buyer: (o.buyer && o.buyer.username) ? String(o.buyer.username).slice(0, 80) : null,   // v514
     lineItems: (o.lineItems || []).map(li => ({            // v319: what was sold (no buyer details)
       lineItemId: String(li.lineItemId || ''),
       itemId: li.legacyItemId ? String(li.legacyItemId) : null,
@@ -1475,18 +1488,19 @@ async function saveOrders(userId, orders) {
   const values = [];
   const params = [];
   orders.forEach((o, i) => {
-    const b = i * 15;   // v494: + ship_service   // v309: + tax, v312: + refunded, v314: + refunded_tax, v319: + ship_status, v487: + buyer_note
-    values.push(`($${b + 1},$${b + 2},$${b + 3},$${b + 4},$${b + 5},$${b + 6},$${b + 7},$${b + 8},$${b + 9},$${b + 10},$${b + 11},$${b + 12},$${b + 13},$${b + 14},$${b + 15})`);
-    params.push(userId, o.orderId, o.created, o.total, o.payout, o.fees, o.items, o.status, o.counted, o.tax, o.refunded, o.refundedTax, o.shipStatus, o.note, o.service);
+    const b = i * 16;   // v514: + buyer   // v494: + ship_service   // v309: + tax, v312: + refunded, v314: + refunded_tax, v319: + ship_status, v487: + buyer_note
+    values.push(`($${b + 1},$${b + 2},$${b + 3},$${b + 4},$${b + 5},$${b + 6},$${b + 7},$${b + 8},$${b + 9},$${b + 10},$${b + 11},$${b + 12},$${b + 13},$${b + 14},$${b + 15},$${b + 16})`);
+    params.push(userId, o.orderId, o.created, o.total, o.payout, o.fees, o.items, o.status, o.counted, o.tax, o.refunded, o.refundedTax, o.shipStatus, o.note, o.service, o.buyer);
   });
   await pool.query(
-    `INSERT INTO ebay_orders (user_id, order_id, created_at, total, payout, fees, item_count, status, counted, tax, refunded, refunded_tax, ship_status, buyer_note, ship_service)
+    `INSERT INTO ebay_orders (user_id, order_id, created_at, total, payout, fees, item_count, status, counted, tax, refunded, refunded_tax, ship_status, buyer_note, ship_service, buyer)
      VALUES ${values.join(',')}
      ON CONFLICT (user_id, order_id) DO UPDATE SET
        created_at = EXCLUDED.created_at, total = EXCLUDED.total, payout = EXCLUDED.payout,
        fees = EXCLUDED.fees, item_count = EXCLUDED.item_count, status = EXCLUDED.status, counted = EXCLUDED.counted,
        tax = EXCLUDED.tax, refunded = EXCLUDED.refunded, refunded_tax = EXCLUDED.refunded_tax, ship_status = EXCLUDED.ship_status, buyer_note = EXCLUDED.buyer_note,
-       ship_service = COALESCE(EXCLUDED.ship_service, ebay_orders.ship_service)`,
+       ship_service = COALESCE(EXCLUDED.ship_service, ebay_orders.ship_service),
+       buyer = COALESCE(EXCLUDED.buyer, ebay_orders.buyer)`,
     params
   );
   // v319: the items in each order
@@ -1530,6 +1544,8 @@ async function syncOrders(userId) {
     if (!conn.last_sync || (conn.orders_v || 0) < 6) {   // v319: order items for the Orders page — re-import once
       historyFrom = new Date(started.getTime() - HISTORY_DAYS * 86400000);
       filter = `creationdate:[${historyFrom.toISOString()}..]`;
+    } else if ((conn.orders_v || 0) < 9) {   // v514: once — the full 2 years again, to fill in each order's buyer
+      filter = `creationdate:[${new Date(started.getTime() - HISTORY_DAYS * 86400000).toISOString()}..]`;
     } else if ((conn.orders_v || 0) < 8) {   // v487: once — the last 30 days again, to pick up buyer notes; v494: again for the shipping service
       filter = `creationdate:[${new Date(started.getTime() - 30 * 86400000).toISOString()}..]`;
     } else {
@@ -1565,10 +1581,11 @@ async function syncOrders(userId) {
     }
     await pool.query(
       `UPDATE ebay_connections SET last_sync = $2, last_error = NULL,
-         history_from = COALESCE($3, history_from), orders_v = 8 WHERE user_id = $1`,   // v494: was 7   // v487: was 6   // v313: was 3, v314: was 4, v319: was 5
+         history_from = COALESCE($3, history_from), orders_v = 9 WHERE user_id = $1`,   // v514: was 8   // v494: was 7   // v487: was 6   // v313: was 3, v314: was 4, v319: was 5
       [userId, started, historyFrom]
     );
     await syncFees(userId);   // v307: fees import has its own error handling
+    logReturns(userId).catch(e => console.warn('[return log]', e.message));   // v514: keep the returns history current
   } catch (e) {
     console.error('[ebay sync]', e.message);
     await pool.query('UPDATE ebay_connections SET last_error = $2 WHERE user_id = $1', [userId, String(e.message).slice(0, 500)]).catch(() => {});
@@ -1848,6 +1865,11 @@ app.post(DELETION_PATH, express.raw({ type: '*/*', limit: '64kb' }), async (req,
         `SELECT user_id FROM ebay_connections WHERE (ebay_username IS NOT NULL AND lower(ebay_username) = lower($1)) OR (ebay_eias IS NOT NULL AND ebay_eias = $2)`,
         [username || '#none#', eias || '#none#']);
       for (const row of r.rows) { await wipeEbayConnection(row.user_id); console.log('[ebay deletion] wiped eBay data for account', row.user_id); }
+      if (username) {   // v514: the deleted account may be a buyer of yours — take their name off your orders and returns
+        const a = await pool.query('UPDATE ebay_orders SET buyer = NULL WHERE lower(buyer) = lower($1)', [username]);
+        const b = await pool.query('UPDATE ebay_return_log SET buyer = NULL WHERE lower(buyer) = lower($1)', [username]);
+        if (a.rowCount || b.rowCount) console.log('[ebay deletion] removed a deleted buyer from', a.rowCount, 'orders and', b.rowCount, 'returns');
+      }
     }
   } catch (e) { console.error('[ebay deletion] wipe failed:', e.message); return res.status(500).end(); }
   res.status(200).end();
@@ -2236,16 +2258,17 @@ app.get('/api/orders/list', requireUser, async (req, res) => {
     if (!conn || !conn.refresh_enc) return res.json({ connected: false });
     const days = Math.max(1, Math.min(730, parseInt(req.query.days, 10) || 31));
     const tz = safeTimeZone(String(req.query.tz || 'UTC'));
-    if ((conn.orders_v || 0) < 8 && !syncing.has(req.user.id) && !conn.last_error) syncOrders(req.user.id);   // v494: was < 7 (shipping service)   // v487: was < 6 (notes)
+    if ((conn.orders_v || 0) < 9 && !syncing.has(req.user.id) && !conn.last_error) syncOrders(req.user.id);   // v514: was < 8 (buyers)
+    if (!conn.returns_logged_at) logReturns(req.user.id).catch(e => console.warn('[return log]', e.message));   // v514: first time, fill in 18 months of returns   // v494: was < 7 (shipping service)   // v487: was < 6 (notes)
     const r = await pool.query(
       `SELECT o.order_id, o.created_at, to_char(o.created_at AT TIME ZONE $2, 'YYYY-MM-DD HH24:MI') AS sold_local,
-              o.total::float, o.tax::float, o.refunded::float, o.refunded_tax::float, o.counted, o.status, o.ship_status, o.buyer_note, o.ship_service, o.delivered_at,
+              o.total::float, o.tax::float, o.refunded::float, o.refunded_tax::float, o.counted, o.status, o.ship_status, o.buyer_note, o.ship_service, o.delivered_at, o.buyer,
               COALESCE(json_agg(json_build_object('itemId', i.item_id, 'sku', i.sku, 'title', i.title, 'qty', i.qty, 'price', i.price::float)
                          ORDER BY i.line_item_id) FILTER (WHERE i.line_item_id IS NOT NULL), '[]') AS items
          FROM ebay_orders o
          LEFT JOIN ebay_order_items i ON i.user_id = o.user_id AND i.order_id = o.order_id
         WHERE o.user_id = $1 AND (o.created_at AT TIME ZONE $2)::date > (now() AT TIME ZONE $2)::date - $3::int
-        GROUP BY o.order_id, o.created_at, o.total, o.tax, o.refunded, o.refunded_tax, o.counted, o.status, o.ship_status, o.buyer_note, o.ship_service, o.delivered_at
+        GROUP BY o.order_id, o.created_at, o.total, o.tax, o.refunded, o.refunded_tax, o.counted, o.status, o.ship_status, o.buyer_note, o.ship_service, o.delivered_at, o.buyer
         ORDER BY o.created_at DESC
         LIMIT 3000`,
       [req.user.id, tz, days]
@@ -2267,13 +2290,101 @@ app.get('/api/orders/list', requireUser, async (req, res) => {
         note: x.buyer_note || null,   // v487
         serviceCode: x.ship_service || null,   // v494
         service: x.ship_service ? shipServiceName(x.ship_service) : null,
-        delivered: x.delivered_at || null   // v490
-      }))
+        delivered: x.delivered_at || null,   // v490
+        buyer: x.buyer || null   // v514
+      })),
+      buyerStats: await buyerStatsFor(req.user.id, r.rows.map(x => x.buyer))   // v514: repeat buyers on this page
     });
   } catch (e) {
     console.error('[orders list]', e);
     res.status(500).json({ error: 'Could not load orders' });
   }
+});
+
+// v514: REPEAT BUYERS ───────────────────────────────────────────────────────────────────────────────
+// return reasons that count against you (defects) — the badge turns red for these
+const DEFECT_REASONS = ['NOT_AS_DESCRIBED', 'DIFFERENT_FROM_LISTING', 'DEFECTIVE_ITEM', 'ARRIVED_DAMAGED', 'MISSING_PARTS',
+  'WRONG_ITEM', 'BUYER_RECEIVED_WRONG_ITEM', 'FAKE_OR_COUNTERFEIT'];
+async function buyerStatsFor(uid, names) {
+  const list = [...new Set((names || []).filter(Boolean).map(n => String(n).toLowerCase()))];
+  if (!list.length) return {};
+  const out = {};
+  try {
+    (await pool.query(`SELECT lower(buyer) AS b, COUNT(*)::int AS n FROM ebay_orders WHERE user_id = $1 AND lower(buyer) = ANY($2) GROUP BY 1`, [uid, list]))
+      .rows.forEach(x => { out[x.b] = { orders: x.n, returns: 0, defects: 0 }; });
+    (await pool.query(`SELECT lower(buyer) AS b, COUNT(*)::int AS n, COUNT(*) FILTER (WHERE upper(reason) = ANY($3))::int AS d
+                         FROM ebay_return_log WHERE user_id = $1 AND lower(buyer) = ANY($2) GROUP BY 1`, [uid, list, DEFECT_REASONS]))
+      .rows.forEach(x => { out[x.b] = Object.assign(out[x.b] || { orders: 0 }, { returns: x.n, defects: x.d }); });
+  } catch (e) { console.warn('[buyer stats]', e.message); }
+  return out;
+}
+// save returns into the log. First time: the last 18 months (eBay's limit), 90 days at a time; after that: the last 30 days.
+const returnLogBusy = new Set();
+async function logReturns(uid) {
+  if (returnLogBusy.has(uid)) return;
+  returnLogBusy.add(uid);
+  try {
+    const conn = await getConnection(uid);
+    if (!conn || !conn.refresh_enc) return;
+    const full = !conn.returns_logged_at;
+    const now = Date.now(), span = 90 * 86400000, back = full ? 545 * 86400000 : 30 * 86400000;
+    for (let to = now; to > now - back; to -= span) {
+      const from = Math.max(now - back, to - span);
+      for (let page = 1; page <= 50; page++) {
+        const q = new URLSearchParams({ role: 'SELLER', limit: '200', offset: String(page),
+          creation_date_range_from: new Date(from).toISOString(), creation_date_range_to: new Date(to).toISOString() });
+        const d = await poCall(uid, 'GET', '/return/search?' + q);
+        const ms = (d && d.members) || [];
+        await saveReturnLog(uid, ms.map(mapReturn));
+        const pages = d && d.paginationOutput && Number(d.paginationOutput.totalPages);
+        if (ms.length < 200 || (pages && page >= pages)) break;
+      }
+    }
+    if (full) await pool.query('UPDATE ebay_connections SET returns_logged_at = now() WHERE user_id = $1', [uid]);
+  } finally { returnLogBusy.delete(uid); }
+}
+async function saveReturnLog(uid, rows) {
+  for (const x of rows) {
+    if (!x || !x.id) continue;
+    await pool.query(
+      `INSERT INTO ebay_return_log (user_id, return_id, order_id, item_id, buyer, reason, state, status, amount, created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, now())
+       ON CONFLICT (user_id, return_id) DO UPDATE SET order_id = COALESCE(EXCLUDED.order_id, ebay_return_log.order_id),
+         item_id = COALESCE(EXCLUDED.item_id, ebay_return_log.item_id), buyer = COALESCE(EXCLUDED.buyer, ebay_return_log.buyer),
+         reason = COALESCE(EXCLUDED.reason, ebay_return_log.reason), state = EXCLUDED.state, status = EXCLUDED.status,
+         amount = COALESCE(EXCLUDED.amount, ebay_return_log.amount), updated_at = now()`,
+      [uid, x.id, x.orderId || null, x.itemId || null, x.buyer || null, x.reason || null, x.state || null, x.status || null,
+       x.amount != null ? x.amount : null, x.created || null]).catch(e => console.warn('[return log save]', e.message));
+  }
+}
+// one buyer's history with you: past orders (with items) and returns
+app.get('/api/orders/buyer/:name', requireUser, async (req, res) => {
+  const name = String(req.params.name || '').trim().slice(0, 80);
+  if (!name) return res.status(400).json({ error: 'Missing buyer' });
+  try {
+    const tz = safeTimeZone(String(req.query.tz || 'UTC'));
+    const o = await pool.query(
+      `SELECT o.order_id, to_char(o.created_at AT TIME ZONE $3, 'YYYY-MM-DD') AS sold, o.total::float, o.tax::float, o.refunded::float, o.refunded_tax::float,
+              o.counted, o.ship_status,
+              COALESCE(json_agg(json_build_object('itemId', i.item_id, 'title', i.title, 'qty', i.qty, 'price', i.price::float) ORDER BY i.line_item_id)
+                FILTER (WHERE i.line_item_id IS NOT NULL), '[]') AS items
+         FROM ebay_orders o LEFT JOIN ebay_order_items i ON i.user_id = o.user_id AND i.order_id = o.order_id
+        WHERE o.user_id = $1 AND lower(o.buyer) = lower($2)
+        GROUP BY o.order_id, o.created_at, o.total, o.tax, o.refunded, o.refunded_tax, o.counted, o.ship_status
+        ORDER BY o.created_at DESC LIMIT 200`, [req.user.id, name, tz]);
+    const r = await pool.query(
+      `SELECT return_id, order_id, item_id, reason, state, status, amount::float, to_char(created_at AT TIME ZONE $3, 'YYYY-MM-DD') AS opened
+         FROM ebay_return_log WHERE user_id = $1 AND lower(buyer) = lower($2) ORDER BY created_at DESC LIMIT 200`, [req.user.id, name, tz]);
+    const conn = await getConnection(req.user.id);
+    res.json({
+      buyer: name,
+      orders: o.rows.map(x => ({ id: x.order_id, sold: x.sold, total: Math.round((x.total + x.tax) * 100) / 100,
+        refunded: Math.round((x.refunded + x.refunded_tax) * 100) / 100, cancelled: !x.counted, ship: x.ship_status || null, items: x.items })),
+      returns: r.rows.map(x => ({ id: x.return_id, orderId: x.order_id, itemId: x.item_id, reason: x.reason || '', defect: DEFECT_REASONS.includes(String(x.reason || '').toUpperCase()),
+        state: x.state || '', status: x.status || '', amount: x.amount, opened: x.opened })),
+      returnsSince: conn && conn.returns_logged_at ? new Date(Date.now() - 545 * 86400000).toISOString().slice(0, 10) : null
+    });
+  } catch (e) { console.error('[buyer history]', e.message); res.status(500).json({ error: 'Could not load this buyer' }); }
 });
 
 async function swapLookup(uid) {   // v485: order_id|sold_item → swap, and sold_item → swap
@@ -6004,6 +6115,7 @@ async function loadReturns(userId, view) {
     if (closed) q.set('creation_date_range_from', from);
     const d = await poCall(userId, 'GET', '/return/search?' + q);
     ((d && d.members) || []).forEach(m => out.push(mapReturn(m)));
+    saveReturnLog(userId, out.filter(x => x.kind === 'return')).catch(() => {});   // v514: keep the repeat-buyer history current
   } catch (e) { errors.push('Returns: ' + e.message); }
   try {
     const d = await poCall(userId, 'GET', '/inquiry/search?' + new URLSearchParams({ limit: '200' }));
@@ -7231,5 +7343,5 @@ setupDatabase()
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v426 listening on ' + PORT)))   // v427
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v427 listening on ' + PORT)))   // v428
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v428 listening on ' + PORT)))   // v429
-  .then(() => app.listen(PORT, () => console.log('QPUD Lister v513 listening on ' + PORT)))
+  .then(() => app.listen(PORT, () => console.log('QPUD Lister v514 listening on ' + PORT)))
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });

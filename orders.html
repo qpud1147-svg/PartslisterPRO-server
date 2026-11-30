@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Orders v451</title>
+<title>QPUD Lister Orders v452</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v382: switching views is instant; browser reload / Refresh really reloads. v381: no sign-in flash; the other pages load in the background. v380: comes back instantly — shows what this page loaded last time, then quietly updates from eBay (kept in this browser tab only). -->
@@ -285,6 +285,19 @@
   @keyframes pulse { 50% { opacity: 0.3; } }
   a.ship-done { background: #9a7a4a !important; color: #1a1a1a !important; opacity: .8; }   /* v444: Ship already clicked — half gray, half orange */
   a.ship-done:hover { opacity: 1; }
+  .rb-badge{display:inline-block;align-self:flex-start;margin:6px 0 0 6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;background:#2563eb;border:1px solid #60a5fa;cursor:pointer;}
+  .rb-badge.bad{background:#d9303a;border-color:#f87171;}
+  .rb-ov{position:fixed;inset:0;z-index:2500;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;}
+  .rb-box{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:8px;width:min(560px,100%);max-height:85vh;overflow:auto;padding:16px 18px;}
+  .rb-x{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;}
+  .rb-h{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;margin-bottom:4px;}
+  .rb-sum{font-size:14px;margin-bottom:10px;} .rb-red{color:#f87171;font-weight:700;}
+  .rb-m{font-size:12px;color:var(--muted);}
+  .rb-o{padding:8px 0;border-top:1px solid var(--border);}
+  .rb-row{display:flex;gap:10px;align-items:center;font-size:13px;} .rb-d{color:var(--muted);} .rb-p{font-weight:700;color:var(--success);}
+  .rb-tag{font-size:11px;padding:1px 6px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);}
+  .rb-i{font-size:13px;margin-top:2px;}
+  .rb-r{font-size:12px;margin-top:3px;color:var(--muted);} .rb-r.bad{color:#f87171;font-weight:700;}
   .svc-badge{display:inline-block;align-self:flex-start;margin-top:6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;background:#7c3aed;border:1px solid #a78bfa;}
 </style>
 </head>
@@ -293,7 +306,7 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v451</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v452</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
     <!-- v318: was Home / Sales / Listings (the active page)
@@ -540,6 +553,7 @@ function render() {
       const shipA = Math.max(0, Math.round((o.total - (Number(it.price) || 0)) * 100) / 100);
       const A = mkRow('sw2-orig', 'Original sold', it.itemId, it.title, money2.format(Number(it.price) || o.total), '', soldTxt, it.sku, () => openOrder(o.id), shipA > 0 ? '+' + money2.format(shipA) + ' shipping' : 'Free shipping');
       { const sv = svcBadge(o); if (sv) A.bd.append(sv); }   // v442
+      { const rb = buyerBadge(o); if (rb) A.bd.append(rb); }   // v452
       if (o.note) A.bd.append(noteBox(o));
       const B = mkRow('sw2-ship', 'Swapped in — ship this one', sw.oldItem, sw.oldTitle, sw.oldPrice != null ? money2.format(sw.oldPrice) : '—', 'older listing', 'Item #' + sw.oldItem, sw.oldSku, () => openListing(sw.oldItem, sw.oldSku, sw.oldTitle, 'Swapped in — the one you shipped'));
       const shipInB = (k === 'toship' || k === 'partial');   // v440: Ship sits in the row you actually ship
@@ -596,6 +610,7 @@ function render() {
     if (o.items[0] && o.items[0].sku) body.append(skuLine(o.items[0]));
     else if (o.items[0]) { const ns = document.createElement('div'); ns.className = 'ebl-sub'; ns.style.opacity = '.55'; ns.textContent = 'No SKU'; body.append(ns); }
     { const sv = svcBadge(o); if (sv) body.append(sv); }   // v442: the buyer picked a faster service
+    { const rb = buyerBadge(o); if (rb) body.append(rb); }   // v452: bought from you before
     if (o.note) body.append(noteBox(o));   // v427: the buyer's checkout note, before you ship
     if ((k === 'toship' || k === 'partial') && !o.items.some(i => i.swap)) { const sb2 = shipBtn(o); sb2.textContent = (o.ship === 'IN_PROGRESS' ? 'Partly shipped' : 'Paid') + ' \u00b7 Ship'; topRight(row).prepend(sb2); }   // v438: top right, where the Paid badge was; v439: says Paid   // swapped orders get it on the "Ship this one" line instead   // v420: straight to eBay's label page for this order
     o.items.forEach(i => { const sb = swapBox(o, i); if (sb) body.append(sb); });   // v409
@@ -661,6 +676,58 @@ const ageOf = (iso) => { const d = Math.floor((Date.now() - Date.parse(iso)) / 8
 // v420: eBay's own shipping-label page for one order (same address as "Get shipping label" in Seller Hub).
 // v421: opens in a new tab every time, or in one reused eBay tab (Settings → Orders → Ship button).
 // v442: "Buyer selected USPS Priority Mail" — only for the services listed in Settings → Orders → Buyer's shipping choice
+// v452: REPEAT BUYER — "↺ Repeat buyer · 3 orders" when this buyer bought from you before; red when one of their returns
+// counted against you (not as described, damaged, defective, wrong item, missing parts). Click to see their history.
+let buyerStats = {};
+const DEFECT_TXT = { NOT_AS_DESCRIBED: 'Doesn’t match description or photos', DIFFERENT_FROM_LISTING: 'Doesn’t match description or photos',
+  DEFECTIVE_ITEM: 'Doesn’t work or is defective', ARRIVED_DAMAGED: 'Arrived damaged', MISSING_PARTS: 'Missing parts or pieces',
+  WRONG_ITEM: 'Received the wrong item', BUYER_RECEIVED_WRONG_ITEM: 'Received the wrong item', FAKE_OR_COUNTERFEIT: 'Doesn’t seem authentic',
+  NO_LONGER_NEED_ITEM: 'Changed my mind', ORDERED_ACCIDENTALLY: 'Ordered by mistake', ORDERED_WRONG_ITEM: 'Ordered by mistake', WRONG_SIZE: 'Doesn’t fit',
+  FOUND_BETTER_PRICE: 'Found a better price', ARRIVED_LATE: 'Arrived too late', OTHER: 'Other' };
+const retReasonTxt = (r) => DEFECT_TXT[String(r || '').toUpperCase()] || String(r || '').toLowerCase().replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+function buyerBadge(o) {
+  if (!o || !o.buyer) return null;
+  const st = buyerStats[String(o.buyer).toLowerCase()];
+  if (!st || (st.orders < 2 && !st.returns)) return null;
+  const bad = st.defects > 0;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'rb-badge' + (bad ? ' bad' : '');
+  b.textContent = (bad ? '⚠ ' : '↺ ') + 'Repeat buyer · ' + st.orders + ' order' + (st.orders === 1 ? '' : 's') +
+    (st.returns ? ' · ' + st.returns + ' return' + (st.returns === 1 ? '' : 's') : '') + (bad ? ' (' + st.defects + ' hurt your account)' : '');
+  b.title = 'See what ' + o.buyer + ' bought before and any returns';
+  b.onclick = (e) => { e.stopPropagation(); openBuyer(o.buyer); };
+  return b;
+}
+async function openBuyer(name) {
+  let ov = document.getElementById('rb-ov');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'rb-ov'; ov.className = 'rb-ov';
+    ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+    document.body.append(ov);
+  }
+  ov.innerHTML = '<div class="rb-box"><button type="button" class="rb-x" aria-label="Close" onclick="document.getElementById(\'rb-ov\').remove()">×</button><div class="rb-h">' + esc(name) + '</div><div class="rb-m">Loading…</div></div>';
+  const box = ov.querySelector('.rb-box');
+  try {
+    const r = await fetch('/api/orders/buyer/' + encodeURIComponent(name) + '?tz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'));
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || ('server ' + r.status));
+    const retByOrder = {};
+    (d.returns || []).forEach(x => { (retByOrder[x.orderId || ''] = retByOrder[x.orderId || ''] || []).push(x); });
+    const defects = (d.returns || []).filter(x => x.defect).length;
+    let h = '<div class="rb-sum">' + (d.orders || []).length + ' order' + ((d.orders || []).length === 1 ? '' : 's') + ' · ' + (d.returns || []).length + ' return' + ((d.returns || []).length === 1 ? '' : 's') +
+      (defects ? ' · <span class="rb-red">' + defects + ' hurt your account</span>' : '') + '</div>';
+    h += (d.orders || []).map(o => {
+      const rets = retByOrder[o.id] || [];
+      return '<div class="rb-o"><div class="rb-row"><span class="rb-d">' + esc(o.sold) + '</span><span class="rb-p">$' + Number(o.total || 0).toFixed(2) + '</span>' +
+        (o.cancelled ? '<span class="rb-tag">Cancelled</span>' : o.refunded > 0 ? '<span class="rb-tag">Refunded $' + Number(o.refunded).toFixed(2) + '</span>' : '') + '</div>' +
+        (o.items || []).map(i => '<div class="rb-i">' + esc(i.title || i.itemId) + (i.qty > 1 ? ' ×' + i.qty : '') + '</div>').join('') +
+        rets.map(x => '<div class="rb-r' + (x.defect ? ' bad' : '') + '">Return ' + esc(x.opened || '') + ' · ' + esc(retReasonTxt(x.reason)) + (x.defect ? ' · counts against you' : '') + '</div>').join('') + '</div>';
+    }).join('');
+    const loose = (d.returns || []).filter(x => !(d.orders || []).some(o => o.id === x.orderId));
+    if (loose.length) h += '<div class="rb-m" style="margin-top:8px">Returns on older orders:</div>' + loose.map(x => '<div class="rb-r' + (x.defect ? ' bad' : '') + '">Return ' + esc(x.opened || '') + ' · ' + esc(retReasonTxt(x.reason)) + (x.defect ? ' · counts against you' : '') + '</div>').join('');
+    h += '<div class="rb-m" style="margin-top:10px">Orders go back 2 years; returns ' + (d.returnsSince ? 'back to ' + esc(d.returnsSince) : 'are still being filled in — check again in a few minutes') + '.</div>';
+    box.querySelector('.rb-m').outerHTML = h;
+  } catch (e) { box.querySelector('.rb-m').textContent = 'Couldn’t load this buyer: ' + e.message; }
+}
 function svcBadge(o) {
   if (!o || !o.service) return null;
   const list = Array.isArray(orderSet.priorityServices) ? orderSet.priorityServices : ['Priority'];
@@ -1053,6 +1120,7 @@ async function showDetail(id, solo) {
   if (o.refunded > 0) head.append(el('span', '', 'Refunded ' + money2.format(o.refunded)));
   box.append(head);
   { const sv = svcBadge(o); if (sv) { sv.style.margin = '0 0 8px'; box.append(sv); } }   // v442
+  { const rb = buyerBadge(o); if (rb) { rb.style.margin = '0 0 8px 6px'; box.append(rb); } }   // v452
   if (o.note) box.append(noteBox(o));   // v427
   o.items.forEach(it => { if (it.swap) { const st = document.createElement('div'); st.innerHTML = swapTagHTML(it.swap); box.append(st.firstChild); } });   // v426
   }
@@ -1163,6 +1231,7 @@ async function loadOrders() {
   if (!d) { err.textContent = 'Could not load your orders.'; err.style.display = 'block'; return; }
   if (!d.connected) { ordInfo = d; ordBadge(); document.getElementById('o-note').style.display = ''; setText('o-note', 'eBay isn\u2019t connected yet' + ' — connect it in Settings → ' + (me.isAdmin ? 'Admin' : 'eBay') + '.'); orders = []; render(); return; }
   orders = d.orders || [];
+  buyerStats = d.buyerStats || {};   // v452
   if (shipHold) { const h = orders.find(x => x.id === shipHold.id); if (h && h.ship === 'FULFILLED') h.ship = shipHold.ship; }   // v445: the order you just clicked Ship on stays until the next click
   // setText('o-note', !d.ready ? 'Importing order details from eBay — this takes a minute, once…'
   //   : 'From eBay · updated ' + timeAgo(d.lastSync) + (d.syncing ? ' · updating now…' : ''));
