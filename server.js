@@ -1,4 +1,5 @@
-// QPUD Lister server — v512
+// QPUD Lister server — v513
+// v513: the live listings list loads 5 pages at a time instead of one by one (Active refresh, counts, swaps) — much quicker.
 // v512: /api/active/item also gives the category and each specific's separate values (for List Another from the Active page).
 // v511: Performance page (/performance, performance.html) + GET /api/performance — seller standards (current + projected) and
 //       service metrics (not as described / not received) from eBay's Analytics API; cached 30 min.
@@ -4892,22 +4893,26 @@ app.post('/api/yolo', requireUser, express.json(), async (req, res) => {
 });
 // v428: all live listings (photo, title, price, SKU, start) — kept 10 minutes so the Active page and the YOLO check don't ask eBay every time
 const liveCache = new Map();   // userId → { at, items }
+// v513: faster — page 1 first (to learn how many pages), then the rest 5 at a time side by side instead of one after another;
+// and two refreshes at once share the same trip to eBay.
+const liveInflight = new Map();
 async function fetchLiveList(userId, force) {
   const c = liveCache.get(userId);
   if (!force && c && Date.now() - c.at < 10 * 60000) return c.items;
-  const items = [];
-  let page = 1, pages = 1;
-  while (page <= pages && page <= 30) {
-    const xml = await tradingCall(userId, 'GetMyeBaySelling',
-      `<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>${page}</PageNumber></Pagination></ActiveList>` +
-      '<ScheduledList><Include>false</Include></ScheduledList><SoldList><Include>false</Include></SoldList><UnsoldList><Include>false</Include></UnsoldList><BidList><Include>false</Include></BidList><DeletedFromSoldList><Include>false</Include></DeletedFromSoldList><DeletedFromUnsoldList><Include>false</Include></DeletedFromUnsoldList>');
-    const active = xmlTag(xml, 'ActiveList') || '';
-    if (page === 1) pages = parseInt(xmlTag(xmlTag(active, 'PaginationResult') || '', 'TotalNumberOfPages') || '1', 10) || 1;
-    const got = active.match(/<Item>[\s\S]*?<\/Item>/g) || [];
-    for (const it of got) {
+  if (liveInflight.has(userId)) return liveInflight.get(userId);
+  const job = (async () => {
+    const getPage = async (page) => {
+      const xml = await tradingCall(userId, 'GetMyeBaySelling',
+        `<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>${page}</PageNumber></Pagination></ActiveList>` +
+        '<ScheduledList><Include>false</Include></ScheduledList><SoldList><Include>false</Include></SoldList><UnsoldList><Include>false</Include></UnsoldList><BidList><Include>false</Include></BidList><DeletedFromSoldList><Include>false</Include></DeletedFromSoldList><DeletedFromUnsoldList><Include>false</Include></DeletedFromUnsoldList>');
+      const active = xmlTag(xml, 'ActiveList') || '';
+      const pages = parseInt(xmlTag(xmlTag(active, 'PaginationResult') || '', 'TotalNumberOfPages') || '1', 10) || 1;
+      return { pages, items: (active.match(/<Item>[\s\S]*?<\/Item>/g) || []).map(toItem) };
+    };
+    const toItem = (it) => {
       const ld = xmlTag(it, 'ListingDetails') || '';
       const qty = parseInt(xmlTag(it, 'QuantityAvailable') || xmlTag(it, 'Quantity') || '1', 10);
-      items.push({
+      return {
         itemId: xmlTag(it, 'ItemID') || '',
         title: xmlDecode(xmlTag(it, 'Title') || ''),
         sku: xmlDecode(xmlTag(it, 'SKU') || ''),
@@ -4924,13 +4929,22 @@ async function fetchLiveList(userId, force) {
           const c = parseFloat(xmlTag(sd, 'ShippingServiceCost') || '');
           return Number.isFinite(c) ? c : null;
         })()
-      });
+      };
+    };
+    const first = await getPage(1);
+    const total = Math.min(first.pages, 30);
+    const rest = [];
+    for (let p = 2; p <= total; p += 5) {
+      const batch = [];
+      for (let q = p; q < p + 5 && q <= total; q++) batch.push(getPage(q));
+      rest.push(...(await Promise.all(batch)));
     }
-    if (!got.length) break;
-    page++;
-  }
-  liveCache.set(userId, { at: Date.now(), items });
-  return items;
+    const items = first.items.concat(...rest.map(r => r.items));
+    liveCache.set(userId, { at: Date.now(), items });
+    return items;
+  })();
+  liveInflight.set(userId, job);
+  try { return await job; } finally { liveInflight.delete(userId); }
 }
 // v429: one listing's full details (big photos, price, shipping, condition, item specifics, description) — asked for when you click a listing
 const itemDetailCache = new Map();
@@ -7217,5 +7231,5 @@ setupDatabase()
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v426 listening on ' + PORT)))   // v427
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v427 listening on ' + PORT)))   // v428
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v428 listening on ' + PORT)))   // v429
-  .then(() => app.listen(PORT, () => console.log('QPUD Lister v512 listening on ' + PORT)))
+  .then(() => app.listen(PORT, () => console.log('QPUD Lister v513 listening on ' + PORT)))
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });
