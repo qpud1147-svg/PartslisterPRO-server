@@ -1,4 +1,5 @@
-// QPUD Lister server — v517
+// QPUD Lister server — v518
+// v518: buyer history tells a real cancellation from a full refund (both were shown as "Cancelled").
 // v517: saved listing details (photo links etc. in ebay_items) older than 2 years are cleared once a day.
 // v516: photos of sold items are saved while eBay still has them (eBay drops an ended listing's details after ~90 days):
 //       after each orders refresh, items sold in the last 85 days with no saved photo are looked up once and kept for good.
@@ -2400,12 +2401,12 @@ app.get('/api/orders/buyer/:name', requireUser, async (req, res) => {
     const tz = safeTimeZone(String(req.query.tz || 'UTC'));
     const o = await pool.query(
       `SELECT o.order_id, to_char(o.created_at AT TIME ZONE $3, 'YYYY-MM-DD') AS sold, o.total::float, o.tax::float, o.refunded::float, o.refunded_tax::float,
-              o.counted, o.ship_status, o.delivered_at,
+              o.counted, o.status, o.ship_status, o.delivered_at,
               COALESCE(json_agg(json_build_object('itemId', i.item_id, 'sku', i.sku, 'title', i.title, 'qty', i.qty, 'price', i.price::float) ORDER BY i.line_item_id)
                 FILTER (WHERE i.line_item_id IS NOT NULL), '[]') AS items
          FROM ebay_orders o LEFT JOIN ebay_order_items i ON i.user_id = o.user_id AND i.order_id = o.order_id
         WHERE o.user_id = $1 AND lower(o.buyer) = lower($2)
-        GROUP BY o.order_id, o.created_at, o.total, o.tax, o.refunded, o.refunded_tax, o.counted, o.ship_status, o.delivered_at
+        GROUP BY o.order_id, o.created_at, o.total, o.tax, o.refunded, o.refunded_tax, o.counted, o.status, o.ship_status, o.delivered_at
         ORDER BY o.created_at DESC LIMIT 200`, [req.user.id, name, tz]);
     const r = await pool.query(
       `SELECT return_id, order_id, item_id, reason, state, status, amount::float, to_char(created_at AT TIME ZONE $3, 'YYYY-MM-DD') AS opened
@@ -2414,7 +2415,7 @@ app.get('/api/orders/buyer/:name', requireUser, async (req, res) => {
     res.json({
       buyer: name,
       orders: o.rows.map(x => ({ id: x.order_id, sold: x.sold, total: Math.round((x.total + x.tax) * 100) / 100,
-        refunded: Math.round((x.refunded + x.refunded_tax) * 100) / 100, cancelled: !x.counted, ship: x.ship_status || null, delivered: x.delivered_at || null, items: x.items })),
+        refunded: Math.round((x.refunded + x.refunded_tax) * 100) / 100, cancelled: /CANCEL/i.test(x.status || ''), fullRefund: /FULLY_REFUNDED/i.test(x.status || ''), ship: x.ship_status || null, delivered: x.delivered_at || null, items: x.items })),   // v518: was cancelled = !counted (full refunds too)
       returns: r.rows.map(x => ({ id: x.return_id, orderId: x.order_id, itemId: x.item_id, reason: x.reason || '', defect: DEFECT_REASONS.includes(String(x.reason || '').toUpperCase()),
         state: x.state || '', status: x.status || '', amount: x.amount, opened: x.opened })),
       returnsSince: conn && conn.returns_logged_at ? new Date(Date.now() - 545 * 86400000).toISOString().slice(0, 10) : null
@@ -7378,5 +7379,5 @@ setupDatabase()
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v426 listening on ' + PORT)))   // v427
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v427 listening on ' + PORT)))   // v428
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v428 listening on ' + PORT)))   // v429
-  .then(() => app.listen(PORT, () => console.log('QPUD Lister v517 listening on ' + PORT)))
+  .then(() => app.listen(PORT, () => console.log('QPUD Lister v518 listening on ' + PORT)))
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });
