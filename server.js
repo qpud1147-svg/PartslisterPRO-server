@@ -1,4 +1,6 @@
-// QPUD Lister server — v518
+// QPUD Lister server — v519
+// v519: Time on eBay + views / impressions per listing (eBay traffic report, totalled here and topped up daily);
+//       a relaunch remembers the old listing's days and views, so the new one shows before / total.
 // v518: buyer history tells a real cancellation from a full refund (both were shown as "Cancelled").
 // v517: saved listing details (photo links etc. in ebay_items) older than 2 years are cleared once a day.
 // v516: photos of sold items are saved while eBay still has them (eBay drops an ended listing's details after ~90 days):
@@ -418,6 +420,16 @@ async function setupDatabase() {
       PRIMARY KEY (user_id, return_id));
     CREATE INDEX IF NOT EXISTS ebay_return_log_buyer_idx ON ebay_return_log (user_id, lower(buyer));
     ALTER TABLE ebay_connections ADD COLUMN IF NOT EXISTS returns_logged_at TIMESTAMPTZ;   -- v514: the 18-month returns fill-in ran
+    CREATE TABLE IF NOT EXISTS listing_traffic (                                       -- v519: views / impressions per listing (eBay traffic report, added up)
+      user_id INTEGER NOT NULL, item_id TEXT NOT NULL, views INTEGER NOT NULL DEFAULT 0, impressions INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, item_id));
+    CREATE TABLE IF NOT EXISTS traffic_sync (                                          -- v519: how far the totals go (days as YYYY-MM-DD)
+      user_id INTEGER PRIMARY KEY, from_date TEXT NOT NULL, through_date TEXT NOT NULL,
+      calls_day TEXT, calls_n INTEGER NOT NULL DEFAULT 0, last_error TEXT, updated_at TIMESTAMPTZ DEFAULT now());
+    CREATE TABLE IF NOT EXISTS listing_history (                                       -- v519: a relaunched listing remembers the one it replaced
+      user_id INTEGER NOT NULL, item_id TEXT NOT NULL, old_item_id TEXT NOT NULL, prior_days INTEGER NOT NULL DEFAULT 0,
+      prior_views INTEGER NOT NULL DEFAULT 0, prior_impressions INTEGER NOT NULL DEFAULT 0, relaunched_at TIMESTAMPTZ DEFAULT now(),
+      PRIMARY KEY (user_id, item_id));
     -- v319: what was in each order (for the Orders page) + whether it has shipped
     CREATE TABLE IF NOT EXISTS ebay_order_items (
       user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -5174,8 +5186,40 @@ async function endAndVerify(userId, id) {   // v479: shared by Relaunch and Swap
   console.error('[end] still live after 3 tries:', id, lastErr);
   return { ok: false, stillLive: status === 'Active', error: status === 'Active' ? 'eBay still shows it live' + (lastErr ? ' (' + lastErr + ')' : '') : 'could not confirm it ended' + (lastErr ? ' (' + lastErr + ')' : '') };
 }
+// v519: the new listing remembers the old one: its days on eBay and its views/impressions (plus any it carried itself)
+async function recordRelaunch(uid, oldId, newId, start, endedAlready) {
+  try {
+    let st = start && !isNaN(new Date(start)) ? new Date(start) : null, endAt = Date.now();
+    if (endedAlready) {   // it ended some time ago: count its days up to when it ended
+      try {
+        const ld = xmlTag(xmlTag(await tradingCall(uid, 'GetItem', `<ItemID>${oldId}</ItemID><OutputSelector>Item.ListingDetails</OutputSelector>`, '100'), 'Item') || '', 'ListingDetails') || '';
+        const s0 = xmlTag(ld, 'StartTime'), e0 = xmlTag(ld, 'EndTime');
+        if (s0) st = new Date(s0); if (e0 && new Date(e0).getTime() < endAt) endAt = new Date(e0).getTime();
+      } catch (e) { /* eBay may have dropped it: count to today */ }
+    }
+    if (!st) { const c = liveCache.get(uid); const it = c && c.items.find(x => String(x.itemId) === oldId); if (it && it.start) st = new Date(it.start); }
+    if (!st) {
+      const xml = await tradingCall(uid, 'GetItem', `<ItemID>${oldId}</ItemID><OutputSelector>Item.ListingDetails.StartTime</OutputSelector>`, '100');
+      const t = xmlTag(xmlTag(xmlTag(xml, 'Item') || '', 'ListingDetails') || '', 'StartTime'); if (t) st = new Date(t);
+    }
+    const days = st ? Math.max(0, Math.floor((endAt - st.getTime()) / 86400000)) : 0;
+    const prev = (await pool.query('SELECT prior_days, prior_views, prior_impressions FROM listing_history WHERE user_id = $1 AND item_id = $2', [uid, oldId])).rows[0] || {};
+    const tr = (await pool.query('SELECT views, impressions FROM listing_traffic WHERE user_id = $1 AND item_id = $2', [uid, oldId])).rows[0] || {};
+    await pool.query(`INSERT INTO listing_history (user_id, item_id, old_item_id, prior_days, prior_views, prior_impressions) VALUES ($1,$2,$3,$4,$5,$6)
+      ON CONFLICT (user_id, item_id) DO NOTHING`,
+      [uid, newId, oldId, days + (prev.prior_days || 0), (tr.views || 0) + (prev.prior_views || 0), (tr.impressions || 0) + (prev.prior_impressions || 0)]);
+  } catch (e) { console.error('[relaunch history]', oldId, '->', newId, e.message); }
+}
+app.post('/api/relaunch/link/:id', requireUser, async (req, res) => {   // v519: the old listing had already ended — just remember the link
+  const id = String(req.params.id || '').replace(/\D/g, ''), newId = String(req.query.newId || '').replace(/\D/g, '');
+  if (!id || !newId || id === newId) return res.status(400).json({ error: 'Missing item number' });
+  await recordRelaunch(req.user.id, id, newId, String(req.query.start || ''), true);
+  res.json({ ok: true });
+});
 app.post('/api/relaunch/end/:id', requireUser, async (req, res) => {
   const id = String(req.params.id || '').replace(/\D/g, ''); if (!id) return res.status(400).json({ error: 'Missing item number' });
+  const newId = String(req.query.newId || '').replace(/\D/g, '');
+  if (newId && newId !== id) await recordRelaunch(req.user.id, id, newId, String(req.query.start || ''));   // v519
   const r = await endAndVerify(req.user.id, id);
   if (r.ok) return res.json({ ok: true, verified: true, status: r.status });
   res.status(502).json({ error: r.error, stillLive: r.stillLive });
@@ -6048,6 +6092,91 @@ async function autoOffersTick() {
   } catch (e) { console.error('[offers auto tick]', e.message); }
 }
 setTimeout(() => { autoOffersTick(); setInterval(autoOffersTick, 60 * 60000).unref(); }, 5 * 60000).unref();
+
+// ─── v519: VIEWS / IMPRESSIONS PER LISTING (eBay Analytics traffic report) ──
+// eBay answers for up to 200 listings and 90 days per ask, going back 2 years. The totals are kept here:
+// the first time they are filled in from 2 years back (a window at a time, oldest first), then topped up once a day.
+// A window is only saved whole, so nothing is ever counted twice. The last 2 days are left until eBay's numbers settle.
+const TRAFFIC_BUDGET = 150;   // eBay asks per account per day, at most
+const tDay = d => d.toISOString().slice(0, 10);
+const tYmd = d => tDay(d).replace(/-/g, '');
+async function trafficSync(uid) {
+  const conn = await getConnection(uid);
+  if (!conn || !conn.refresh_enc || !hasScope(conn, ANALYTICS_SCOPE)) return { skipped: true };
+  const DAY = 86400000, today = new Date(); today.setUTCHours(0, 0, 0, 0);
+  const lastDay = new Date(today.getTime() - 2 * DAY);
+  let st = (await pool.query('SELECT * FROM traffic_sync WHERE user_id = $1', [uid])).rows[0];
+  if (!st) {
+    const from = new Date(today.getTime() - 729 * DAY);
+    await pool.query('INSERT INTO traffic_sync (user_id, from_date, through_date) VALUES ($1,$2,$3) ON CONFLICT (user_id) DO NOTHING', [uid, tDay(from), tDay(new Date(from.getTime() - DAY))]);
+    st = (await pool.query('SELECT * FROM traffic_sync WHERE user_id = $1', [uid])).rows[0];
+  }
+  let used = st.calls_day === tDay(today) ? st.calls_n : 0;
+  let through = new Date(st.through_date + 'T00:00:00Z');
+  if (through >= lastDay) return { upToDate: true };
+  const live = await fetchLiveList(uid, false);
+  let windows = 0, lastErr = null;
+  while (through < lastDay) {
+    const from = new Date(through.getTime() + DAY);
+    const to = new Date(Math.min(lastDay.getTime(), from.getTime() + 89 * DAY));
+    const ids = live.filter(l => !l.start || new Date(l.start).getTime() < to.getTime() + DAY).map(l => String(l.itemId)).filter(Boolean);
+    const batches = []; for (let i = 0; i < ids.length; i += 200) batches.push(ids.slice(i, i + 200));
+    if (used && used + batches.length > TRAFFIC_BUDGET) break;   // the rest tomorrow
+    const add = new Map();
+    try {
+      for (const b of batches) {
+        used++;
+        const filter = ('marketplace_ids:{EBAY_US},date_range:[' + tYmd(from) + '..' + tYmd(to) + '],listing_ids:{' + b.join('|') + '}')
+          .replace(/\{/g, '%7B').replace(/\}/g, '%7D').replace(/\[/g, '%5B').replace(/\]/g, '%5D').replace(/\|/g, '%7C');
+        const { data } = await restCall(uid, 'GET', '/sell/analytics/v1/traffic_report?dimension=LISTING&filter=' + filter + '&metric=LISTING_VIEWS_TOTAL,LISTING_IMPRESSION_TOTAL');
+        const keys = ((data && data.header && data.header.metrics) || []).map(m => m.key);
+        const vi = keys.indexOf('LISTING_VIEWS_TOTAL'), ii = keys.indexOf('LISTING_IMPRESSION_TOTAL');
+        ((data && data.records) || []).forEach(rec => {
+          const id = String(((rec.dimensionValues || [])[0] || {}).value || ''); if (!id) return;
+          const mv = rec.metricValues || [], num = k => (k >= 0 && mv[k] && mv[k].applicable !== false) ? (parseInt(mv[k].value, 10) || 0) : 0;
+          const a = add.get(id) || [0, 0]; a[0] += num(vi); a[1] += num(ii); add.set(id, a);
+        });
+      }
+    } catch (e) { lastErr = e.message; break; }
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const ents = [...add.entries()].filter(([, a]) => a[0] || a[1]);
+      if (ents.length) await client.query(`INSERT INTO listing_traffic (user_id, item_id, views, impressions)
+          SELECT $1, x.id, x.v, x.i FROM unnest($2::text[], $3::int[], $4::int[]) AS x(id, v, i)
+          ON CONFLICT (user_id, item_id) DO UPDATE SET views = listing_traffic.views + EXCLUDED.views, impressions = listing_traffic.impressions + EXCLUDED.impressions`,
+        [uid, ents.map(e => e[0]), ents.map(e => e[1][0]), ents.map(e => e[1][1])]);
+      await client.query('UPDATE traffic_sync SET through_date = $2, calls_day = $3, calls_n = $4, last_error = NULL, updated_at = now() WHERE user_id = $1', [uid, tDay(to), tDay(today), used]);
+      await client.query('COMMIT');
+    } catch (e) { await client.query('ROLLBACK').catch(() => {}); lastErr = e.message; break; } finally { client.release(); }
+    through = to; windows++;
+  }
+  await pool.query('UPDATE traffic_sync SET calls_day = $2, calls_n = $3, last_error = $4, updated_at = now() WHERE user_id = $1', [uid, tDay(today), used, lastErr]);
+  if (lastErr) console.error('[traffic]', uid, lastErr);
+  return { windows, through: tDay(through), used, error: lastErr };
+}
+let trafficBusy = false;
+async function trafficTick() {
+  if (trafficBusy) return; trafficBusy = true;
+  try {
+    const rows = (await pool.query('SELECT user_id FROM ebay_connections WHERE refresh_enc IS NOT NULL')).rows;
+    for (const r of rows) { try { await trafficSync(r.user_id); } catch (e) { console.error('[traffic]', r.user_id, e.message); } }
+  } catch (e) { console.error('[traffic tick]', e.message); } finally { trafficBusy = false; }
+}
+setTimeout(() => { trafficTick(); setInterval(trafficTick, 60 * 60000).unref(); }, 7 * 60000).unref();
+// the Active page: views / impressions per listing + relaunch history
+app.get('/api/active/stats', requireUser, async (req, res) => {
+  try {
+    const uid = req.user.id, conn = await getConnection(uid);
+    const st = (await pool.query('SELECT from_date, through_date, last_error FROM traffic_sync WHERE user_id = $1', [uid])).rows[0] || null;
+    const items = {}, relaunch = {};
+    (await pool.query('SELECT item_id, views, impressions FROM listing_traffic WHERE user_id = $1', [uid])).rows.forEach(r => { items[r.item_id] = [r.views, r.impressions]; });
+    (await pool.query('SELECT item_id, old_item_id, prior_days, prior_views, prior_impressions, relaunched_at FROM listing_history WHERE user_id = $1', [uid])).rows
+      .forEach(r => { relaunch[r.item_id] = { oldId: r.old_item_id, days: r.prior_days, views: r.prior_views, impressions: r.prior_impressions, at: r.relaunched_at }; });
+    const ready = !!(st && st.through_date >= tDay(new Date(Date.now() - 4 * 86400000)));
+    res.json({ needScope: !!(conn && conn.refresh_enc) && !hasScope(conn, ANALYTICS_SCOPE), from: st ? st.from_date : null, through: st ? st.through_date : null, ready, error: st ? st.last_error : null, items, relaunch });
+  } catch (e) { console.error('[active stats]', e.message); res.status(500).json({ error: 'Could not load the listing stats' }); }
+});
 
 // ─── v324: RETURNS, "NOT RECEIVED" CLAIMS, CASES (eBay Post-Order API) ──────
 // Read live from eBay — nothing saved here. Uses your normal eBay sign-in.
@@ -7379,5 +7508,5 @@ setupDatabase()
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v426 listening on ' + PORT)))   // v427
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v427 listening on ' + PORT)))   // v428
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v428 listening on ' + PORT)))   // v429
-  .then(() => app.listen(PORT, () => console.log('QPUD Lister v518 listening on ' + PORT)))
+  .then(() => app.listen(PORT, () => console.log('QPUD Lister v519 listening on ' + PORT)))
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });
