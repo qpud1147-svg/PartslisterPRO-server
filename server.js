@@ -1,4 +1,5 @@
-// QPUD Lister server — v511
+// QPUD Lister server — v512
+// v512: /api/active/item also gives the category and each specific's separate values (for List Another from the Active page).
 // v511: Performance page (/performance, performance.html) + GET /api/performance — seller standards (current + projected) and
 //       service metrics (not as described / not received) from eBay's Analytics API; cached 30 min.
 // v510: feedback by kind (Positive / Neutral / Negative) also pages 50 at a time (Show more), within the last 12 months.
@@ -4959,7 +4960,9 @@ app.get('/api/active/item/:id', requireUser, async (req, res) => {
       start: xmlTag(ld, 'StartTime') || null,
       url: xmlDecode(xmlTag(ld, 'ViewItemURL') || '') || ('https://www.ebay.com/itm/' + id),
       photos: xmlAll(xmlTag(item, 'PictureDetails') || '', 'PictureURL').map(xmlDecode).filter(u => /^https:\/\//.test(u)),
-      specifics: xmlAll(xmlTag(item, 'ItemSpecifics') || '', 'NameValueList').map(nv => ({ name: xmlDecode(xmlTag(nv, 'Name') || ''), value: xmlAll(nv, 'Value').map(xmlDecode).join(', ') })).filter(x => x.name),
+      categoryId: xmlTag(xmlTag(item, 'PrimaryCategory') || '', 'CategoryID') || null,   // v512
+      categoryName: xmlDecode(xmlTag(xmlTag(item, 'PrimaryCategory') || '', 'CategoryName') || '') || null,
+      specifics: xmlAll(xmlTag(item, 'ItemSpecifics') || '', 'NameValueList').map(nv => ({ name: xmlDecode(xmlTag(nv, 'Name') || ''), value: xmlAll(nv, 'Value').map(xmlDecode).join(', '), values: xmlAll(nv, 'Value').map(xmlDecode) })).filter(x => x.name),
       description: xmlDecode(xmlTag(item, 'Description') || '').slice(0, 60000)
     };
     itemDetailCache.set(key, { at: Date.now(), data });
@@ -7214,5 +7217,5 @@ setupDatabase()
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v426 listening on ' + PORT)))   // v427
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v427 listening on ' + PORT)))   // v428
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v428 listening on ' + PORT)))   // v429
-  .then(() => app.listen(PORT, () => console.log('QPUD Lister v511 listening on ' + PORT)))
+  .then(() => app.listen(PORT, () => console.log('QPUD Lister v512 listening on ' + PORT)))
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });

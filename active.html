@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Active v429</title>
+<title>QPUD Lister Active v430</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v387: click a listing → your own eBay-style view (big photos with arrows, price, shipping, condition, item specifics, description); sharper list photos; shipping on the rows when eBay gives it. -->
@@ -277,7 +277,7 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v429</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v430</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
     <!-- v318: was Home / Sales / Listings (the active page)
@@ -861,7 +861,7 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
         '<div class="ebl-price">' + money(x.price) + (x.shipping != null ? '<small>' + (x.shipping === 0 ? 'Free shipping' : '+ ' + money(x.shipping) + ' shipping') + '</small>' : '') + (x.qty > 1 ? '<small>' + x.qty + ' available</small>' : '') + '</div>' +
         '<div class="ebl-sub">' + (n != null ? 'Listed <b>' + n + (n === 1 ? ' day' : ' days') + '</b> ago' : '') + (x.watchers ? ' · <b>' + x.watchers + '</b> watching' : '') + '</div>' +
         (x.sku ? '<div class="ebl-sku-l"><small>SKU</small>' + esc(x.sku) + '</div>' : '<div class="ebl-sub" style="opacity:.55">No SKU</div>') +
-        '<div class="ebl-chk"><button onclick="llCheck(\'' + esc(x.itemId) + '\',0)">Check Active</button><button onclick="llCheck(\'' + esc(x.itemId) + '\',1)">Check Sold</button><button onclick="location.href=\'/list?relaunch=' + esc(x.itemId) + '\'" title="Recreate this listing in the Listing Tool with its photos; the old one ends once the new one is live">Relaunch</button><button onclick="flagOpen(\'' + esc(x.itemId) + '\')" title="Remind me to do something about this item">Flag</button></div></div></div>';
+        '<div class="ebl-chk"><button onclick="llCheck(\'' + esc(x.itemId) + '\',0)">Check Active</button><button onclick="llCheck(\'' + esc(x.itemId) + '\',1)">Check Sold</button><button onclick="location.href=\'/list?relaunch=' + esc(x.itemId) + '\'" title="Recreate this listing in the Listing Tool with its photos; the old one ends once the new one is live">Relaunch</button><button onclick="laMenu(event,\'' + esc(x.itemId) + '\')" title="List another part like this one (other side or a duplicate) in the Listing Tool — this listing stays up">List Another ▾</button><button onclick="flagOpen(\'' + esc(x.itemId) + '\')" title="Remind me to do something about this item">Flag</button></div></div></div>';
     }).join('');
     g('ll-more').style.display = a.length > llShown ? 'inline-block' : 'none';
     llSkuFill(a.slice(0, llShown));   // v404
@@ -961,7 +961,26 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
   };
   // v434: Sold (all your sales) and Ended (listings that ran out without selling) — whatever eBay still gives us (about 60 days)
   const daysBetween = (a, b) => (a && b) ? Math.max(0, Math.round((new Date(b) - new Date(a)) / 86400000)) : null;
-  const chkBtns = x => '<div class="ebl-chk"><button onclick="llCheck(\'' + esc(x.itemId) + '\',0)">Check Active</button><button onclick="llCheck(\'' + esc(x.itemId) + '\',1)">Check Sold</button>' + '<button onclick="flagOpen(\'' + esc(x.itemId) + '\')">Flag</button>' + (x.__relaunch ? '<button onclick="location.href=\'/list?relaunch=' + esc(x.itemId) + '&ended=1\'" title="Recreate this listing in the Listing Tool with its photos">Relaunch</button>' : '') + '</div>';
+  // v430: List Another — a small menu: Other Side (Left↔Right flipped) or Duplicate; opens the Listing Tool filled in from this listing
+  window.laMenu = function (ev, id) {
+    ev.stopPropagation();
+    const old = document.getElementById('la-pop'); if (old) { const same = old.dataset.id === id; old.remove(); if (same) return; }
+    const m = document.createElement('div'); m.id = 'la-pop'; m.dataset.id = id;
+    m.style.cssText = 'position:fixed;z-index:3000;background:var(--surface2);border:1px solid var(--border);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.45);overflow:hidden;min-width:170px;';
+    [['flip', '↔ Other Side', 'Flips Left↔Right, Driver↔Passenger'], ['dup', '⧉ Duplicate', 'The same listing again']].forEach(([k, t, h]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.title = h;
+      b.style.cssText = 'display:block;width:100%;text-align:left;padding:8px 12px;background:none;border:none;color:var(--text);cursor:pointer;font-family:Barlow Condensed,sans-serif;font-weight:700;font-size:13px;letter-spacing:.03em;';
+      b.textContent = t; b.onmouseenter = () => b.style.background = 'var(--surface)'; b.onmouseleave = () => b.style.background = 'none';
+      b.onclick = () => { location.href = '/list?another=' + encodeURIComponent(id) + '&mode=' + k; };
+      m.append(b);
+    });
+    document.body.append(m);
+    const r = ev.currentTarget.getBoundingClientRect();
+    m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 8) + 'px';
+    m.style.top = (r.bottom + 4 + m.offsetHeight > innerHeight ? r.top - m.offsetHeight - 4 : r.bottom + 4) + 'px';
+    setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
+  };
+  const chkBtns = x => '<div class="ebl-chk"><button onclick="llCheck(\'' + esc(x.itemId) + '\',0)">Check Active</button><button onclick="llCheck(\'' + esc(x.itemId) + '\',1)">Check Sold</button>' + '<button onclick="flagOpen(\'' + esc(x.itemId) + '\')">Flag</button>' + (x.__relaunch ? '<button onclick="location.href=\'/list?relaunch=' + esc(x.itemId) + '&ended=1\'" title="Recreate this listing in the Listing Tool with its photos">Relaunch</button>' : '') + '<button onclick="laMenu(event,\'' + esc(x.itemId) + '\')" title="List another part like this one (other side or a duplicate) in the Listing Tool">List Another ▾</button></div>';
   // v451: a brand-new account with no eBay connection gets a plain instruction instead of a red error
   const notConn = m => /not connected/i.test(String(m || '')) ? 'eBay isn\u2019t connected yet \u2014 connect it in Settings \u2192 ' + (window.__isAdmin ? 'Admin' : 'eBay') + '.' : m;
   const hFail = (id, m) => { const e = g(id); e.textContent = m; e.style.display = 'block'; };
