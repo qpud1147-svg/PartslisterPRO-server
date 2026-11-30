@@ -1,4 +1,7 @@
-// QPUD Lister server — v515
+// QPUD Lister server — v517
+// v517: saved listing details (photo links etc. in ebay_items) older than 2 years are cleared once a day.
+// v516: photos of sold items are saved while eBay still has them (eBay drops an ended listing's details after ~90 days):
+//       after each orders refresh, items sold in the last 85 days with no saved photo are looked up once and kept for good.
 // v515: a buyer's history also gives each item's SKU and the order's delivered date (for the mini order cards).
 // v514: REPEAT BUYERS — each order keeps the buyer's eBay username (ebay_orders.buyer; one-time 2-year re-import fills in
 //       the past). Returns are logged in ebay_return_log (last 18 months filled in once, then kept up to date), so
@@ -1587,6 +1590,7 @@ async function syncOrders(userId) {
     );
     await syncFees(userId);   // v307: fees import has its own error handling
     logReturns(userId).catch(e => console.warn('[return log]', e.message));   // v514: keep the returns history current
+    keepSoldPhotos(userId).catch(e => console.warn('[sold photos]', e.message));   // v516
   } catch (e) {
     console.error('[ebay sync]', e.message);
     await pool.query('UPDATE ebay_connections SET last_error = $2 WHERE user_id = $1', [userId, String(e.message).slice(0, 500)]).catch(() => {});
@@ -2301,6 +2305,36 @@ app.get('/api/orders/list', requireUser, async (req, res) => {
     res.status(500).json({ error: 'Could not load orders' });
   }
 });
+
+// v516: save each sold item's details (photos, SKU) before eBay forgets the ended listing (~90 days). Up to 300 a run.
+const soldPhotoBusy = new Set();
+async function keepSoldPhotos(uid) {
+  if (soldPhotoBusy.has(uid)) return;
+  soldPhotoBusy.add(uid);
+  try {
+    const r = await pool.query(
+      `SELECT DISTINCT i.item_id FROM ebay_order_items i JOIN ebay_orders o ON o.user_id = i.user_id AND o.order_id = i.order_id
+        WHERE i.user_id = $1 AND o.created_at > now() - interval '85 days' AND i.item_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM ebay_items e WHERE e.user_id = i.user_id AND e.item_id = i.item_id AND e.data IS NOT NULL)
+        LIMIT 300`, [uid]);
+    const ids = r.rows.map(x => x.item_id);
+    let k = 0;
+    const worker = async () => { while (k < ids.length) { const id = ids[k++]; await getItemData(uid, id).catch(() => null); } };
+    await Promise.all([worker(), worker()]);
+    if (ids.length) console.log('[sold photos] saved details for', ids.length, 'sold items');
+  } finally { soldPhotoBusy.delete(uid); }
+}
+
+// v517: once a day, clear saved listing details (photo links, SKU…) older than 2 years — matches how far back orders go.
+// Anything still needed is simply looked up again from eBay.
+async function pruneSavedItems() {
+  try {
+    const r = await pool.query("DELETE FROM ebay_items WHERE fetched_at < now() - interval '730 days'");
+    if (r.rowCount) console.log('[cleanup] cleared', r.rowCount, 'saved listing details older than 2 years');
+  } catch (e) { console.warn('[cleanup]', e.message); }
+}
+setTimeout(pruneSavedItems, 120000).unref();
+setInterval(pruneSavedItems, 24 * 3600000).unref();
 
 // v514: REPEAT BUYERS ───────────────────────────────────────────────────────────────────────────────
 // return reasons that count against you (defects) — the badge turns red for these
@@ -7344,5 +7378,5 @@ setupDatabase()
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v426 listening on ' + PORT)))   // v427
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v427 listening on ' + PORT)))   // v428
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v428 listening on ' + PORT)))   // v429
-  .then(() => app.listen(PORT, () => console.log('QPUD Lister v515 listening on ' + PORT)))
+  .then(() => app.listen(PORT, () => console.log('QPUD Lister v517 listening on ' + PORT)))
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });
