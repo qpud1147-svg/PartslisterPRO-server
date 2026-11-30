@@ -1,4 +1,5 @@
-// QPUD Lister server — v514
+// QPUD Lister server — v515
+// v515: a buyer's history also gives each item's SKU and the order's delivered date (for the mini order cards).
 // v514: REPEAT BUYERS — each order keeps the buyer's eBay username (ebay_orders.buyer; one-time 2-year re-import fills in
 //       the past). Returns are logged in ebay_return_log (last 18 months filled in once, then kept up to date), so
 //       /api/orders/list gives buyerStats for the buyers on the page and GET /api/orders/buyer/:name lists a buyer's
@@ -2365,12 +2366,12 @@ app.get('/api/orders/buyer/:name', requireUser, async (req, res) => {
     const tz = safeTimeZone(String(req.query.tz || 'UTC'));
     const o = await pool.query(
       `SELECT o.order_id, to_char(o.created_at AT TIME ZONE $3, 'YYYY-MM-DD') AS sold, o.total::float, o.tax::float, o.refunded::float, o.refunded_tax::float,
-              o.counted, o.ship_status,
-              COALESCE(json_agg(json_build_object('itemId', i.item_id, 'title', i.title, 'qty', i.qty, 'price', i.price::float) ORDER BY i.line_item_id)
+              o.counted, o.ship_status, o.delivered_at,
+              COALESCE(json_agg(json_build_object('itemId', i.item_id, 'sku', i.sku, 'title', i.title, 'qty', i.qty, 'price', i.price::float) ORDER BY i.line_item_id)
                 FILTER (WHERE i.line_item_id IS NOT NULL), '[]') AS items
          FROM ebay_orders o LEFT JOIN ebay_order_items i ON i.user_id = o.user_id AND i.order_id = o.order_id
         WHERE o.user_id = $1 AND lower(o.buyer) = lower($2)
-        GROUP BY o.order_id, o.created_at, o.total, o.tax, o.refunded, o.refunded_tax, o.counted, o.ship_status
+        GROUP BY o.order_id, o.created_at, o.total, o.tax, o.refunded, o.refunded_tax, o.counted, o.ship_status, o.delivered_at
         ORDER BY o.created_at DESC LIMIT 200`, [req.user.id, name, tz]);
     const r = await pool.query(
       `SELECT return_id, order_id, item_id, reason, state, status, amount::float, to_char(created_at AT TIME ZONE $3, 'YYYY-MM-DD') AS opened
@@ -2379,7 +2380,7 @@ app.get('/api/orders/buyer/:name', requireUser, async (req, res) => {
     res.json({
       buyer: name,
       orders: o.rows.map(x => ({ id: x.order_id, sold: x.sold, total: Math.round((x.total + x.tax) * 100) / 100,
-        refunded: Math.round((x.refunded + x.refunded_tax) * 100) / 100, cancelled: !x.counted, ship: x.ship_status || null, items: x.items })),
+        refunded: Math.round((x.refunded + x.refunded_tax) * 100) / 100, cancelled: !x.counted, ship: x.ship_status || null, delivered: x.delivered_at || null, items: x.items })),
       returns: r.rows.map(x => ({ id: x.return_id, orderId: x.order_id, itemId: x.item_id, reason: x.reason || '', defect: DEFECT_REASONS.includes(String(x.reason || '').toUpperCase()),
         state: x.state || '', status: x.status || '', amount: x.amount, opened: x.opened })),
       returnsSince: conn && conn.returns_logged_at ? new Date(Date.now() - 545 * 86400000).toISOString().slice(0, 10) : null
@@ -7343,5 +7344,5 @@ setupDatabase()
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v426 listening on ' + PORT)))   // v427
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v427 listening on ' + PORT)))   // v428
   // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v428 listening on ' + PORT)))   // v429
-  .then(() => app.listen(PORT, () => console.log('QPUD Lister v514 listening on ' + PORT)))
+  .then(() => app.listen(PORT, () => console.log('QPUD Lister v515 listening on ' + PORT)))
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });

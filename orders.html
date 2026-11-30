@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Orders v452</title>
+<title>QPUD Lister Orders v453</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v382: switching views is instant; browser reload / Refresh really reloads. v381: no sign-in flash; the other pages load in the background. v380: comes back instantly — shows what this page loaded last time, then quietly updates from eBay (kept in this browser tab only). -->
@@ -285,15 +285,27 @@
   @keyframes pulse { 50% { opacity: 0.3; } }
   a.ship-done { background: #9a7a4a !important; color: #1a1a1a !important; opacity: .8; }   /* v444: Ship already clicked — half gray, half orange */
   a.ship-done:hover { opacity: 1; }
-  .rb-badge{display:inline-block;align-self:flex-start;margin:6px 0 0 6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;background:#2563eb;border:1px solid #60a5fa;cursor:pointer;}
-  .rb-badge.bad{background:#d9303a;border-color:#f87171;}
+  /* v453: Repeat buyer is blue text with a dotted underline (no box, so it doesn't look like Swappable); red when a return hurt your account */
+  .rb-badge{display:inline-block;align-self:flex-start;margin:6px 0 0 0;padding:0;background:none;border:none;font:inherit;font-size:13px;font-weight:700;color:#60a5fa;text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:2px;cursor:pointer;}
+  .rb-badge:hover{color:#93c5fd;}
+  .rb-badge.bad{color:#f87171;} .rb-badge.bad:hover{color:#fca5a5;}
   .rb-ov{position:fixed;inset:0;z-index:2500;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;}
-  .rb-box{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:8px;width:min(560px,100%);max-height:85vh;overflow:auto;padding:16px 18px;}
+  .rb-box{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:8px;width:min(730px,100%);max-height:85vh;overflow:auto;padding:16px 18px;}
   .rb-x{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;}
   .rb-h{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;margin-bottom:4px;}
   .rb-sum{font-size:14px;margin-bottom:10px;} .rb-red{color:#f87171;font-weight:700;}
   .rb-m{font-size:12px;color:var(--muted);}
   .rb-o{padding:8px 0;border-top:1px solid var(--border);}
+  /* v453: mini order cards — the Orders page cards, shrunk */
+  .rb-card{display:flex;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px;margin-top:8px;position:relative;}
+  .rb-card.bad{border-color:#d9303a;}
+  .rb-pic{flex:none;width:64px;height:64px;border-radius:4px;object-fit:cover;background:var(--surface);border:1px solid var(--border);}
+  .rb-ct{flex:1;min-width:0;}
+  .rb-t{font-size:13px;font-weight:600;line-height:1.25;}
+  .rb-pr{font-size:15px;font-weight:700;color:var(--success);margin-top:2px;}
+  .rb-meta{font-size:11px;color:var(--muted);margin-top:2px;} .rb-meta b{color:var(--accent);font-size:12px;}
+  .rb-st{position:absolute;top:8px;right:8px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:var(--surface);border:1px solid var(--border);}
+  .rb-st.ok{color:var(--success);} .rb-st.warn{color:var(--accent);} .rb-st.bad{color:#f87171;}
   .rb-row{display:flex;gap:10px;align-items:center;font-size:13px;} .rb-d{color:var(--muted);} .rb-p{font-weight:700;color:var(--success);}
   .rb-tag{font-size:11px;padding:1px 6px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);}
   .rb-i{font-size:13px;margin-top:2px;}
@@ -306,7 +318,7 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v452</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v453</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
     <!-- v318: was Home / Sales / Listings (the active page)
@@ -697,6 +709,15 @@ function buyerBadge(o) {
   b.onclick = (e) => { e.stopPropagation(); openBuyer(o.buyer); };
   return b;
 }
+function rbPics(ids) {   // photos for the mini cards (same lookup the order cards use)
+  const want = [...new Set(ids)].filter(Boolean);
+  for (let i = 0; i < want.length; i += 40) {
+    fetch('/api/items/thumbs?ids=' + want.slice(i, i + 40).join(',')).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || !j.thumbs) return;
+      document.querySelectorAll('#rb-ov [data-rbpic]').forEach(el => { const u = j.thumbs[el.dataset.rbpic]; if (u) { const im = document.createElement('img'); im.className = 'rb-pic'; im.src = u; im.alt = ''; el.replaceWith(im); } });
+    }).catch(() => {});
+  }
+}
 async function openBuyer(name) {
   let ov = document.getElementById('rb-ov');
   if (!ov) {
@@ -715,13 +736,22 @@ async function openBuyer(name) {
     const defects = (d.returns || []).filter(x => x.defect).length;
     let h = '<div class="rb-sum">' + (d.orders || []).length + ' order' + ((d.orders || []).length === 1 ? '' : 's') + ' · ' + (d.returns || []).length + ' return' + ((d.returns || []).length === 1 ? '' : 's') +
       (defects ? ' · <span class="rb-red">' + defects + ' hurt your account</span>' : '') + '</div>';
+    // v453: each past item as a mini order card — photo, title, price, SKU, date, status, and its return (if any)
+    const status = (o) => o.cancelled ? ['Cancelled', 'bad'] : o.refunded > 0 && o.refunded >= o.total - 0.01 ? ['Refunded', 'bad'] : o.refunded > 0 ? ['Part refund', 'warn'] : o.delivered ? ['Delivered', 'ok'] : o.ship === 'FULFILLED' ? ['Shipped', 'ok'] : ['Paid', 'warn'];
+    const picIds = [];
     h += (d.orders || []).map(o => {
-      const rets = retByOrder[o.id] || [];
-      return '<div class="rb-o"><div class="rb-row"><span class="rb-d">' + esc(o.sold) + '</span><span class="rb-p">$' + Number(o.total || 0).toFixed(2) + '</span>' +
-        (o.cancelled ? '<span class="rb-tag">Cancelled</span>' : o.refunded > 0 ? '<span class="rb-tag">Refunded $' + Number(o.refunded).toFixed(2) + '</span>' : '') + '</div>' +
-        (o.items || []).map(i => '<div class="rb-i">' + esc(i.title || i.itemId) + (i.qty > 1 ? ' ×' + i.qty : '') + '</div>').join('') +
-        rets.map(x => '<div class="rb-r' + (x.defect ? ' bad' : '') + '">Return ' + esc(x.opened || '') + ' · ' + esc(retReasonTxt(x.reason)) + (x.defect ? ' · counts against you' : '') + '</div>').join('') + '</div>';
+      const rets = retByOrder[o.id] || [], st = status(o), bad = rets.some(x => x.defect);
+      return (o.items && o.items.length ? o.items : [{ title: 'Order ' + o.id }]).map((i, k) => {
+        if (i.itemId) picIds.push(String(i.itemId));
+        return '<div class="rb-card' + (bad ? ' bad' : '') + '"><div class="rb-pic" data-rbpic="' + esc(i.itemId || '') + '"></div><div class="rb-ct">' +
+          '<div class="rb-t">' + esc(i.title || i.itemId) + (i.qty > 1 ? ' ×' + i.qty : '') + '</div>' +
+          '<div class="rb-pr">$' + Number(k === 0 ? o.total : i.price || 0).toFixed(2) + '</div>' +
+          '<div class="rb-meta">Sold ' + esc(o.sold) + (i.sku ? ' · SKU <b>' + esc(i.sku) + '</b>' : '') + (o.refunded > 0 && !o.cancelled ? ' · refunded $' + Number(o.refunded).toFixed(2) : '') + '</div>' +
+          (k === 0 ? rets.map(x => '<div class="rb-r' + (x.defect ? ' bad' : '') + '">Return ' + esc(x.opened || '') + ' · ' + esc(retReasonTxt(x.reason)) + (x.defect ? ' · counts against you' : '') + '</div>').join('') : '') +
+          '</div><span class="rb-st ' + st[1] + '">' + st[0] + '</span></div>';
+      }).join('');
     }).join('');
+    setTimeout(() => rbPics(picIds), 0);
     const loose = (d.returns || []).filter(x => !(d.orders || []).some(o => o.id === x.orderId));
     if (loose.length) h += '<div class="rb-m" style="margin-top:8px">Returns on older orders:</div>' + loose.map(x => '<div class="rb-r' + (x.defect ? ' bad' : '') + '">Return ' + esc(x.opened || '') + ' · ' + esc(retReasonTxt(x.reason)) + (x.defect ? ' · counts against you' : '') + '</div>').join('');
     h += '<div class="rb-m" style="margin-top:10px">Orders go back 2 years; returns ' + (d.returnsSince ? 'back to ' + esc(d.returnsSince) : 'are still being filled in — check again in a few minutes') + '.</div>';
