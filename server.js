@@ -1,4 +1,5 @@
-// QPUD Lister server — v523
+// QPUD Lister server — v524
+// v524: Opus 5.5 can be picked in Settings (it always thinks: no thinking setting is sent and it gets room to think).
 // v523: a cheaper "simple tasks" model (Haiku 5.5 unless changed in Settings) for the Listing Tool's text-only AI jobs —
 //       listing text from the example listings, amend, interchange and part-number fields. Anything with a photo stays on the main model.
 // v522: Settings → "Show keys" shows the full keys after you type your password (only your own keys).
@@ -348,6 +349,7 @@ const zlib = require('zlib');   // v521: compressed pages and data
     else if (!b.thinking || b.thinking.type === 'disabled' || b.thinking.type === 'enabled') b.thinking = { type: 'between_tools' };
     if (!b.output_config) b.output_config = { effort: (b.max_tokens || 0) >= 800 ? 'medium' : 'low' };
     if (b.max_tokens > 1) b.max_tokens = Math.ceil(b.max_tokens * 1.3) + 20;   // the same words take ~30% more tokens on 5.5
+    if (/^claude-opus-5-5/i.test(b.model)) { delete b.thinking; if (b.max_tokens > 1) b.max_tokens = Math.max(b.max_tokens, 4000); }   // v524: Opus 5.5 always thinks, and thinking counts toward max_tokens
     return b;
   }
   const _fetch = G.fetch;
@@ -7394,5 +7396,5 @@ function shutDown(sig) {
 process.on('SIGTERM', () => shutDown('SIGTERM'));
 process.on('SIGINT', () => shutDown('SIGINT'));
 setupDatabase()
-  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v523 listening on ' + PORT)); })
+  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v524 listening on ' + PORT)); })
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });

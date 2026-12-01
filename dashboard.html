@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Sales v436</title>
+<title>QPUD Lister Sales v437</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v383: eBay User Token removed from Keys. -->
@@ -483,6 +483,8 @@
     padding: 8px 10px; border-radius: 4px; font-family: 'Barlow', sans-serif; font-size: 14px; outline: none;
   }
   .set-input-row input:focus { border-color: var(--accent); }
+  .set-input-row select.model-pick { flex: 1; min-width: 0; background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 4px; font-family: 'Barlow', sans-serif; font-size: 14px; outline: none; }   /* v524 */
+  .set-input-row select.model-pick:focus { border-color: var(--accent); }
   .set-input-row input[readonly] { color: var(--text2); font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
   .set-info { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; font-size: 13px; color: var(--text2); line-height: 1.7; }
   .set-info .ok { color: var(--success); font-weight: 600; }
@@ -572,7 +574,7 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v436</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v437</span></div>
   </a>
   <!-- v316: switch pages -->
   <nav class="page-tabs" aria-label="Pages">
@@ -834,9 +836,26 @@
         <h3>Anthropic (AI)</h3>
         <p class="set-help">Used for photo scanning, titles, Identify Part and AI message drafts. Sent only to Anthropic.</p>
         <div class="set-row"><label for="k-apiKey">Anthropic API key</label><div class="set-input-row"><input id="k-apiKey" type="password" placeholder="sk-ant-..." autocomplete="off"></div></div>
-        <div class="set-row"><label for="k-claudeModel">Claude model</label><div class="set-input-row"><input id="k-claudeModel" type="text" placeholder="claude-sonnet-5-5" autocomplete="off"></div></div>
-        <div class="set-row"><label for="k-claudeModelSimple">Simple tasks model</label><div class="set-input-row"><input id="k-claudeModelSimple" type="text" placeholder="empty = use the Claude model" autocomplete="off"></div></div>   <!-- v523 -->
-        <p class="set-help">The main model reads photos. The simple tasks model writes the listing text from the example listings, Amend, and the interchange and part number fields — <b>claude-haiku-5-5</b> is about 20× cheaper. Empty the box to put everything back on the main model.</p>
+        <div class="set-row"><label for="k-pick-claudeModel">Main model — reads photos, part numbers, Identify Part, message drafts</label><div class="set-input-row">   <!-- v524: dropdowns -->
+          <select id="k-pick-claudeModel" class="model-pick" onchange="modelPicked('claudeModel')">
+            <option value="claude-sonnet-5-5">Sonnet 5.5 — ★ Recommended · $2 / $10</option>
+            <option value="claude-opus-5-5">Opus 5.5 — strongest, slower · $4 / $20</option>
+            <option value="claude-haiku-5-5">Haiku 5.5 — fastest, cheapest · $0.10 / $0.50</option>
+            <option value="__other">Other — type a model name</option>
+          </select>
+          <input id="k-claudeModel" type="text" placeholder="model name, e.g. claude-sonnet-5-5" autocomplete="off" style="display:none">
+        </div></div>
+        <div class="set-row"><label for="k-pick-claudeModelSimple">Simple tasks model — listing text, Amend, interchange and part number fields</label><div class="set-input-row">
+          <select id="k-pick-claudeModelSimple" class="model-pick" onchange="modelPicked('claudeModelSimple')">
+            <option value="claude-haiku-5-5">Haiku 5.5 — ★ Recommended · $0.10 / $0.50</option>
+            <option value="claude-sonnet-5-5">Sonnet 5.5 · $2 / $10</option>
+            <option value="claude-opus-5-5">Opus 5.5 · $4 / $20</option>
+            <option value="">Same as the main model</option>
+            <option value="__other">Other — type a model name</option>
+          </select>
+          <input id="k-claudeModelSimple" type="text" placeholder="model name, e.g. claude-haiku-5-5" autocomplete="off" style="display:none">
+        </div></div>
+        <p class="set-help">Prices are what Anthropic charges per million tokens (in / out). Anything with a photo always uses the main model. Press <b>Save keys</b> after changing.</p>
       </div>
       <div class="set-section">
         <h3>eBay</h3>
@@ -2110,6 +2129,7 @@ async function loadKeys() {
     const k = (await r.json()).keys || {};
     KEY_FIELDS.forEach(f => { const el = document.getElementById('k-' + f); if (el) el.value = k[f] || ''; });
     keysMasked = {}; SECRET_FIELDS.forEach(f => { keysMasked[f] = k[f] || ''; });   // v522
+    syncModelPick('claudeModel'); syncModelPick('claudeModelSimple');   // v524
     showTokenStatus(k.ebayUserToken, k.ebayTokenExpiry);
     keysLoaded = true;
   } catch (e) { showToast('Could not load your keys.', true); }
@@ -2138,6 +2158,20 @@ async function saveKeys() {
     loadKeys();
   } catch (e) { showToast(e.message, true); }
   finally { btn.disabled = false; }
+}
+// v524: the model dropdowns write into the (hidden) model boxes that Save keys sends; "Other" shows the box for typing
+function syncModelPick(f) {
+  const sel = document.getElementById('k-pick-' + f), inp = document.getElementById('k-' + f);
+  if (!sel || !inp) return;
+  const v = inp.value.trim();
+  const has = [...sel.options].some(o => o.value === v && o.value !== '__other');
+  sel.value = has ? v : '__other';
+  inp.style.display = has ? 'none' : '';
+}
+function modelPicked(f) {
+  const sel = document.getElementById('k-pick-' + f), inp = document.getElementById('k-' + f);
+  if (sel.value === '__other') { inp.style.display = ''; inp.focus(); inp.select(); return; }
+  inp.value = sel.value; inp.style.display = 'none';
 }
 // v522: keys come masked (dots + last 4). "Show keys" asks for your password once, then shows the full keys;
 // unticking hides them again (any box you didn't change goes back to the dots).
