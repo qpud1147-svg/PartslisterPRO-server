@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v502</title>
+<title>QPUD Lister v503</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -979,7 +979,7 @@
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v502</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v503</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -2999,12 +2999,18 @@ function compareListingPhotos(src, itemUrl, item) {
     p.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;border:2px solid ' + color + ';border-radius:8px;padding:8px;background:#0b0b0b;';
     const h = document.createElement('div'); h.style.cssText = 'color:#fff;font-size:13px;text-align:left;margin-bottom:8px;width:100%;line-height:1.45;';
     h.innerHTML = '<div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:' + color + '">' + label + '</div>' + headHTML;
-    const big = document.createElement('img'); big.style.cssText = 'max-width:100%;flex:1;min-height:0;max-height:' + (narrow ? '40vh' : '66vh') + ';object-fit:contain;border-radius:6px;cursor:pointer;';
+    // v503: the photo sits in a box of the same fixed height on both sides, so the two photos always line up
+    const stage = document.createElement('div'); stage.style.cssText = 'position:relative;width:100%;height:' + (narrow ? '38vh' : '62vh') + ';display:flex;align-items:center;justify-content:center;';
+    const big = document.createElement('img'); big.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;cursor:pointer;';
+    const fs = document.createElement('button'); fs.type = 'button'; fs.textContent = '\u26f6'; fs.title = 'Full screen';
+    fs.style.cssText = 'position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:6px;border:1px solid rgba(255,255,255,0.5);background:rgba(0,0,0,0.7);color:#fff;font-size:20px;line-height:1;cursor:pointer;';
+    stage.append(big, fs);
     const cnt = document.createElement('div'); cnt.style.cssText = 'color:#ccc;font-size:12px;margin:6px 0;';
     const strip = document.createElement('div'); strip.style.cssText = 'display:grid;grid-template-columns:repeat(6,minmax(0,64px));justify-content:center;gap:6px;max-width:100%;padding:4px;';
     const wait = Object.assign(document.createElement('div'), { textContent: 'Loading photos\u2026' }); wait.style.cssText = 'color:#ccc;padding:30px';
     p.append(h, wait); row.append(p);
-    const st = { p, big, cnt, strip, pics: [], idx: 0, wait, isMine: false };
+    const st = { p, h, big, cnt, strip, pics: [], idx: 0, wait, isMine: false };
+    fs.onclick = (e) => { e.stopPropagation(); fullScreen(st); };
     st.show = () => {
       if (!st.pics.length) return;
       const u = st.pics[st.idx];
@@ -3020,7 +3026,7 @@ function compareListingPhotos(src, itemUrl, item) {
       st.wait.remove();
       pics.forEach((u, i) => { const t = document.createElement('img'); t.src = isMine ? u : thumb(u); t.style.cssText = 'width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px;cursor:pointer;'; t.onclick = () => { st.idx = i; st.show(); }; strip.append(t); });
       big.onclick = () => st.go(1);
-      p.append(big, cnt, strip); st.show();
+      p.append(stage, cnt, strip); st.show();
     };
     panels.push(st); return st;
   };
@@ -3028,6 +3034,31 @@ function compareListingPhotos(src, itemUrl, item) {
   const left = panel('YOUR PHOTOS', 'var(--accent,#f5c400)', '<div style="font-size:15px;font-weight:700;">' + esc(yourTitle || (uploadedFiles.length + ' photo' + (uploadedFiles.length === 1 ? '' : 's') + ' uploaded')) + '</div>');
   const price = item && item.price ? '<span style="color:var(--accent,#f5c400);font-weight:800;font-size:15px;">$' + esc(item.price) + '</span>' : '';
   const right = panel('THIS LISTING', '#4aa3ff', '<div style="font-size:15px;font-weight:700;">' + esc((item && item.title) || 'eBay listing') + '</div>' + (price ? '<div>' + price + '</div>' : ''));
+  // v503: both headers as tall as the taller one, so the photo boxes start at the same height
+  requestAnimationFrame(() => { const hh = Math.max(left.h.offsetHeight, right.h.offsetHeight); left.h.style.minHeight = right.h.style.minHeight = hh + 'px'; });
+  // v503: full screen for one photo — ‹ › (or ← →) go through that side's photos; Esc, × or a click outside goes back
+  const fullScreen = (st) => {
+    if (!st.pics.length) return;
+    const f = document.createElement('div'); f.id = 'listing-zoom-full';
+    f.style.cssText = 'position:fixed;inset:0;z-index:4100;background:#000;display:flex;align-items:center;justify-content:center;';
+    const im = document.createElement('img'); im.style.cssText = 'width:100vw;height:100vh;object-fit:contain;';   // fills the screen, never stretched
+    const c = document.createElement('div'); c.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);border:1px solid rgba(255,255,255,0.35);padding:5px 14px;border-radius:16px;color:#fff;font-size:14px;';
+    const show = () => { const u = st.pics[st.idx]; if (st.isMine) im.src = u; else { im.onerror = () => { im.onerror = null; im.src = u; }; im.src = full(u); } c.textContent = (st.idx + 1) + ' / ' + st.pics.length; st.show(); };
+    const go = (d) => { st.idx = (st.idx + d + st.pics.length) % st.pics.length; show(); };
+    const mkb = (t, side, d) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'position:fixed;top:50%;' + side + ':20px;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,0.75);color:#fff;font-size:30px;line-height:1;cursor:pointer;'; b.onclick = (e) => { e.stopPropagation(); go(d); }; return b; };
+    const cl = document.createElement('button'); cl.type = 'button'; cl.textContent = '\u00d7'; cl.title = 'Back (Esc)'; cl.style.cssText = 'position:fixed;top:4px;right:14px;background:none;border:none;color:#fff;font-size:34px;cursor:pointer;';
+    const close = () => { f.remove(); window.removeEventListener('keydown', key, true); };
+    const key = (e) => {
+      if (!f.isConnected) { window.removeEventListener('keydown', key, true); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); go(e.key === 'ArrowRight' ? 1 : -1); }
+    };
+    cl.onclick = (e) => { e.stopPropagation(); close(); };
+    im.onclick = (e) => { e.stopPropagation(); go(1); };
+    f.onclick = close;
+    f.append(im, c, cl); if (st.pics.length > 1) f.append(mkb('\u2039', 'left', -1), mkb('\u203a', 'right', 1));
+    ov.appendChild(f); window.addEventListener('keydown', key, true); show();
+  };
   left.fill(mine, true);
   const startOn = (list) => { const k = list.findIndex(u => u.replace(/\/s-l\d+\./i, '') === src.replace(/\/s-l\d+\./i, '')); if (k > 0) { right.idx = k; right.show(); } };
   window._lzPhotos = window._lzPhotos || {};
