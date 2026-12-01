@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v510</title>
+<title>QPUD Lister v512</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -981,7 +981,7 @@
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v510</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v512</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1377,12 +1377,16 @@
       <div class="form-grid three" style="margin-bottom:10px;grid-template-columns:1fr 1.35fr 0.7fr;">   <!-- v431: SKU / BIN a little narrower -->
         <div class="field">
           <label>Price</label>
-          <div style="display:flex;align-items:stretch;background:var(--surface);border:1px solid var(--border);border-radius:4px;overflow:hidden;transition:border-color 0.2s;" onfocusin="this.style.borderColor='var(--accent)'" onfocusout="this.style.borderColor='var(--border)'">
-            <input type="number" id="your-price" placeholder="0.00" step="5" min="0" style="flex:1;border:none;background:transparent;padding:8px 2px 8px 10px;min-width:0;font-size:13px;color:var(--text);outline:none;" oninput="window._priceFromStore=false;priceCents(this,false);" onblur="priceCents(this,true)" onfocus="avgPriceClear()">
-            <span id="avg-link" title="Linked to shipping — the price follows your shipping choice" style="display:none;align-self:center;width:12px;height:12px;margin:0 5px 0 2px;border-radius:50%;background:#3fa65b;color:#fff;font:700 8px/12px 'Barlow Condensed',sans-serif;text-align:center;flex-shrink:0;cursor:default;">L</span>   <!-- v393 -->   <!-- v390: a click clears a price the tool filled in -->
-            <button type="button" id="yolo-btn" onclick="yoloToggle()" title="Trial price: switch on, then type the trial price (your regular price is remembered). Click again to go back to the regular price." style="padding:0 8px;background:var(--surface2);border:none;border-left:1px solid var(--border);color:var(--muted);cursor:pointer;font-size:11px;font-weight:700;line-height:1;">TRIAL</button>
-            <button type="button" onclick="adjustPrice(5)" style="padding:0 9px;background:var(--surface2);border:none;border-left:1px solid var(--border);color:var(--muted);cursor:pointer;font-size:11px;line-height:1;transition:color 0.15s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted)'">▲</button>
-            <button type="button" onclick="adjustPrice(-5)" style="padding:0 9px;background:var(--surface2);border:none;border-left:1px solid var(--border);color:var(--muted);cursor:pointer;font-size:11px;line-height:1;transition:color 0.15s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted)'">▼</button>
+          <div style="display:flex;align-items:stretch;gap:4px;">   <!-- v511: price box | L (outside, only when linked) | Trial ▲ ▼ -->
+            <div style="flex:1;min-width:0;display:flex;align-items:stretch;background:var(--surface);border:1px solid var(--border);border-radius:4px;overflow:hidden;transition:border-color 0.2s;" onfocusin="this.style.borderColor='var(--accent)'" onfocusout="this.style.borderColor='var(--border)'">
+              <input type="number" id="your-price" placeholder="0.00" step="5" min="0" style="flex:1;border:none;background:transparent;padding:8px 6px 8px 10px;min-width:0;font-size:13px;color:var(--text);outline:none;" oninput="window._priceFromStore=false;priceCents(this,false);" onblur="priceCents(this,true)" onfocus="avgPriceClear()">
+            </div>
+              <span id="avg-link" title="Linked to shipping — the price follows your shipping choice" style="display:none;align-self:center;width:12px;height:12px;margin:0 1px;border-radius:50%;background:#3fa65b;color:#fff;font:700 8px/12px 'Barlow Condensed',sans-serif;text-align:center;flex-shrink:0;cursor:default;">L</span>   <!-- v393 -->   <!-- v390: a click clears a price the tool filled in -->
+            <div style="display:flex;align-items:stretch;background:var(--surface);border:1px solid var(--border);border-radius:4px;overflow:hidden;">
+              <button type="button" id="yolo-btn" onclick="yoloToggle()" title="Trial price: switch on, then type the trial price (your regular price is remembered). Click again to go back to the regular price." style="padding:0 8px;background:var(--surface2);border:none;color:var(--muted);cursor:pointer;font-size:11px;font-weight:700;line-height:1;">TRIAL</button>
+              <button type="button" onclick="adjustPrice(5)" style="padding:0 9px;background:var(--surface2);border:none;border-left:1px solid var(--border);color:var(--muted);cursor:pointer;font-size:11px;line-height:1;transition:color 0.15s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted)'">▲</button>
+              <button type="button" onclick="adjustPrice(-5)" style="padding:0 9px;background:var(--surface2);border:none;border-left:1px solid var(--border);color:var(--muted);cursor:pointer;font-size:11px;line-height:1;transition:color 0.15s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted)'">▼</button>
+            </div>
           </div>
           <div id="avg-note" style="display:none;font-size:10px;color:var(--muted);margin-top:3px;line-height:1.3;"></div>   <!-- v390 -->
           <div id="yolo-note" style="display:none;font-size:11px;color:#3fa65b;margin-top:3px;"></div>   <!-- v430: only while YOLO is on -->
@@ -2066,7 +2070,7 @@ let settings = {
     {name:'', text:'', isDefault: false},
     {name:'', text:'', isDefault: false}
   ],
-  titleStripWords: [],
+  titleStripWords: ['Low Mileage', 'Low Miles'],   // v512: built-in; seller filler copied from other listings
   descStripWords: [],
   interchangeStripWords: [],
   promptPhotoScan: '',
@@ -2377,6 +2381,13 @@ function init() {
     // v289: seed the per-mode Exact keys from the old shared one on first run
     if (settings.pickExactPN === undefined) settings.pickExactPN = !!settings.pickExactOnly;
     if (settings.pickExactNP === undefined) settings.pickExactNP = !!settings.pickExactOnly;
+    // v512: Low Mileage / Low Miles are on everyone's Title Strip Words once (taking them off afterwards sticks)
+    if (!settings._stripLowMiles) {
+      const tw = Array.isArray(settings.titleStripWords) ? settings.titleStripWords.slice() : [];
+      ['Low Mileage', 'Low Miles'].forEach(w => { if (!tw.some(x => String(x).toLowerCase() === w.toLowerCase())) tw.push(w); });
+      settings.titleStripWords = tw; settings._stripLowMiles = true;
+      setTimeout(() => { try { _saveUserData(); } catch (e) { /* saved with the next change */ } }, 1500);
+    }
     const savedQueue = localStorage.getItem('plp_queue');
     if (savedQueue) { queue = JSON.parse(savedQueue); renderQueue(); }
     document.getElementById('part-number').value = '';
@@ -4310,14 +4321,17 @@ function populateFields(d) {
       .replace(/(?<![\w-])\d{2}[-–]\d{2}(?![\w-])/g, m => _keepModelNum(m))    // 05-06
       .replace(/(?<![\w-])(19|20)\d{2}(?![\w-])/g, m => _keepModelNum(m))       // 4-digit years
       .replace(/(?<![\w-])\d{2}(?=\s|$)/g, m => _keepModelNum(m))              // stray 2-digit years
+      .replace(/\b([A-Za-z]+)(?:\s+\1\b)+/gi, '$1')   // v512: "Low Low Mileage" -> "Low Mileage" before the strip words run
       // Strip seller promo words that bleed in from other listings
       .replace((() => {
         const _words = settings.titleStripWords || [];
         if (!_words.length) return /(?!)/; // no-op regex
-        const _escaped = _words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*'));
+        const _escaped = _words.slice().sort((a, b) => String(b).length - String(a).length) /* v512: longest first, so 'Low Mileage' goes as a whole */ .map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*'));
         return new RegExp('\\b(' + _escaped.join('|') + ')\\b', 'gi');
       })(), '')
-      .replace(/\s{2,}/g, ' ').trim();
+      .replace(/\s{2,}/g, ' ')
+      .replace(/\b([A-Za-z]+)(?:\s+\1\b)+/gi, '$1')   // v512: a word twice in a row ("Low Low") once
+      .trim();
     const _maxLen = getActiveEmoji() ? 78 : 80;
     let title = (fullPfx + body).trim();
     // If over limit, trim to last complete word (never cut mid-word or mid-part-number)
@@ -4384,7 +4398,7 @@ function populateFields(d) {
   // Strip promo words from keyword terms
   const _titleStripWords2 = settings.titleStripWords || [];
   const _promoPattern = _titleStripWords2.length
-    ? new RegExp('\\b(' + _titleStripWords2.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*')).join('|') + ')\\b', 'gi')
+    ? new RegExp('\\b(' + _titleStripWords2.slice().sort((a, b) => String(b).length - String(a).length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*')).join('|') + ')\\b', 'gi')
     : /(?!)/;
   const cleanKeywordTerms = (d.keywordTerms || []).map(t => t.replace(_promoPattern, '').replace(/\s{2,}/g, ' ').trim()).filter(Boolean);
 
