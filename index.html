@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v503</title>
+<title>QPUD Lister v504</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -979,7 +979,7 @@
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v503</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v504</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -2212,6 +2212,15 @@ Based on these real search results, return ONLY this JSON, no markdown:
 const DEFAULT_INTERCHANGE_TEMPLATE = `{interiorYears}`;   // v462: box 1 is years only
 // the old default also pulled scraped keywords into box 1 ("2016 Side Alert"); anyone still on it moves to the new one
 // v462: boxes 2/3 prompts — unset means "use the built-in default"; a copy saved from the first version moves to the improved default
+// v504: the interchange boxes get only a value, never the AI talking. If an answer reads like a sentence
+// ("The applicable year is only 2001, which is…"), box 1 gets the years instead and boxes 2/3 ignore it.
+const ICH_SYSTEM = 'Respond with only the field value as plain text. No quotes, no explanation, no sentences. Never describe or comment on the data. If a rule leaves nothing to write (for example only one year), write just the years from the data.';
+function ichLooksLikeTalk(v) {
+  v = String(v || '');
+  const talk = (v.toLowerCase().match(/\b(the|is|are|was|which|so|since|because|there|this|that|only|applicable|single|range|already|nothing|none|field|cannot|would|should|here)\b/g) || []).length;
+  return talk >= 2 || (talk >= 1 && /[.:;!?](\s|$)/.test(v));
+}
+function ichYearsOnly(years) { let out = ''; String(years || '').split(/\s+/).filter(Boolean).forEach(y => { if ((out + ' ' + y).trim().length <= 65) out = (out + ' ' + y).trim(); }); return out; }
 function ichPrompt(n) {
   const v = settings['interchangePrompt' + n], def = n === 2 ? DEFAULT_INTERCHANGE_PROMPT_2 : DEFAULT_INTERCHANGE_PROMPT_3;
   if (v === undefined) return def;
@@ -4431,9 +4440,10 @@ function populateFields(d) {
     fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 100, system: 'Respond with only the field value as plain text. No quotes, no explanation.', messages: [{ role: 'user', content: _filledPrompt }] })
+      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 100, system: ICH_SYSTEM, messages: [{ role: 'user', content: _filledPrompt }] })
     }).then(r => r.json()).then(data => {
       let val = (data.content && data.content[0] && data.content[0].text || '').trim();
+      if (ichLooksLikeTalk(val)) val = ichYearsOnly(allYears4.join(' '));   // v504: an explanation instead of a value — use the years
       val = applyInterchangeStrip(val).slice(0, 65);
       if (inputs[0] && val) { inputs[0].value = val; updateInterchangeCount(inputs[0]); }
     }).catch(() => {}).finally(() => { _ichEnd(); });
@@ -5125,9 +5135,10 @@ async function fillExtraInterchange(ctx) {
     await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 120, system: 'Respond with only the field value as plain text. No quotes, no explanation.', messages: [{ role: 'user', content: filled }] })
+      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 120, system: ICH_SYSTEM, messages: [{ role: 'user', content: filled }] })
     }).then(r => r.json()).then(data => {
       let val = (data.content && data.content[0] && data.content[0].text || '').trim().replace(/^["']|["']$/g, '');
+      if (ichLooksLikeTalk(val)) val = '';   // v504: an explanation, not keywords — leave it out (OEM is still added below)
       val = applyInterchangeStrip(val);
       // drop words already in the title (and, for box 3, already in box 2) so nothing repeats
       const skip = new Set(avoid);   // nothing that is already in the title
@@ -5229,9 +5240,10 @@ function rebuildInterchange(refinementNotes) {
     fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 100, system: 'Respond with only the field value as plain text. No quotes, no explanation.', messages: [{ role: 'user', content: _filledPrompt }] })
+      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 100, system: ICH_SYSTEM, messages: [{ role: 'user', content: _filledPrompt }] })
     }).then(r => r.json()).then(data => {
       let val = (data.content && data.content[0] && data.content[0].text || '').trim();
+      if (ichLooksLikeTalk(val)) val = ichYearsOnly(allYears4.join(' '));   // v504: an explanation instead of a value — use the years
       val = applyInterchangeStrip(val).slice(0, 65);
       if (inputs[0] && val) { inputs[0].value = val; updateInterchangeCount(inputs[0]); }
     }).catch(() => {}).finally(() => { _ichEnd(); });
