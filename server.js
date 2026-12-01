@@ -1,4 +1,9 @@
-// QPUD Lister server — v526
+// QPUD Lister server — v528
+// v528: price drops show the dollars taken off — per run, and in total since they were turned on.
+// v527: Automatic price drops — every week … year (your choice) the server lowers the price of listings older
+//       than your minimum age by your percent, never below your dollar minimum; Trial listings can be left out.
+//       Age counts from the first listing (relaunches included). Per-listing data is erased 90 days after it sells,
+//       and so is the relaunch history.
 // v526: the relaunch/pigtail photo route doesn't remember "no photos yet" (a listing that's seconds old).
 // v525: a Listing Tool step can ask for the main model (X-AI-Use: main) — Regenerate does.
 // v524: Opus 5.5 can be picked in Settings (it always thinks: no thinking setting is sent and it gets room to think).
@@ -532,6 +537,16 @@ async function setupDatabase() {
     CREATE TABLE IF NOT EXISTS traffic_sync (                                          -- v519: how far the totals go (days as YYYY-MM-DD)
       user_id INTEGER PRIMARY KEY, from_date TEXT NOT NULL, through_date TEXT NOT NULL,
       calls_day TEXT, calls_n INTEGER NOT NULL DEFAULT 0, last_error TEXT, updated_at TIMESTAMPTZ DEFAULT now());
+    CREATE TABLE IF NOT EXISTS discount_rules (                                        -- v527: automatic price drops, per account
+      user_id INTEGER PRIMARY KEY, enabled BOOLEAN NOT NULL DEFAULT false, percent NUMERIC(5,2) NOT NULL DEFAULT 5,
+      every_days INTEGER NOT NULL DEFAULT 90, min_age_days INTEGER NOT NULL DEFAULT 90, min_price NUMERIC(10,2) NOT NULL DEFAULT 20,
+      skip_trial BOOLEAN NOT NULL DEFAULT true, last_run TIMESTAMPTZ, run_done_at TIMESTAMPTZ, run_note TEXT, last_changes JSONB,
+      calls_day TEXT, calls_n INTEGER NOT NULL DEFAULT 0);
+    ALTER TABLE discount_rules ADD COLUMN IF NOT EXISTS total_off NUMERIC(12,2) NOT NULL DEFAULT 0;   -- v528: $ taken off since turned on
+    ALTER TABLE discount_rules ADD COLUMN IF NOT EXISTS total_since TIMESTAMPTZ;
+    CREATE TABLE IF NOT EXISTS discount_items (                                        -- v527: per listing — erased 90 days after it sells
+      user_id INTEGER NOT NULL, item_id TEXT NOT NULL, drops INTEGER NOT NULL DEFAULT 0, last_drop_at TIMESTAMPTZ,
+      last_price NUMERIC(10,2), sold_at TIMESTAMPTZ, PRIMARY KEY (user_id, item_id));
     CREATE TABLE IF NOT EXISTS listing_history (                                       -- v519: a relaunched listing remembers the one it replaced
       user_id INTEGER NOT NULL, item_id TEXT NOT NULL, old_item_id TEXT NOT NULL, prior_days INTEGER NOT NULL DEFAULT 0,
       prior_views INTEGER NOT NULL DEFAULT 0, prior_impressions INTEGER NOT NULL DEFAULT 0, relaunched_at TIMESTAMPTZ DEFAULT now(),
@@ -2467,6 +2482,18 @@ async function pruneSavedItems() {
     const r = await pool.query("DELETE FROM ebay_items WHERE fetched_at < now() - interval '730 days'");
     if (r.rowCount) console.log('[cleanup] cleared', r.rowCount, 'saved listing details older than 2 years');
   } catch (e) { console.warn('[cleanup]', e.message); }
+  // v527: price-drop data and relaunch history are erased 90 days after the listing sells
+  try {
+    await pool.query(`UPDATE discount_items d SET sold_at = s.at FROM (
+        SELECT oi.user_id, oi.item_id, MIN(o.created_at) AS at FROM ebay_order_items oi JOIN ebay_orders o ON o.user_id = oi.user_id AND o.order_id = oi.order_id
+        GROUP BY oi.user_id, oi.item_id) s
+      WHERE d.user_id = s.user_id AND d.item_id = s.item_id AND d.sold_at IS NULL AND s.at >= d.last_drop_at - interval '1 day'`);
+    const a = await pool.query("DELETE FROM discount_items WHERE sold_at < now() - interval '90 days' OR last_drop_at < now() - interval '3 years'");
+    const b = await pool.query(`DELETE FROM listing_history h WHERE EXISTS (
+        SELECT 1 FROM ebay_order_items oi JOIN ebay_orders o ON o.user_id = oi.user_id AND o.order_id = oi.order_id
+        WHERE oi.user_id = h.user_id AND oi.item_id = h.item_id AND o.created_at < now() - interval '90 days')`);
+    if (a.rowCount || b.rowCount) console.log('[cleanup] sold over 90 days ago: cleared', a.rowCount, 'price-drop rows,', b.rowCount, 'relaunch rows');
+  } catch (e) { console.warn('[cleanup discounts]', e.message); }
 }
 setTimeout(pruneSavedItems, 120000).unref();
 setInterval(pruneSavedItems, 24 * 3600000).unref();
@@ -6036,6 +6063,133 @@ async function autoOffersTick() {
 }
 setTimeout(() => { autoOffersTick(); setInterval(autoOffersTick, 60 * 60000).unref(); }, 5 * 60000).unref();
 
+// ─── v527: AUTOMATIC PRICE DROPS ─────────────────────────────────────────────
+// Every run (once a week … once a year, per account) lowers the price of each listing that's old enough by the
+// percent, never below the dollar minimum. Age = days on eBay + days of the listing(s) it was relaunched from.
+// A run is only marked finished when every due listing is done; it is resumed after a deploy and continues the
+// next day if it reaches the daily limit. Prices go to eBay 4 at a time (ReviseInventoryStatus).
+const DROP_STEPS = [7, 14, 30, 60, 90, 180, 270, 365];
+const DROP_DAILY_CALLS = 250;   // 250 eBay calls = up to 1,000 price changes a day
+const dropStep = (v, d) => { const n = parseInt(v, 10); return DROP_STEPS.includes(n) ? n : d; };
+async function getDropRules(uid) {
+  const r = (await pool.query('SELECT * FROM discount_rules WHERE user_id = $1', [uid])).rows[0] || {};
+  return {
+    enabled: !!r.enabled, percent: r.percent != null ? Number(r.percent) : 5, everyDays: r.every_days || 90,
+    minAgeDays: r.min_age_days != null ? r.min_age_days : 90, minPrice: r.min_price != null ? Number(r.min_price) : 20,
+    skipTrial: r.skip_trial !== false, lastRun: r.last_run || null, doneAt: r.run_done_at || null, note: r.run_note || null,
+    lastChanges: r.last_changes || [], callsDay: r.calls_day || null, callsN: r.calls_n || 0,
+    totalOff: r.total_off != null ? Number(r.total_off) : 0, totalSince: r.total_since || null
+  };
+}
+async function dropCandidates(uid, rules, runStart) {
+  const live = await fetchLiveList(uid, !!runStart);
+  const hist = new Map((await pool.query('SELECT item_id, prior_days FROM listing_history WHERE user_id = $1', [uid])).rows.map(r => [r.item_id, r.prior_days || 0]));
+  const trial = new Set((await pool.query("SELECT item_id FROM yolo_listings WHERE user_id = $1 AND status = 'active'", [uid])).rows.map(r => r.item_id));
+  const mine = new Map((await pool.query('SELECT item_id, drops, last_drop_at FROM discount_items WHERE user_id = $1', [uid])).rows.map(r => [r.item_id, r]));
+  const now = Date.now(), skipped = { young: 0, trial: 0, atMin: 0, done: 0 }, out = [];
+  for (const l of live) {
+    const id = String(l.itemId || ''), price = Number(l.price) || 0;
+    if (!id || !price) continue;
+    const days = (l.start ? Math.floor((now - new Date(l.start).getTime()) / 86400000) : 0) + (hist.get(id) || 0);
+    if (rules.skipTrial && trial.has(id)) { skipped.trial++; continue; }
+    if (days < rules.minAgeDays) { skipped.young++; continue; }
+    const m = mine.get(id);
+    if (runStart && m && m.last_drop_at && new Date(m.last_drop_at) >= new Date(runStart)) { skipped.done++; continue; }
+    const newPrice = Math.max(rules.minPrice, Math.floor(price * (100 - rules.percent)) / 100);
+    if (newPrice >= price) { skipped.atMin++; continue; }
+    out.push({ itemId: id, title: l.title, sku: l.sku, image: l.image, days, price, newPrice: Number(newPrice.toFixed(2)), drops: m ? m.drops : 0 });
+  }
+  out.sort((a, b) => b.days - a.days);
+  return { candidates: out, skipped };
+}
+let discountsBusy = false;
+async function dropRunFor(uid, fresh) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (fresh) {
+    const c = await pool.query("UPDATE discount_rules SET last_run = now(), run_done_at = NULL, run_note = 'Running…', last_changes = '[]'::jsonb WHERE user_id = $1 AND enabled RETURNING last_run", [uid]);
+    if (!c.rows.length) return;
+  }
+  const rules = await getDropRules(uid);
+  let used = rules.callsDay === today ? rules.callsN : 0;
+  if (used >= DROP_DAILY_CALLS) return;   // the rest tomorrow
+  const { candidates } = await dropCandidates(uid, rules, rules.lastRun);
+  const changes = Array.isArray(rules.lastChanges) ? rules.lastChanges.slice() : [];
+  let lowered = 0, failed = 0, fails = 0, lastErr = '', offNow = 0;
+  for (let i = 0; i < candidates.length && used < DROP_DAILY_CALLS && !shuttingDown; i += 4) {
+    const batch = candidates.slice(i, i + 4);
+    used++;
+    try {
+      const xml = await tradingCall(uid, 'ReviseInventoryStatus', batch.map(c => `<InventoryStatus><ItemID>${c.itemId}</ItemID><StartPrice>${c.newPrice.toFixed(2)}</StartPrice></InventoryStatus>`).join(''));
+      const ok = new Set(xmlAll(xml, 'InventoryStatus').map(x => xmlTag(x, 'ItemID')));
+      for (const c of batch) {
+        if (!ok.has(c.itemId)) { failed++; continue; }
+        lowered++; fails = 0;
+        await pool.query(`INSERT INTO discount_items (user_id, item_id, drops, last_drop_at, last_price) VALUES ($1,$2,1,now(),$3)
+          ON CONFLICT (user_id, item_id) DO UPDATE SET drops = discount_items.drops + 1, last_drop_at = now(), last_price = $3, sold_at = NULL`, [uid, c.itemId, c.newPrice]);
+        changes.push({ itemId: c.itemId, title: c.title, sku: c.sku, from: c.price, to: c.newPrice, at: new Date().toISOString() });
+        offNow += c.price - c.newPrice;
+      }
+      if (xmlTag(xml, 'Ack') === 'PartialFailure') lastErr = xmlDecode(xmlTag(xml, 'LongMessage') || xmlTag(xml, 'ShortMessage') || '').slice(0, 160);
+    } catch (e) {
+      failed += batch.length; fails++; lastErr = e.message.slice(0, 160);
+      if (fails >= 3) break;   // eBay is refusing — try again within the hour
+    }
+  }
+  if (lowered) liveCache.delete(uid);   // the Active page shows the new prices
+  const left = Math.max(0, candidates.length - lowered - failed);
+  const oldRun = rules.lastRun && Date.now() - new Date(rules.lastRun).getTime() > 24 * 3600000;
+  const finished = !shuttingDown && !left && fails < 3 && (!failed || oldRun);   // eBay refusals are retried within the hour for a day, then reported
+  const total = changes.length, runOff = changes.reduce((t, x) => t + (Number(x.from) - Number(x.to)), 0);
+  const offText = total ? ', $' + runOff.toFixed(2) + ' off in total' : '';
+  const note = finished
+    ? (total ? total + ' price' + (total === 1 ? '' : 's') + ' lowered by ' + rules.percent + '%' + offText : 'Nothing was due') + (failed ? ' · ' + failed + ' eBay refused' + (lastErr ? ' (' + lastErr + ')' : '') : '')
+    : total + ' lowered so far' + offText + ' · ' + (left + failed) + ' to go — ' + (used >= DROP_DAILY_CALLS ? 'continues tomorrow (eBay daily limit)' : (fails >= 3 || failed) ? 'eBay refused some (' + lastErr + '), trying again within the hour' : 'continues within the hour');
+  await pool.query('UPDATE discount_rules SET run_note = $2, last_changes = $3::jsonb, calls_day = $4, calls_n = $5, total_off = total_off + $6' + (finished ? ', run_done_at = now()' : '') + ' WHERE user_id = $1',
+    [uid, note, JSON.stringify(changes.slice(-500)), today, used, offNow.toFixed(2)]);
+  console.log('[price drops] user ' + uid + ': ' + note);
+}
+async function dropTick() {
+  if (discountsBusy || shuttingDown) return;
+  discountsBusy = true;
+  try {
+    const due = (await pool.query(`SELECT user_id, (last_run IS NULL OR last_run < now() - make_interval(days => every_days)) AS fresh FROM discount_rules
+      WHERE enabled AND (last_run IS NULL OR last_run < now() - make_interval(days => every_days)
+        OR ((run_done_at IS NULL OR run_done_at < last_run) AND last_run < now() - interval '20 minutes'))`)).rows;
+    for (const d of due) {
+      if (shuttingDown) break;
+      try { await dropRunFor(d.user_id, d.fresh); }
+      catch (e) { console.error('[price drops]', d.user_id, e.message); await pool.query("UPDATE discount_rules SET run_note = $2 WHERE user_id = $1", [d.user_id, 'Not finished: ' + e.message.slice(0, 160) + ' — trying again within the hour']).catch(() => {}); }
+    }
+  } catch (e) { console.error('[price drops tick]', e.message); }
+  finally { discountsBusy = false; }
+}
+setTimeout(() => { dropTick(); setInterval(dropTick, 60 * 60000).unref(); }, 6 * 60000).unref();
+app.get('/api/price-drops', requireUser, async (req, res) => {
+  const rules = await getDropRules(req.user.id);
+  const conn = await getConnection(req.user.id);
+  res.json({ connected: !!(conn && conn.refresh_enc), rules });
+});
+app.post('/api/price-drops/rules', requireUser, express.json(), async (req, res) => {
+  const b = req.body || {}, uid = req.user.id, before = await getDropRules(uid);
+  const percent = Math.min(50, Math.max(1, Number(b.percent) || 5));
+  const everyDays = dropStep(b.everyDays, 90), minAgeDays = dropStep(b.minAgeDays, 90);
+  const minPrice = Math.max(0, Number(b.minPrice) || 0), skipTrial = b.skipTrial !== false, enabled = !!b.enabled;
+  const turningOn = enabled && !before.enabled;
+  await pool.query(`INSERT INTO discount_rules (user_id, enabled, percent, every_days, min_age_days, min_price, skip_trial) VALUES ($1,$2,$3,$4,$5,$6,$7)
+    ON CONFLICT (user_id) DO UPDATE SET enabled = $2, percent = $3, every_days = $4, min_age_days = $5, min_price = $6, skip_trial = $7`
+    + (turningOn ? ', last_run = NULL, run_done_at = NULL, run_note = NULL, total_off = 0, total_since = now()' : ''),
+    [uid, enabled, percent, everyDays, minAgeDays, minPrice.toFixed(2), skipTrial]);
+  if (turningOn) setTimeout(() => dropTick().catch(() => {}), 1500);   // the first run starts now
+  res.json({ rules: await getDropRules(uid) });
+});
+app.get('/api/price-drops/preview', requireUser, async (req, res) => {
+  const conn = await getConnection(req.user.id);
+  if (!conn || !conn.refresh_enc) return res.json({ connected: false, candidates: [], count: 0 });
+  const rules = await getDropRules(req.user.id);
+  const { candidates, skipped } = await dropCandidates(req.user.id, rules, null);
+  res.json({ connected: true, count: candidates.length, skipped, totalOff: Number(candidates.reduce((t, c) => t + c.price - c.newPrice, 0).toFixed(2)), candidates: candidates.slice(0, 300) });
+});
+
 // ─── v519: VIEWS / IMPRESSIONS PER LISTING (eBay Analytics traffic report) ──
 // eBay answers for up to 200 listings and 90 days per ask, going back 2 years. The totals are kept here:
 // the first time they are filled in from 2 years back (a window at a time, oldest first), then topped up once a day.
@@ -7390,7 +7544,7 @@ function shutDown(sig) {
   try { if (httpServer) httpServer.close(); } catch (e) { /* already closed */ }
   const t0 = Date.now();
   const wait = () => {
-    if ((!offersBusy && !trafficBusy) || Date.now() - t0 > 20000) pool.end().catch(() => {}).finally(() => process.exit(0));
+    if ((!offersBusy && !trafficBusy && !discountsBusy) || Date.now() - t0 > 20000) pool.end().catch(() => {}).finally(() => process.exit(0));
     else setTimeout(wait, 250);
   };
   wait();
@@ -7398,5 +7552,5 @@ function shutDown(sig) {
 process.on('SIGTERM', () => shutDown('SIGTERM'));
 process.on('SIGINT', () => shutDown('SIGINT'));
 setupDatabase()
-  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v526 listening on ' + PORT)); })
+  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v528 listening on ' + PORT)); })
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });

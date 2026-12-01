@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Sales v438</title>
+<title>QPUD Lister Sales v440</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v383: eBay User Token removed from Keys. -->
@@ -268,6 +268,7 @@
   .of-seg button[aria-pressed="true"] { background: var(--accent); color: #000; }
   .of-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
   .of-rules label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .of-rules select { background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 7px 9px; font-size: 14px; font-family: inherit; width: 100%; }   /* v527 */
   .of-rules input { background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 7px 9px; font-size: 14px; font-family: inherit; width: 100%; }
   .of-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
   .of-msg { font-size: 12px; color: var(--muted); }
@@ -574,7 +575,7 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v438</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v440</span></div>
   </a>
   <!-- v316: switch pages -->
   <nav class="page-tabs" aria-label="Pages">
@@ -738,6 +739,35 @@
       <label class="of-msg" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="of-all" checked> Select all</label>
     </div>
     <details class="of-log" id="of-logbox"><summary>Recent offers sent</summary><div id="of-log"></div></details>
+  </div>
+
+  <!-- v527: AUTOMATIC PRICE DROPS -->
+  <div class="of-card" id="pd-card">
+    <div class="of-head">
+      <div>
+        <div class="of-title">Automatic price drops</div>
+        <div class="of-note" id="pd-note">Lowers the price of your older listings by a set percent, as often as you choose. Never below your minimum.</div>
+      </div>
+      <div class="of-seg" role="group" aria-label="Price drops on or off">
+        <button type="button" id="pd-off" aria-pressed="true">Off</button>
+        <button type="button" id="pd-on" aria-pressed="false">On</button>
+      </div>
+    </div>
+    <div class="of-msg" id="pd-need" style="display:none"></div>
+    <div class="of-rules">
+      <label>Lower prices by (%)<input type="number" id="pd-pct" min="1" max="50" step="1"></label>
+      <label>How often<select id="pd-every"><option value="7">Once a week</option><option value="14">Every 2 weeks</option><option value="30">Once a month</option><option value="60">Every 2 months</option><option value="90">Every 3 months</option><option value="180">Every 6 months</option><option value="270">Every 9 months</option><option value="365">Once a year</option></select></label>
+      <label>Only listings older than<select id="pd-age"><option value="7">a week</option><option value="14">2 weeks</option><option value="30">a month</option><option value="60">2 months</option><option value="90">3 months</option><option value="180">6 months</option><option value="270">9 months</option><option value="365">a year</option></select></label>
+      <label>Never below ($)<input type="number" id="pd-min" min="0" step="1"></label>
+      <label style="justify-content:flex-end"><span style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;cursor:pointer"><input type="checkbox" id="pd-trial" style="width:auto"> Leave out Trial listings</span></label>
+    </div>
+    <div class="of-actions">
+      <button class="btn btn-secondary btn-sm" type="button" id="pd-save">Save</button>
+      <button class="btn btn-primary btn-sm" type="button" id="pd-check">Preview what would drop</button>
+      <span class="of-msg" id="pd-status"></span>
+    </div>
+    <div id="pd-list"></div>
+    <details class="of-log"><summary>Last run's price changes</summary><div id="pd-log"></div></details>
   </div>
 
   <!-- BELOW: lifetime listed (real) + what's coming -->
@@ -2765,6 +2795,79 @@ load();
       await load(); const c = await api('/api/offers-auto/preview'); renderList(c);
     } catch (e) { say(e.message, 'bad'); updSend(); }
   });
+  load();
+})();
+</script>
+
+<script>
+// v527: Automatic price drops — the server does the work; this page sets the rules and shows a preview.
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const m2 = n => '$' + Number(n).toFixed(2);
+  const everyText = d => ({ 7: 'once a week', 14: 'every 2 weeks', 30: 'once a month', 60: 'every 2 months', 90: 'every 3 months', 180: 'every 6 months', 270: 'every 9 months', 365: 'once a year' }[d] || 'every ' + d + ' days');
+  const ageText = d => ({ 7: 'a week', 14: '2 weeks', 30: 'a month', 60: '2 months', 90: '3 months', 180: '6 months', 270: '9 months', 365: 'a year' }[d] || d + ' days');
+  let rules = null, lastCount = null;
+  const say = (t, cls) => { const e = $('pd-status'); e.textContent = t || ''; e.className = 'of-msg' + (cls ? ' ' + cls : ''); };
+  async function api(url, opt) {
+    const r = await fetch(url, opt); const j = await r.json().catch(() => ({}));
+    if (r.status === 401) throw new Error('Sign in again');
+    if (!r.ok) throw new Error(j.error || ('server ' + r.status));
+    return j;
+  }
+  function fill() {
+    if (!rules) return;
+    $('pd-pct').value = rules.percent; $('pd-every').value = rules.everyDays; $('pd-age').value = rules.minAgeDays;
+    $('pd-min').value = rules.minPrice; $('pd-trial').checked = rules.skipTrial;
+    $('pd-off').setAttribute('aria-pressed', rules.enabled ? 'false' : 'true');
+    $('pd-on').setAttribute('aria-pressed', rules.enabled ? 'true' : 'false');
+    $('pd-note').textContent = rules.enabled
+      ? 'On: ' + everyText(rules.everyDays) + ', listings older than ' + ageText(rules.minAgeDays) + ' drop ' + rules.percent + '%, never below ' + m2(rules.minPrice) + '. ' +
+        (rules.lastRun ? 'Last run ' + new Date(rules.lastRun).toLocaleString() + (rules.note ? ': ' + rules.note : '') + '.' : 'First run starting.') +
+        (rules.totalOff ? ' Total since ' + (rules.totalSince ? new Date(rules.totalSince).toLocaleDateString() : 'turned on') + ': ' + m2(rules.totalOff) + ' off.' : '')   /* v528 */
+      : 'Off. Lowers the price of your older listings by a set percent, as often as you choose. Never below your minimum.';
+    const ch = (rules.lastChanges || []).slice().reverse();
+    $('pd-log').innerHTML = ch.length ? ch.map(x => '<div>' + (x.sku ? '<b style="color:var(--accent)">' + esc(x.sku) + '</b> · ' : '') + esc(x.title) + ' · ' + m2(x.from) + ' → <b>' + m2(x.to) + '</b></div>').join('') : '<div class="of-msg">Nothing yet.</div>';
+  }
+  const read = () => ({ enabled: rules ? rules.enabled : false, percent: $('pd-pct').value, everyDays: $('pd-every').value, minAgeDays: $('pd-age').value, minPrice: $('pd-min').value, skipTrial: $('pd-trial').checked });
+  async function save(extra) {
+    const j = await api('/api/price-drops/rules', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign(read(), extra || {})) });
+    rules = j.rules; fill(); return j;
+  }
+  async function load() {
+    try {
+      const j = await api('/api/price-drops'); rules = j.rules; fill();
+      if (!j.connected) { const n = $('pd-need'); n.style.display = 'block'; n.className = 'of-msg bad'; n.textContent = 'Connect eBay first (⚙ Settings → Admin).'; }
+    } catch (e) { say('Could not load the price-drop rules: ' + e.message, 'bad'); }
+  }
+  function render(c) {
+    lastCount = c.count;
+    const sk = c.skipped || {};
+    const why = [['young', 'too new'], ['trial', 'Trial price'], ['atMin', 'already at the minimum']].filter(([k]) => sk[k]).map(([k, t]) => sk[k] + ' ' + t).join(', ');
+    const box = $('pd-list');
+    if (!c.count) { box.innerHTML = '<div class="of-msg" style="padding:10px 0">Nothing would drop right now.' + (why ? ' Skipped: ' + esc(why) + '.' : '') + '</div>'; return; }
+    box.innerHTML = '<div class="of-msg" style="padding:6px 0"><b>' + c.count + '</b> listing' + (c.count === 1 ? '' : 's') + ' would drop on the next run' + (c.totalOff ? ', <b>' + m2(c.totalOff) + '</b> off in total' : '') + (why ? ' · skipped: ' + esc(why) : '') + (c.count > c.candidates.length ? ' · showing the oldest ' + c.candidates.length : '') + '</div>' +
+      c.candidates.map(x => '<div class="of-row">' + (x.image ? '<img loading="lazy" alt="" src="' + esc(x.image) + '">' : '<img alt="">') +
+        '<div class="of-t">' + esc(x.title) + (x.sku ? '<div class="of-sku">' + esc(x.sku) + '</div>' : '') + '<div class="of-m">' + x.days + ' days on eBay' + (x.drops ? ' · dropped ' + x.drops + '× before' : '') + '</div></div>' +
+        '<div class="of-p"><div class="of-m">' + m2(x.price) + ' →</div><b>' + m2(x.newPrice) + '</b></div></div>').join('');
+  }
+  $('pd-save').addEventListener('click', async () => { say('Saving…'); try { await save(); say('Saved.', 'good'); } catch (e) { say(e.message, 'bad'); } });
+  $('pd-check').addEventListener('click', async () => {
+    say('Checking your listings…'); $('pd-check').disabled = true;
+    try { await save(); const c = await api('/api/price-drops/preview'); if (!c.connected) say('Connect eBay first.', 'bad'); else { say(''); render(c); } }
+    catch (e) { say(e.message, 'bad'); } finally { $('pd-check').disabled = false; }
+  });
+  async function setOn(on) {
+    if (rules && rules.enabled === on) return;
+    if (on) {
+      let n = lastCount;
+      if (n == null) { try { say('Checking your listings…'); n = (await api('/api/price-drops/preview')).count; } catch (e) { n = null; } }
+      if (!confirm('Turn on automatic price drops?\n\nThe first run starts now' + (n != null ? ' and lowers ' + n + ' listing price' + (n === 1 ? '' : 's') : '') + ' by ' + ($('pd-pct').value || 5) + '% on eBay, then repeats ' + everyText(Number($('pd-every').value)) + '.\nPrices never go below ' + m2($('pd-min').value || 0) + '. Lowered prices are not raised back automatically.')) { say(''); return; }
+    }
+    say('Saving…'); try { await save({ enabled: on }); say(on ? 'On — the first run is starting.' : 'Off.', 'good'); } catch (e) { say(e.message, 'bad'); }
+  }
+  $('pd-off').addEventListener('click', () => setOn(false));
+  $('pd-on').addEventListener('click', () => setOn(true));
   load();
 })();
 </script>
