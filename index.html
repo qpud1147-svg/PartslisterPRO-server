@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v514</title>
+<title>QPUD Lister v515</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -981,7 +981,7 @@
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v514</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v515</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1581,6 +1581,7 @@
         <button id="stab-scanning" onclick="switchSettingsTab('scanning')" style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;padding:7px 14px;border:none;cursor:pointer;border-radius:4px 4px 0 0;transition:background 0.15s,color 0.15s;background:var(--surface);color:var(--muted);">Scanning</button>
         <button id="stab-prompts"  onclick="switchSettingsTab('prompts')"  style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;padding:7px 14px;border:none;cursor:pointer;border-radius:4px 4px 0 0;transition:background 0.15s,color 0.15s;background:var(--surface);color:var(--muted);">Prompts</button>
         <button id="stab-options"  onclick="switchSettingsTab('options')"  style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;padding:7px 14px;border:none;cursor:pointer;border-radius:4px 4px 0 0;transition:background 0.15s,color 0.15s;background:var(--surface);color:var(--muted);">Listing</button>
+        <button id="stab-pigtail"  onclick="switchSettingsTab('pigtail')"  style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;padding:7px 14px;border:none;cursor:pointer;border-radius:4px 4px 0 0;transition:background 0.15s,color 0.15s;background:var(--surface);color:var(--muted);">Pigtail</button>
       </div>
 
       <!-- v326: your keys (Anthropic, eBay, Cloudinary, SerpApi) and Log Out moved to Settings on the main pages -->
@@ -1876,41 +1877,6 @@
           </div>
         </div>
         <hr>
-        <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;">List Pigtail Defaults</div>
-        <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">When you click List Pigtail, these values will be pre-filled automatically.</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div class="field">
-            <label>Pigtail Price ($)</label>
-            <input type="number" id="pigtail-price-input" placeholder="e.g. 25" min="0" step="0.01">
-          </div>
-          <div class="field">
-            <label>Pigtail Shipping Policy ID</label>
-            <input type="text" id="pigtail-shipping-input" placeholder="Policy ID from eBay">
-          </div>
-        </div>
-        <div class="field" style="margin-top:8px;">
-          <label>Pigtail title words</label>
-          <input type="text" id="pigtail-title-input" placeholder="Plugs for" maxlength="40">
-          <div style="font-size:10px;color:var(--muted);margin-top:4px;">List Pigtail starts the title with these words. They also mark a listing as a pigtail, so Orders → Swap can leave pigtails out.</div>
-        </div>
-        <div class="field" style="margin-top:8px;">
-          <label>Other words that mean a pigtail</label>
-          <div id="pigtail-spot-list" style="display:flex;flex-direction:column;gap:4px;"></div>
-          <button type="button" onclick="pigSpotAdd('')" style="margin-top:4px;background:none;border:1px solid var(--border);border-radius:4px;color:var(--muted);font-size:11px;padding:3px 10px;cursor:pointer;">+ Add</button>
-          <div style="font-size:10px;color:var(--muted);margin-top:4px;">For old listings titled differently. Each one is an exact phrase — whole words, upper or lower case doesn't matter. "Pigtail" doesn't catch "Pigtails"; add both if you want both.</div>
-        </div>
-        <div class="field" style="margin-top:8px;">   <!-- v514 -->
-          <label>Pigtail description</label>
-          <textarea id="pigtail-desc-input" rows="3" style="width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:8px;font-family:inherit;font-size:13px;resize:vertical;"></textarea>
-          <div style="font-size:10px;color:var(--muted);margin-top:4px;">List Pigtail puts this in the description. Leave it empty to keep your normal description.</div>
-          <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;text-transform:none;letter-spacing:0;cursor:pointer;"><input type="checkbox" id="pigtail-photo-input"> Add the part's photo as the 2nd photo, marked "PLUGS FIT THIS PART / PART NOT INCLUDED"</label>
-        </div>
-        <div class="field" style="margin-top:8px;">
-          <label>Pigtail filler keywords</label>
-          <textarea id="pigtail-keywords-input" rows="2" placeholder="OEM, plug, plugs, pigtail, connector, harness, wire, wires, wiring" style="width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:6px 8px;font-size:12px;resize:vertical;"></textarea>
-          <div style="font-size:10px;color:var(--muted);margin-top:4px;">Separate with commas. When you click List Pigtail, any free room in the three Interchange boxes is topped up from this list, in order, with as many whole words as fit under 65 characters. Words already in the title or in a box are skipped; whatever doesn't fit is dropped. No AI.</div>
-        </div>
-        <hr>
         <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;">Exact Match — Excluded Words</div>
         <div class="field" style="margin-bottom:10px;">
           <label style="display:flex;align-items:center;justify-content:space-between;">Hide listings whose title has any of these words
@@ -1982,6 +1948,42 @@
             <button onclick="document.getElementById('interchange-strip-words-input').value='rebuilt, reman, remanufactured, refurbished, plug and play, plug-and-play, plug n play, plug&amp;play, reprogrammed, reprogramed, programmed, pre-programmed, preprogrammed, flashed, tested, working, guaranteed, warranty, w/warranty, with warranty'" style="white-space:nowrap;padding:5px 10px;font-size:11px;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--muted);cursor:pointer;">Use Defaults</button>
           </div>
           <div style="font-size:10px;color:var(--muted);margin-top:4px;">Comma-separated. Stripped from the interchange part number field. Leave empty to disable.</div>
+        </div>
+      </div>
+      <div id="spanel-pigtail" class="settings-panel" style="display:none;">   <!-- v515: everything for List Pigtail -->
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;">List Pigtail Defaults</div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">When you click List Pigtail, these values will be pre-filled automatically.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field">
+            <label>Pigtail Price ($)</label>
+            <input type="number" id="pigtail-price-input" placeholder="e.g. 25" min="0" step="0.01">
+          </div>
+          <div class="field">
+            <label>Pigtail Shipping Policy ID</label>
+            <input type="text" id="pigtail-shipping-input" placeholder="Policy ID from eBay">
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label>Pigtail title words</label>
+          <input type="text" id="pigtail-title-input" placeholder="Plugs for" maxlength="40">
+          <div style="font-size:10px;color:var(--muted);margin-top:4px;">List Pigtail starts the title with these words. They also mark a listing as a pigtail, so Orders → Swap can leave pigtails out.</div>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label>Other words that mean a pigtail</label>
+          <div id="pigtail-spot-list" style="display:flex;flex-direction:column;gap:4px;"></div>
+          <button type="button" onclick="pigSpotAdd('')" style="margin-top:4px;background:none;border:1px solid var(--border);border-radius:4px;color:var(--muted);font-size:11px;padding:3px 10px;cursor:pointer;">+ Add</button>
+          <div style="font-size:10px;color:var(--muted);margin-top:4px;">For old listings titled differently. Each one is an exact phrase — whole words, upper or lower case doesn't matter. "Pigtail" doesn't catch "Pigtails"; add both if you want both.</div>
+        </div>
+        <div class="field" style="margin-top:8px;">   <!-- v514 -->
+          <label>Pigtail description</label>
+          <textarea id="pigtail-desc-input" rows="3" style="width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:8px;font-family:inherit;font-size:13px;resize:vertical;"></textarea>
+          <div style="font-size:10px;color:var(--muted);margin-top:4px;">List Pigtail puts this in the description. Leave it empty to keep your normal description.</div>
+          <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;text-transform:none;letter-spacing:0;cursor:pointer;"><input type="checkbox" id="pigtail-photo-input"> Add the part's photo as the 2nd photo, marked "PLUGS FIT THIS PART / PART NOT INCLUDED"</label>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label>Pigtail filler keywords</label>
+          <textarea id="pigtail-keywords-input" rows="2" placeholder="OEM, plug, plugs, pigtail, connector, harness, wire, wires, wiring" style="width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:6px 8px;font-size:12px;resize:vertical;"></textarea>
+          <div style="font-size:10px;color:var(--muted);margin-top:4px;">Separate with commas. When you click List Pigtail, any free room in the three Interchange boxes is topped up from this list, in order, with as many whole words as fit under 65 characters. Words already in the title or in a box are skipped; whatever doesn't fit is dropped. No AI.</div>
         </div>
       </div>
 
@@ -2632,7 +2634,7 @@ function renderPhotoStrip() {
 
     // Remove button
     const del = document.createElement('div');
-    del.style.cssText = 'position:absolute;top:-5px;right:-5px;width:16px;height:16px;background:var(--danger);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:10px;color:#fff;font-weight:700;z-index:10;line-height:1;';
+    del.style.cssText = 'position:absolute;top:3px;right:3px;box-shadow:0 0 0 1.5px rgba(0,0,0,0.55);width:16px;height:16px;background:var(--danger);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:10px;color:#fff;font-weight:700;z-index:10;line-height:1;';
     del.textContent = '✕';
     del.title = 'Remove photo';
     del.onclick = (e) => { e.stopPropagation(); removePhoto(i); };
@@ -6099,7 +6101,7 @@ function setInterchangeMode(mode) {
 }
 
 function switchSettingsTab(tab) {
-  const tabs = ['account','policies','scanning','prompts','options'];
+  const tabs = ['account','policies','scanning','prompts','options','pigtail'];   // v515: + Pigtail
   tabs.forEach(t => {
     const panel = document.getElementById('spanel-' + t);
     const btn   = document.getElementById('stab-' + t);
