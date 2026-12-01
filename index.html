@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v515</title>
+<title>QPUD Lister v516</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -981,7 +981,7 @@
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v515</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v516</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -5619,7 +5619,7 @@ async function launchToEbay() {
       _relaunchEndOld(itemIdMatch[1]);   // v432: the old listing ends only after this one is live (v519: and the new one remembers it)
       // v281: success popup removed — the item ID already shows on the
       // status line right under the progress bar.
-      savePigtailHistory(photoUrls[0]); saveOtherSideHistory(); _countListing();   // v301, v514
+      savePigtailHistory(itemIdMatch[1]); saveOtherSideHistory(); _countListing();   // v301, v516: + the eBay item number
       const _launchedDraft = window._draftId;   // v396: the draft this listing came from
       // Give the bar time to visibly fill to 100% and turn green, and the
       // "Live on eBay" line time to register, before the form is cleared.
@@ -5820,7 +5820,7 @@ async function saveToDraft() {
       _launchProgressEnd(true);   // v399
       if (_yoloPriceVal > 0) yoloSave(itemIdMatch[1], title, skuBin, _normalPrice, price);   // v429
       _relaunchEndOld(itemIdMatch[1]);   // v437: scheduled listings end the old one right away
-      savePigtailHistory(photoUrls[0]); saveOtherSideHistory(); _countListing();   // v301, v514
+      savePigtailHistory(itemIdMatch[1]); saveOtherSideHistory(); _countListing();   // v301, v516
       const _scheduledDraft = window._draftId;   // v396
       await new Promise(r => setTimeout(r, 1100));   // v399: let the bar fill and turn green, like Launch
       resetForm();
@@ -6706,7 +6706,7 @@ function _attachThumb(entry, file) {
 function _histThumbHtml(e) {
   return e && e.thumb ? `<img src="${e.thumb}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:4px;flex-shrink:0;border:1px solid var(--border);">` : `<div style="width:36px;height:36px;border-radius:4px;flex-shrink:0;background:var(--surface);border:1px solid var(--border);"></div>`;
 }
-function savePigtailHistory(firstPhotoUrl) {
+function savePigtailHistory(itemId) {
   const title = document.getElementById('listing-title').value.trim();
   const yearRange = document.getElementById('year-range').value.trim();
   const make  = document.getElementById('make').value.trim();
@@ -6722,13 +6722,14 @@ function savePigtailHistory(firstPhotoUrl) {
   const inputs = Array.from(document.querySelectorAll('.interchange-input')).map(i => i.value.trim());   // v468: keep each box's slot
   if (!title && !pn) return; // nothing worth saving
   const label = pn || title.slice(0, 40);
-  const entry = { label, title, yearRange, make, model, pn, pnDisplay, price, categoryId, categoryName, keywords: inputs, photo: firstPhotoUrl || '' };   // v514: + the main photo, for the pigtail's 2nd photo
+  const entry = { label, title, yearRange, make, model, pn, pnDisplay, price, categoryId, categoryName, keywords: inputs, itemId: String(itemId || ''), photoKey: String(itemId || ('k' + Date.now())) };   // v516: the eBay item + where its photo is kept in this browser
   // Keep last 3, most recent first, dedupe by label
   const idx = pigtailHistory.findIndex(e => e.label === label);
   if (idx >= 0) pigtailHistory.splice(idx, 1);
   pigtailHistory.unshift(entry);
   _attachThumb(entry, uploadedFiles[0]);   // v401
   if (pigtailHistory.length > 3) pigtailHistory.pop();
+  _pigKeepPhoto(entry.photoKey, uploadedFiles.find(f => !f._pigExample));   // v516: a 1600px copy of the first photo, for the last 3 only
 }
 
 function togglePigtailMenu() {
@@ -6756,9 +6757,7 @@ function togglePigtailMenu() {
 // and the scan skips it.
 const DEFAULT_PIGTAIL_DESC = 'Plugs only. The part in the second photo is NOT included, it is only shown so you can see what these plugs fit. Please match the plugs to your part before buying.';
 async function _pigStamp(source) {
-  let blob = source;
-  if (typeof source === 'string') { const r = await fetch(source); if (!r.ok) throw new Error('photo ' + r.status); blob = await r.blob(); }
-  const bmp = await createImageBitmap(blob);
+  const bmp = await createImageBitmap(source);
   const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
   const W = Math.round(bmp.width * k), H = Math.round(bmp.height * k);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -6782,6 +6781,53 @@ async function _pigStamp(source) {
   f._pigExample = true;
   return f;
 }
+// v516: the last 3 launches keep a 1600px copy of their first photo in this browser (IndexedDB), so List Pigtail
+// is instant right after a launch. A 4th launch drops the oldest. Without a copy (another computer, older listing,
+// or from the Active page) the photo comes from eBay through our server. Cloudinary isn't used for this.
+function _pigDb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('qpud-pigtail', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('photos');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function _pigIdb(mode, fn) {
+  const db = await _pigDb();
+  try { return await new Promise((res, rej) => { const tx = db.transaction('photos', mode), st = tx.objectStore('photos'); const out = fn(st); tx.oncomplete = () => res((typeof IDBRequest !== 'undefined' && out instanceof IDBRequest) ? out.result : out); tx.onerror = () => rej(tx.error); }); }
+  finally { db.close(); }
+}
+async function _pig1600(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); if (bmp.close) bmp.close();
+  return await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
+}
+async function _pigKeepPhoto(key, file) {
+  if (!key || !file || !window.indexedDB) return;
+  try {
+    const blob = await _pig1600(file);
+    await _pigIdb('readwrite', st => st.put(blob, key));
+    const keep = new Set(pigtailHistory.map(e => e.photoKey).filter(Boolean));
+    const keys = await _pigIdb('readonly', st => st.getAllKeys());
+    const old = (keys || []).filter(k => !keep.has(k));
+    if (old.length) await _pigIdb('readwrite', st => { old.forEach(k => st.delete(k)); });
+  } catch (e) { console.warn('pigtail photo copy', e); }
+}
+async function _pigPhotoFor(entry) {
+  if (entry && entry.photoKey && window.indexedDB) {
+    try { const b = await _pigIdb('readonly', st => st.get(entry.photoKey)); if (b instanceof Blob) return b; } catch (e) { /* use eBay */ }
+  }
+  if (entry && entry.itemId) {
+    for (let t = 0; t < 4; t++) {   // right after a launch eBay may still be getting the photos ready
+      const r = await fetch('/api/relaunch/photo/' + encodeURIComponent(entry.itemId) + '/0').catch(() => null);
+      if (r && r.ok) return await r.blob();
+      await new Promise(res => setTimeout(res, 3000));
+    }
+    throw new Error('eBay didn’t send the photo');
+  }
+  return null;
+}
 function _pigExampleKeepSecond() {
   const i = uploadedFiles.findIndex(f => f && f._pigExample);
   if (i < 0) return;
@@ -6791,6 +6837,8 @@ function _pigExampleKeepSecond() {
 async function _pigAddExample(source) {
   try {
     showNotif('Making the example photo…');
+    if (source && !(source instanceof Blob)) source = await _pigPhotoFor(source);   // v516: a saved listing — this browser's copy, or eBay's
+    if (!source) { showNotif('✓ Pigtail listing ready — no photo of the part to add'); return; }
     const f = await _pigStamp(source);
     uploadedFiles = uploadedFiles.filter(x => !x._pigExample);
     uploadedFiles.push(f); _pigExampleKeepSecond();
@@ -6801,12 +6849,14 @@ async function _pigAddExample(source) {
     showNotif('Couldn’t make the example photo (' + e.message + ') — add photos and launch', true);
   }
 }
-function applyPigtail(historyIndex) {
+function applyPigtail(historyIndex, given) {
   document.getElementById('pigtail-menu').style.display = 'none';
 
-  // Get source data — either from history or current form
+  // Get source data — from a listing on the Active page (v516), from history, or the current form
   let src;
-  if (historyIndex !== null && pigtailHistory[historyIndex]) {
+  if (given) {
+    src = given;
+  } else if (historyIndex !== null && pigtailHistory[historyIndex]) {
     src = pigtailHistory[historyIndex];
   } else {
     // Use current form state
@@ -6828,8 +6878,9 @@ function applyPigtail(historyIndex) {
 
   // v514: the part's main photo for the 2nd photo — the saved link from the launched listing, or the first photo in the form
   const _pigPhotoSrc = settings.pigtailExamplePhoto === false ? null
-    : (historyIndex !== null && pigtailHistory[historyIndex]) ? (pigtailHistory[historyIndex].photo || null)
-    : (uploadedFiles.find(f => !f._pigExample) || null);
+    : given ? { itemId: given.itemId }
+    : (historyIndex !== null && pigtailHistory[historyIndex]) ? pigtailHistory[historyIndex]
+    : (uploadedFiles.find(f => !f._pigExample) || null);   // v516: saved listings → this browser's copy or eBay
   // Build pigtail title in order: [emoji] [firstYr] [lastYr] Plugs for [body]
   // Max 78 chars total.
   const pigYrRangeForTitle = (src.yearRange || '').match(/(\d{4})[^\d]*(\d{4})/);
@@ -6955,7 +7006,6 @@ function applyPigtail(historyIndex) {
     // v514: pigtail description, and the marked photo of the part as #2
     { const _pd = settings.pigtailDescription === undefined ? DEFAULT_PIGTAIL_DESC : settings.pigtailDescription; const _db = document.getElementById('description-box'); if (_pd && _db) _db.value = _pd; }
     if (_pigPhotoSrc) _pigAddExample(_pigPhotoSrc);
-    else if (settings.pigtailExamplePhoto !== false && historyIndex !== null) showNotif('✓ Pigtail listing ready — no saved photo for this one (listed before the example photo was added)');
 
     // Apply pigtail price and shipping presets if configured
     if (settings.pigtailPrice) {
@@ -10080,7 +10130,7 @@ async function _rlFlag() {
 async function resumeAnotherFromUrl() {
   let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
   const id = String(q.get('another') || '').replace(/\D/g, ''); if (!id) return;
-  const flip = q.get('mode') !== 'dup';
+  const flip = q.get('mode') !== 'dup', pig = q.get('mode') === 'pigtail';   // v516: + pigtail
   try { history.replaceState(null, '', location.pathname); } catch (e) { /* fine */ }
   showNotif('Loading the listing…');
   try {
@@ -10098,7 +10148,13 @@ async function resumeAnotherFromUrl() {
       keywords: ic ? ((ic.values && ic.values.length ? ic.values : String(ic.value || '').split(/\s*,\s*/))) : [],
       shippingPolicyId: ''
     };
-    applyOtherSide(src, flip);
+    if (pig) {   // v516: a pigtail for this listing, its photo from eBay
+      const mpn = one(/^manufacturer part number$/i);
+      { const ys = [].concat(...((d.specifics || []).filter(x => /^(year|years|year range)$/i.test(x.name || '')).map(x => (x.values && x.values.length ? x.values : [x.value || '']))))
+          .join(' ').concat(' ', d.title || '').match(/\b(19|20)\d{2}\b/g) || [];   /* every year in the Year item specific, else the title */
+        if (!/\d{4}\D+\d{4}/.test(src.yearRange || '') && ys.length) { const n = ys.map(Number); src.yearRange = Math.min(...n) + '-' + Math.max(...n); } }
+      applyPigtail(null, Object.assign(src, { pn: mpn, pnDisplay: mpn, itemId: id }));
+    } else applyOtherSide(src, flip);
   } catch (e) { showNotif('⚠ Could not load that listing — ' + (e && e.message ? e.message : 'try again'), true); }
 }
 async function resumeRelaunchFromUrl() {

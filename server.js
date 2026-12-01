@@ -1,4 +1,5 @@
-// QPUD Lister server — v525
+// QPUD Lister server — v526
+// v526: the relaunch/pigtail photo route doesn't remember "no photos yet" (a listing that's seconds old).
 // v525: a Listing Tool step can ask for the main model (X-AI-Use: main) — Regenerate does.
 // v524: Opus 5.5 can be picked in Settings (it always thinks: no thinking setting is sent and it gets room to think).
 // v523: a cheaper "simple tasks" model (Haiku 5.5 unless changed in Settings) for the Listing Tool's text-only AI jobs —
@@ -5066,7 +5067,7 @@ app.get('/api/relaunch/photo/:id/:n', requireUser, async (req, res) => {
     if (!hit || Date.now() - hit.at > 10 * 60000) {
       const xml = await tradingCall(req.user.id, 'GetItem', `<ItemID>${id}</ItemID>`);
       hit = { at: Date.now(), urls: xmlAll(xmlTag(xmlTag(xml, 'Item') || '', 'PictureDetails') || '', 'PictureURL').map(xmlDecode).filter(u => /^https:\/\/[^/]*ebayimg\.com\//i.test(u)) };
-      relaunchPhotoCache.set(key, hit);
+      if (hit.urls.length) relaunchPhotoCache.set(key, hit);   // v526
     }
     const u = hit.urls[n]; if (!u) return res.status(404).json({ error: 'No such photo' });
     // v433: biggest size first (s-l1600, or $_57 in the newer address style), then the address as eBay gave it
@@ -7397,5 +7398,5 @@ function shutDown(sig) {
 process.on('SIGTERM', () => shutDown('SIGTERM'));
 process.on('SIGINT', () => shutDown('SIGINT'));
 setupDatabase()
-  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v525 listening on ' + PORT)); })
+  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v526 listening on ' + PORT)); })
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });
