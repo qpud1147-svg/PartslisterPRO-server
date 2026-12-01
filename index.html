@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v509</title>
+<title>QPUD Lister v510</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -981,7 +981,7 @@
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v509</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v510</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -2228,6 +2228,7 @@ function ichPrompt(n) {
   if (v === undefined) return def;
   if (n === 2 && (v.includes('Driver Side Drivers US Driver') || v.includes('It is fine to repeat words') || !v.includes('Authentic'))) return def;
   if (n === 3 && v.includes('Do NOT write years or left/right/driver/passenger') && !v.includes('NEVER make up')) return def;
+  if (n === 3 && v.includes('door lock actuator -> latch lock motor') && !v.includes('headrest ->') && v.includes('NEVER make up')) return def;   // v510: the earlier built-in prompt, saved as is — use the new one
   return v;
 }
 // v466: a title that is too long loses whole words from the end, never half a word
@@ -2317,8 +2318,11 @@ Rules:
   - headlight -> headlamp head lamp assembly front light
   - tail light -> tail lamp taillight brake light rear lamp
   - door lock actuator -> latch lock motor
+  - headrest -> head rest head restraint headrests pillow
+  - seat belt -> seatbelt belt buckle retractor
 - You may include alternate, superseded or cross-reference part numbers, but ONLY ones that appear exactly as written in the keyword terms above. Copy them character for character. NEVER make up, guess or alter a part number. Never include {partNumber} or any part number already in the title
-- Do NOT repeat any word that is already in the listing title
+- Only names for THIS exact part. Never words for a different or nearby part (for a headrest: no seat, cushion or cover). If you run out of real names, use the vehicle's chassis/platform code or trim names instead, or write less
+- Do NOT repeat any word that is already in the listing title, and never write the same word twice
 - Do NOT write years or left/right/driver/passenger words (other boxes cover those)
 - Do NOT exceed 65 characters total
 - Return ONLY the field value as plain text, no explanation, no quotes`;
@@ -4114,7 +4118,7 @@ async function searchEbay(useZip = false, options = {}) {
             .replace(/\{TITLES_INSTRUCTION\}/g, realTitles.length ? 'Write your title based ONLY on the real listings above.' : 'Set title to "" and noListingsFound to true.')
             .replace(/\{NP_MAKE\}/g, npMake || '')
             .replace(/\{NP_MODEL\}/g, npModel || '')
-            .replace(/\{NP_COLOR\}/g, npDesc.split(' ')[0] || '')
+            .replace(/\{NP_COLOR\}/g, getDetectedColor(npDesc) || '')   // v510: the color word in the Part box (was its first word, so 'Leather Black Headrest' gave 'Leather')
             .replace(/\{NP_LOC\}/g, npLoc);
         })())
       : (async () => {
@@ -5153,7 +5157,7 @@ async function fillExtraInterchange(ctx) {
         val = val.split(/\s+/).filter(w => !/^(?=.*\d)[A-Za-z0-9-]{6,}$/.test(w) || known.has(norm(w))).join(' ');
       }
       if (idx === 1) val = val.replace(/\b(US|USA)\b/g, '');   // never a country name in the placement box
-      val = val.split(/\s+/).filter(w => { const wc = w.toLowerCase().replace(/[^a-z0-9]/g, ''); return wc && !skip.has(wc); }).join(' ');
+      val = val.split(/\s+/).filter(w => { const wc = w.toLowerCase().replace(/[^a-z0-9]/g, ''); if (!wc || skip.has(wc)) return false; skip.add(wc); return true; }).join(' ');   // v510: also no word twice in the same box
       // OEM is mandatory: box 2 carries it; box 3 only adds it if box 2 doesn't have it
       if (idx === 1 && !/\boem\b/i.test(val)) val = (val + ' OEM').trim();
       if (idx === 2 && !/\boem\b/i.test(val) && !/\boem\b/i.test(inputs[1].value)) val = ('OEM ' + val).trim();
