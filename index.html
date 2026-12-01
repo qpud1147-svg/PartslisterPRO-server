@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v501</title>
+<title>QPUD Lister v502</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -979,7 +979,7 @@
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v501</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v502</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -2919,9 +2919,10 @@ function noListingsFeedback(query) {
 // v271: click any eBay listing thumbnail to blow it up over the screen.
 // Click anywhere (or press Esc) to dismiss. Tries eBay's full-size image and
 // quietly falls back to the thumbnail URL if that isn't available.
-function zoomListingImage(src, itemUrl) {
+function zoomListingImage(src, itemUrl, item) {
   if (!src) return;
   closeListingZoom();
+  if (typeof uploadedFiles !== 'undefined' && uploadedFiles.length) return compareListingPhotos(src, itemUrl, item);   // v502: your photos next to the listing's
   const ov = document.createElement('div');
   ov.id = 'listing-zoom';
   ov.style.cssText = 'position:fixed;inset:0;z-index:4000;background:rgba(0,0,0,0.85);'
@@ -2972,8 +2973,83 @@ function zoomListingImage(src, itemUrl) {
     apply(list, (d && d.error) ? 'No more photos: ' + d.error : (list.length < 2 ? 'Only 1 photo' : ''));
   }).catch(e => apply([], 'Couldn’t load more photos: ' + (e && e.message || e)));
 }
+// v502: side by side like Swappable on Orders — YOUR PHOTOS (left) and THIS LISTING (right), each with a big photo,
+// a counter and a strip of thumbnails. Click a big photo for the next one; ← → move both; Esc or the background closes.
+function compareListingPhotos(src, itemUrl, item) {
+  if (!item && itemUrl) { const all = (window._lc && window._lc.allItems) || []; item = all.find(x => x && x.url === itemUrl) || null; }
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const full = (u) => String(u || '').replace(/\/s-l\d+\./i, '/s-l1600.');
+  const thumb = (u) => String(u || '').replace(/\/s-l\d+\./i, '/s-l225.');
+  const narrow = innerWidth < 760;
+  const ov = document.createElement('div');
+  ov.id = 'listing-zoom';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:4000;display:flex;flex-direction:column;padding:' + (narrow ? '48px' : '40px') + ' 12px 12px;box-sizing:border-box;overflow:auto;';
+  const mine = uploadedFiles.map(f => URL.createObjectURL(f));
+  ov._urls = mine;
+  const x = document.createElement('button'); x.type = 'button'; x.textContent = '\u00d7'; x.title = 'Close (Esc)';
+  x.style.cssText = 'position:fixed;top:4px;right:14px;background:none;border:none;color:#fff;font-size:32px;cursor:pointer;z-index:2;';
+  x.onclick = closeListingZoom;
+  const row = document.createElement('div'); row.dataset.bg = '1';
+  row.style.cssText = 'display:flex;gap:12px;flex:1;min-height:0;' + (narrow ? 'flex-direction:column;' : '');
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.dataset.bg) closeListingZoom(); });
+  ov.append(x, row); document.body.appendChild(ov);
+  const panels = [];
+  const panel = (label, color, headHTML) => {
+    const p = document.createElement('div');
+    p.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;border:2px solid ' + color + ';border-radius:8px;padding:8px;background:#0b0b0b;';
+    const h = document.createElement('div'); h.style.cssText = 'color:#fff;font-size:13px;text-align:left;margin-bottom:8px;width:100%;line-height:1.45;';
+    h.innerHTML = '<div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:' + color + '">' + label + '</div>' + headHTML;
+    const big = document.createElement('img'); big.style.cssText = 'max-width:100%;flex:1;min-height:0;max-height:' + (narrow ? '40vh' : '66vh') + ';object-fit:contain;border-radius:6px;cursor:pointer;';
+    const cnt = document.createElement('div'); cnt.style.cssText = 'color:#ccc;font-size:12px;margin:6px 0;';
+    const strip = document.createElement('div'); strip.style.cssText = 'display:grid;grid-template-columns:repeat(6,minmax(0,64px));justify-content:center;gap:6px;max-width:100%;padding:4px;';
+    const wait = Object.assign(document.createElement('div'), { textContent: 'Loading photos\u2026' }); wait.style.cssText = 'color:#ccc;padding:30px';
+    p.append(h, wait); row.append(p);
+    const st = { p, big, cnt, strip, pics: [], idx: 0, wait, isMine: false };
+    st.show = () => {
+      if (!st.pics.length) return;
+      const u = st.pics[st.idx];
+      if (st.isMine) big.src = u; else { big.onerror = () => { big.onerror = null; big.src = u; }; big.src = full(u); }
+      cnt.textContent = (st.idx + 1) + ' / ' + st.pics.length;
+      [...strip.children].forEach((t, i) => { t.style.outline = i === st.idx ? '2px solid ' + color : 'none'; t.style.opacity = i === st.idx ? '1' : '0.7'; });
+    };
+    st.go = (d) => { if (st.pics.length) { st.idx = (st.idx + d + st.pics.length) % st.pics.length; st.show(); } };
+    st.fill = (pics, isMine, why) => {
+      if (!ov.isConnected) return;
+      st.pics = pics; st.isMine = isMine;
+      if (!pics.length) { st.wait.textContent = why || 'No photos.'; return; }
+      st.wait.remove();
+      pics.forEach((u, i) => { const t = document.createElement('img'); t.src = isMine ? u : thumb(u); t.style.cssText = 'width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px;cursor:pointer;'; t.onclick = () => { st.idx = i; st.show(); }; strip.append(t); });
+      big.onclick = () => st.go(1);
+      p.append(big, cnt, strip); st.show();
+    };
+    panels.push(st); return st;
+  };
+  const yourTitle = (document.getElementById('listing-title') || {}).value || '';
+  const left = panel('YOUR PHOTOS', 'var(--accent,#f5c400)', '<div style="font-size:15px;font-weight:700;">' + esc(yourTitle || (uploadedFiles.length + ' photo' + (uploadedFiles.length === 1 ? '' : 's') + ' uploaded')) + '</div>');
+  const price = item && item.price ? '<span style="color:var(--accent,#f5c400);font-weight:800;font-size:15px;">$' + esc(item.price) + '</span>' : '';
+  const right = panel('THIS LISTING', '#4aa3ff', '<div style="font-size:15px;font-weight:700;">' + esc((item && item.title) || 'eBay listing') + '</div>' + (price ? '<div>' + price + '</div>' : ''));
+  left.fill(mine, true);
+  const startOn = (list) => { const k = list.findIndex(u => u.replace(/\/s-l\d+\./i, '') === src.replace(/\/s-l\d+\./i, '')); if (k > 0) { right.idx = k; right.show(); } };
+  window._lzPhotos = window._lzPhotos || {};
+  if (!itemUrl) right.fill([src], false);
+  else if (window._lzPhotos[itemUrl]) { right.fill(window._lzPhotos[itemUrl], false); startOn(window._lzPhotos[itemUrl]); }
+  else fetch('/api/ebayitemphotos', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ clientId: settings.ebayClientId, clientSecret: settings.ebayClientSecret, url: itemUrl })
+  }).then(r => { if (!r.ok) throw new Error('server ' + r.status); return r.json(); }).then(d => {
+    const list = (d && d.photos && d.photos.length) ? d.photos : [src];
+    if (list.length > 1) window._lzPhotos[itemUrl] = list;
+    right.fill(list, false); startOn(list);
+  }).catch(() => right.fill([src], false));
+  ov._lzKey = e => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); panels.forEach(p => p.go(1)); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); panels.forEach(p => p.go(-1)); }
+  };
+  document.addEventListener('keydown', ov._lzKey);
+}
 function closeListingZoom() {
   const ov = document.getElementById('listing-zoom');
+  if (ov && ov._urls) ov._urls.forEach(u => URL.revokeObjectURL(u));   // v502
   if (ov && ov._lzKey) document.removeEventListener('keydown', ov._lzKey);   // v417
   if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
 }
@@ -2991,7 +3067,7 @@ document.addEventListener('keydown', e => {
 function _enableListingZoom(img, item) {   // v420: item.url lets the photo viewer load the listing's other photos
   if (!img) return;
   img.style.cursor = 'zoom-in';
-  img.addEventListener('click', e => { e.stopPropagation(); zoomListingImage(img.src, item && item.url); });
+  img.addEventListener('click', e => { e.stopPropagation(); zoomListingImage(img.src, item && item.url, item); });
 }
 
 function closeLightbox() {
