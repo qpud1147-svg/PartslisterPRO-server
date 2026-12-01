@@ -1,4 +1,5 @@
-// QPUD Lister server — v524
+// QPUD Lister server — v525
+// v525: a Listing Tool step can ask for the main model (X-AI-Use: main) — Regenerate does.
 // v524: Opus 5.5 can be picked in Settings (it always thinks: no thinking setting is sent and it gets room to think).
 // v523: a cheaper "simple tasks" model (Haiku 5.5 unless changed in Settings) for the Listing Tool's text-only AI jobs —
 //       listing text from the example listings, amend, interchange and part-number fields. Anything with a photo stays on the main model.
@@ -1173,7 +1174,7 @@ app.post('/api/ai/messages', requireUser, express.json({ limit: '40mb' }), async
   if (!body.model) body.model = st.claudeModel;
   // v523: text-only jobs (no photo in the request) use the simple tasks model, when one is set
   const simple = simpleModelOf(st);
-  if (simple && !/"type"\s*:\s*"(image|document)"/.test(JSON.stringify(body.messages || []))) body.model = simple;
+  if (simple && req.get('x-ai-use') !== 'main' && !/"type"\s*:\s*"(image|document)"/.test(JSON.stringify(body.messages || []))) body.model = simple;
   res.set('X-AI-Model', String(global.__fixAiModel(body.model)));
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -7396,5 +7397,5 @@ function shutDown(sig) {
 process.on('SIGTERM', () => shutDown('SIGTERM'));
 process.on('SIGINT', () => shutDown('SIGINT'));
 setupDatabase()
-  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v524 listening on ' + PORT)); })
+  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v525 listening on ' + PORT)); })
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });
