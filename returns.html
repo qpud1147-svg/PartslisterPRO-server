@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Returns v435</title>
+<title>QPUD Lister Returns v436</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v382: switching views is instant; browser reload / Refresh really reloads. v381: no sign-in flash; the other pages load in the background. v380: comes back instantly — shows what this page loaded last time, then quietly updates from eBay (kept in this browser tab only). -->
@@ -350,14 +350,9 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v435</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v436</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
-    <!-- v318: was Home / Sales / Listings (the active page)
-    <a href="/">Home</a>
-    <a href="/sales">Sales</a>
-    <a href="/listings" aria-current="page">Listings</a>
-    -->
     <a href="/">Home</a>
     <a href="/sales">Sales</a>
     <a href="/orders">Orders</a>   <!-- v319 -->
@@ -536,7 +531,6 @@ function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.
 let toastTimer;
 function toast(msg, bad) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'show' + (bad ? ' error' : ''); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', bad ? 8000 : 4000); }
 const nice = (s) => { s = String(s || '').replace(/_/g, ' ').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
-// const KIND = { return: 'Return', inquiry: 'Not received', case: 'Case' };
 // v424: eBay's own wording for the buyer's return reason (what eBay shows on the return page)
 const REASON_TEXT = {
   NOT_AS_DESCRIBED: 'Doesn’t match description or photos', DIFFERENT_FROM_LISTING: 'Doesn’t match description or photos',
@@ -844,12 +838,10 @@ function render() {
   lb.style.display = (lateEnabled || lateItems.length) ? '' : 'none';
   lb.textContent = 'Late returns' + (lateView.length ? ' ' + lateView.length : '');
   const c = (k) => items.filter(x => x.kind === k).length;
-  // setText('r-summary', list.length + ' shown · ' + c('return') + ' return' + (c('return') === 1 ? '' : 's') + ' · ' + c('inquiry') + ' not received · ' + c('case') + ' case' + (c('case') === 1 ? '' : 's'));
   setText('r-summary', (list.length + lateShown.length) + ' shown · ' + c('return') + ' return' + (c('return') === 1 ? '' : 's') + (lateEnabled || lateItems.length ? ' · ' + lateView.length + ' late' : '') + ' · ' + c('inquiry') + ' not received · ' + c('case') + ' case' + (c('case') === 1 ? '' : 's')
     + ' · ' + c('cancel') + ' cancellation' + (c('cancel') === 1 ? '' : 's') + ' · ' + c('dispute') + ' dispute' + (c('dispute') === 1 ? '' : 's'));   // v373
   const box = document.getElementById('r-list');
   box.textContent = '';
-  // if (!list.length) { box.append(el('div', 'empty', items.length ? 'Nothing matches.' : (view === 'open' ? 'No open returns, claims or cases. Nice.' : 'Nothing closed in the last 90 days.'))); return; }
   if (kindF === 'dispute' && disputesNeedScope) {   // v373
     box.append(el('div', 'empty', 'To see payment disputes, reconnect eBay once (Sales page → Connect eBay) and allow “Payment disputes”.'));
     return;
@@ -970,7 +962,6 @@ async function load() {
   isAdmin = !!me.isAdmin;
   await loadFollowups();   // v409
   if (view === 'work') { document.getElementById('loading').classList.add('hidden'); render(); return; }
-  // setText('r-note', 'Loading from eBay…');
   retBusy = true; updateBadge();   // v402: boxed refresh
   loadLate();   // v371
   const d = await getJSON('/api/returns?view=' + view);
@@ -986,9 +977,6 @@ async function load() {
     for (const f of followups) if (f.pending && f.reason !== 'relist' && closedKeys.has(f.key)) { f.pending = false; fetch('/api/returns/needs-work/' + f.id + '/activate', { method: 'POST' }).catch(() => {}); }
   }
   disputesNeedScope = !!d.disputesNeedScope;   // v373
-  // setText('r-note', 'From eBay · checked ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ' · ');
-  // const r = el('button', '', 'Refresh'); r.type = 'button'; r.onclick = () => { pageCache.live(); load(); };   // v382: Refresh really asks eBay
-  // document.getElementById('r-note').append(r);
   retAt = new Date().toISOString(); updateBadge();   // v402: the box says how long ago
   render();
   const hm = /^#r=(.+)$/.exec(location.hash);
@@ -1003,59 +991,6 @@ async function lateAct(id, action, confirmText) {
   loadLate();
 }
 // v371 loadLate (drew its own box above the list) — v372: rows go in the main list instead
-// async function loadLate() {
-//   const box = document.getElementById('late');
-//   const d = await getJSON('/api/late-returns');
-//   box.textContent = '';
-//   const list = (d && d.items) || [];
-//   box.classList.toggle('on', !!(d && (d.enabled || list.length)));
-//   if (!d || d._signedOut) return;
-//   box.append(el('div', 'd-h', 'Late returns' + (list.length ? ' · ' + list.length : '')));
-//   if (!list.length) { box.append(el('div', 'r-line', 'None right now. When you send a buyer your return address in Messages, the sale shows up here.')); return; }
-//   list.forEach(x => {
-//     const row = el('div', 'late-row');
-//     const img = el('img'); img.alt = ''; if (x.itemId) { img.dataset.item = x.itemId; img.className = 'o-thumb'; img.style.cssText = 'width:56px;height:56px;'; if (pics[x.itemId]) img.src = pics[x.itemId]; }
-//     const mid = el('div');
-//     const t = el('div', 'o-title', x.title || titles[x.itemId] || (x.itemId ? 'Item #' + x.itemId : '(no item)'));
-//     if (!x.title && x.itemId) t.dataset.title = x.itemId;
-//     mid.append(t);
-//     mid.append(el('div', 'r-line', ['Order ' + (x.orderId || '?'), x.total !== null ? money2.format(x.total) : null].filter(Boolean).join(' · ')));
-//     const l3 = el('div', 'r-line');
-//     if (x.refunded) l3.append(el('span', 'chip done', 'Refunded'), document.createTextNode(' ' + dateStr(x.refunded)));
-//     else if (x.received) l3.append(el('span', 'chip ship', 'Received'), document.createTextNode(' ' + dateStr(x.received) + ' · refund it on eBay'));
-//     else {
-//       const left = Math.ceil((new Date(x.dropsOn) - Date.now()) / 86400000);
-//       l3.append(el('span', 'chip part', 'Address sent'), document.createTextNode(' ' + dateStr(x.sent) + ' · '));
-//       l3.append(el('span', left <= 7 ? 'late-soon' : '', left > 0 ? left + ' day' + (left === 1 ? '' : 's') + ' left' : 'drops off today'));
-//     }
-//     mid.append(l3);
-//     const acts = el('div', 'l-acts');
-//     const btn = (label, cls, fn) => { const b = el('button', 'btn btn-sm ' + cls, label); b.type = 'button'; b.onclick = fn; acts.append(b); return b; };
-//     if (!x.refunded) {
-//       if (!x.received) btn('Mark received', 'btn-primary', () => lateAct(x.id, 'received'));
-//       else {
-//         const a = el('a', 'btn btn-primary btn-sm', 'Refund on eBay'); a.href = 'https://www.ebay.com/sh/ord'; a.target = '_blank'; a.rel = 'noopener';
-//         a.title = 'Opens your eBay orders — search order ' + (x.orderId || '') + ' and refund it there';
-//         acts.append(a);
-//         if (x.orderId) btn('Copy order #', 'btn-secondary', () => navigator.clipboard.writeText(x.orderId).then(() => toast('Order number copied.'), () => toast('Couldn’t copy.', true)));
-//         btn('Mark refunded', 'btn-secondary', () => lateAct(x.id, 'refunded', 'Mark this as refunded? (The app also picks up eBay refunds by itself.)'));
-//         btn('Not received', 'btn-secondary', () => lateAct(x.id, 'unreceived'));
-//       }
-//       btn('Remove', 'btn-secondary', () => lateAct(x.id, 'remove', 'Remove this from Late returns? (e.g. the buyer is keeping it)'));
-//     }
-//     row.append(img, mid, acts);
-//     box.append(row);
-//   });
-//   // photos / titles
-//   const ids = [...new Set(list.map(x => x.itemId).filter(id => id && !(id in titles)))];
-//   for (const id of ids) {
-//     const d2 = await getJSON('/api/items/' + encodeURIComponent(id));
-//     titles[id] = (d2 && d2.item && d2.item.title) || '';
-//     pics[id] = (d2 && d2.item && d2.item.pictures && d2.item.pictures[0]) || null;
-//   }
-//   box.querySelectorAll('img[data-item]').forEach(im => { if (pics[im.dataset.item]) im.src = pics[im.dataset.item]; });
-//   box.querySelectorAll('.o-title[data-title]').forEach(t => { if (titles[t.dataset.title]) t.textContent = titles[t.dataset.title]; });
-// }
 
 let lateItems = [], lateEnabled = false;   // v372
 async function loadLate() {
@@ -1287,7 +1222,6 @@ async function showDetail(key) {
   let liveP = null;   // v369: the return as eBay has it right now (stage, actions, refund breakdown)
   if (x.kind === 'return') {
     pgBox.append(el('div', 'd-msg', 'Loading from eBay…'));
-    // getJSON('/api/returns/return/' + x.id).then(r => {
     liveP = getJSON('/api/returns/return/' + x.id);
     liveP.then(r => {
       pgBox.textContent = '';
@@ -1343,30 +1277,6 @@ async function showDetail(key) {
 
   if (x.kind === 'return') {
   // (v325) if (x.kind === 'return') {
-  //   acts.append(el('h4', '', 'Respond'));
-  //   const note = el('textarea'); note.placeholder = 'Note to the buyer (needed to decline; optional otherwise)'; note.maxLength = 1000;
-  //   acts.append(note);
-  //   const keep = el('input'); keep.type = 'checkbox';
-  //   const keepL = el('label'); keepL.append(keep, document.createTextNode('Buyer can keep the item'));
-  //   const r1 = el('div', 'row');
-  //   const ap = el('button', 'btn btn-primary btn-sm', 'Approve return'); ap.type = 'button';
-  //   ap.onclick = () => act(base + '/decide', { decision: 'APPROVE', comment: note.value, keepItem: keep.checked }, 'Approve this return' + (keep.checked ? ' and let the buyer keep the item' : '') + '?', 'Return approved.');
-  //   const de = el('button', 'btn btn-danger btn-sm', 'Decline'); de.type = 'button';
-  //   de.onclick = () => { if (!note.value.trim()) { toast('Type a reason in the note first — eBay needs one to decline.', true); note.focus(); return; } act(base + '/decide', { decision: 'DECLINE', comment: note.value }, 'Decline this return?', 'Return declined.'); };
-  //   r1.append(ap, de, keepL);
-  //   acts.append(r1);
-  //   const r2 = el('div', 'row');
-  //   const pa = el('input'); pa.type = 'number'; pa.min = '1'; pa.step = '0.01'; pa.placeholder = 'Amount $';
-  //   const pb = el('button', 'btn btn-secondary btn-sm', 'Offer partial refund'); pb.type = 'button';
-  //   pb.onclick = () => { const v = parseFloat(pa.value); if (!(v > 0)) { toast('Type the partial refund amount.', true); return; } act(base + '/decide', { decision: 'OFFER_PARTIAL_REFUND', amount: v, comment: note.value, keepItem: true }, 'Offer a partial refund of ' + money2.format(v) + '? The buyer keeps the item if they accept.', 'Partial refund offered.'); };
-  //   r2.append(pa, pb);
-  //   acts.append(r2);
-  //   const r3 = el('div', 'row');
-  //   const ra = el('input'); ra.type = 'number'; ra.min = '1'; ra.step = '0.01'; ra.placeholder = 'Refund $'; if (x.amount) ra.value = x.amount.toFixed(2);
-  //   const rb = el('button', 'btn btn-primary btn-sm', 'Refund buyer'); rb.type = 'button';
-  //   rb.onclick = () => { const v = parseFloat(ra.value); if (!(v > 0)) { toast('Type the refund amount.', true); return; } act(base + '/refund', { amount: v, comment: note.value }, 'Refund ' + money2.format(v) + ' to ' + (x.buyer || 'the buyer') + ' now? This sends real money.', 'Refund sent.'); };
-  //   r3.append(ra, rb, el('span', 'r-line', x.amount ? 'eBay’s estimate: ' + money2.format(x.amount) : ''));
-  //   acts.append(r3);
     // v369: only offer what eBay allows for this return's live stage
     acts.append(el('h4', '', 'Respond'));
     const holder = el('div'); acts.append(holder);
@@ -1472,7 +1382,6 @@ async function showDetail(key) {
             est.lines.forEach(l => { body2.lines[l.type] = lineVal(l); });
             act(base + '/refund', body2, 'Refund ' + money2.format(t2) + ' to ' + (x.buyer || 'the buyer') + ' now?\n\n' + (ctl.pct ? 'Includes a ' + ctl.pct + '% deduction from the item price.\n\n' : '') + 'This sends real money.', 'Refund sent.');
           };
-          // r3.append(rb, el('span', 'r-line', 'eBay’s refund: ' + parts));
           // v370: + about what it costs you (eBay credits back the sale's fees, scaled to the refund)
           const f = r && r.fees;
           // v415: breakdown — what the buyer gets, eBay's fee credit (in proportion to the ITEM PRICE refunded), what you pay
@@ -1539,9 +1448,6 @@ async function showDetail(key) {
     acts.append(el('h4', '', 'Case'));
     acts.append(el('div', 'r-line', 'eBay is deciding this case. You can follow it and respond on eBay.'));
   }
-  // const link = el('a', 'btn btn-secondary btn-sm', 'Open eBay orders'); link.href = 'https://www.ebay.com/sh/ord'; link.target = '_blank'; link.rel = 'noopener';
-  // link.style.marginTop = '8px';
-  // acts.append(link);
   // v325: eBay sends a link for each next step on a return, already pointing at the right
   // page for its stage (requested, shipped, delivered…). Show those; otherwise the returns list.
   const lr = el('div', 'row'); lr.style.marginTop = '8px';
@@ -1555,14 +1461,12 @@ async function showDetail(key) {
   } else {
     const a = el('a', 'btn btn-secondary btn-sm', 'Open eBay orders');
     a.href = 'https://www.ebay.com/sh/ord'; a.target = '_blank'; a.rel = 'noopener';   // the page that worked before
-    // lr.append(a, el('span', 'r-line', 'eBay didn\u2019t send a direct link for this one.'));
     lr.append(a); if (x.kind === 'return') lr.append(el('span', 'r-line', 'eBay didn\u2019t send a direct link for this one.'));   // v373
   }
   acts.append(lr);
 }
 
 document.querySelectorAll('#seg-view button').forEach(b => b.addEventListener('click', () => { view = b.dataset.view; load(); }));
-// document.querySelectorAll('#seg-kind button').forEach(b => b.addEventListener('click', () => { kindF = b.dataset.kind; render(); }));
 document.querySelectorAll('#seg-kind button').forEach(b => b.addEventListener('click', () => { kindF = b.dataset.kind; stageF = 'all'; render(); }));   // v373
 let st; document.getElementById('r-search').addEventListener('input', () => { clearTimeout(st); st = setTimeout(render, 120); });
 pageCache.rerun = () => { if (!document.getElementById('detail').classList.contains('open')) load(); };   // v380: fresh data from eBay → draw the page again

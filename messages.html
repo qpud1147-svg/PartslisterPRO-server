@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Messages v419</title>
+<title>QPUD Lister Messages v420</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v382: switching views is instant; browser reload / Refresh really reloads. v381: no sign-in flash; the other pages load in the background. v380: comes back instantly — shows what this page loaded last time, then quietly updates from eBay (kept in this browser tab only). -->
@@ -311,14 +311,9 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v419</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v420</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
-    <!-- v318: was Home / Sales / Listings (the active page)
-    <a href="/">Home</a>
-    <a href="/sales">Sales</a>
-    <a href="/listings" aria-current="page">Listings</a>
-    -->
     <a href="/">Home</a>
     <a href="/sales">Sales</a>
     <a href="/orders">Orders</a>   <!-- v319 -->
@@ -478,7 +473,6 @@ async function loadMe() {
 // offer to everyone interested in the item.
 let threads = [], type = 'members', show = 'all', current = null, me = null, isAdmin = false;
 // v341: a buyer message that doesn't need an answer (same test as the server)
-// const isCloser = (text) => /^\s*(ok(ay)?|k+|kk|thanks?( you)?( so much| a lot)?|thank u|thx|ty|tysm|got it|gotcha|cool|great|perfect|awesome|sounds good|will do|no worries|no problem|np|understood|alright|all right|appreciate it|much appreciated)([\s,.!]+(ok(ay)?|thanks?( you)?|thx|ty|again|man|bro|buddy|sir|so much|a lot|appreciate it))*[\s.!,]*[\u{1F44D}\u{1F64F}\u{1F642}\u{1F60A}\u{263A}️]*\s*$/iu.test(String(text || '')) || /^\s*([\u{1F44D}\u{1F64F}\u{1F642}\u{1F60A}\u{263A}]\uFE0F?\s*)+$/u.test(String(text || ''));   (v341)
 // v366: a smarter "doesn't need a reply" check — a short message (no question mark) made ONLY of
 //       thank-you / okay / got-it words. Any other word (a question, a problem, a part, a date) keeps
 //       it in Needs reply, so a real question is never hidden.
@@ -543,26 +537,19 @@ function renderList() {
   const pool = show === 'followup' && type === 'members'
     ? threads.concat(followups.filter(f => !threads.some(t => t.id === f.conversationId)).map(f => ({ id: f.conversationId, other: '', title: f.title || '', itemId: f.itemId, unread: 0, last: { text: '', date: f.since } })))
     : threads;
-  // const list = threads.filter(t => {
   const list = pool.filter(t => {
     if (show !== 'trash' && /DELET/i.test(t.status || '')) return false;   // v323: deleted ones only show in the Trash
     if (show === 'unread' && !t.unread) return false;
-    // if (show === 'waiting' && (t.last.mine || type === 'ebay')) return false;
-    // if (show === 'needs' && (t.last.mine || type === 'ebay')) return false;   // v336: renamed
-    // if (show === 'needs' && (type === 'ebay' || !needsReply(t))) return false;   // v341: not if you wrote last or they only said "ok thanks"
     if (show === 'needs' && (type === 'ebay' || (showHidden ? !hiddenNoReply(t) : !needsReply(t)))) return false;   // v367: or the hidden ones
     if (show === 'followup' && (type === 'ebay' || !openFollowup(t.id))) return false;   // v336
     if (q && !norm(t.other + ' ' + t.title + ' ' + t.last.text + ' ' + (t.itemId || '')).includes(q)) return false;
     return true;
   });
   const unread = threads.reduce((s, t) => s + (t.unread ? 1 : 0), 0);
-  // setText('t-summary', list.length + ' conversation' + (list.length === 1 ? '' : 's') + ' · ' + unread + ' unread');
   setText('t-summary', show === 'trash' ? list.length + ' deleted conversation' + (list.length === 1 ? '' : 's') + ' — open one to restore it'
     : list.length + ' conversation' + (list.length === 1 ? '' : 's') + ' · ' + unread + ' unread');   // v323
   const box = document.getElementById('t-list');
   box.textContent = '';
-  // if (!list.length) { box.append(el('div', 'empty', threads.length ? 'No conversations match.' : 'No conversations.')); return; }
-  // if (!list.length) { box.append(el('div', 'empty', show === 'trash' ? 'The Trash is empty.' : threads.length ? 'No conversations match.' : 'No conversations.')); return; }   // v323
   // v367: the link to the conversations the "no reply needed" check left out of Needs reply
   const addHiddenLink = () => {
     if (show !== 'needs' || type === 'ebay') return;
@@ -585,7 +572,6 @@ function renderList() {
     r1.append(el('span', 'tdate', shortDate(t.last.date)));
     b.append(r1);
     if (t.title) b.append(el('div', 'ttitle', t.title));
-    // b.append(el('div', 'tlast', (t.last.mine ? 'You: ' : '') + t.last.text.replace(/\s+/g, ' ')));
     const fu = show === 'followup' ? openFollowup(t.id) : null;   // v336: show your to-do instead of the last message
     if (fu) b.append(el('div', 'tlast fu', '\u23f3 ' + (fu.task || 'Get back to the buyer') + ' \u00b7 since ' + shortDate(fu.since)));
     else b.append(el('div', 'tlast', (t.last.mine ? 'You: ' : '') + String(t.last.text || '').replace(/\s+/g, ' ')));
@@ -618,8 +604,6 @@ async function loadList() {
   if (!who) return;
   isAdmin = !!who.isAdmin;
   // setText('t-note', 'Loading from eBay…');   // v402: the box at the top says it
-  // const d = await getJSON('/api/threads?type=' + type);
-  // const d = await getJSON('/api/threads?type=' + type + (show === 'trash' ? '&trash=1' : ''));   // v323: Trash comes from eBay's deleted folder
   const [d] = await Promise.all([getJSON('/api/threads?type=' + type + (show === 'trash' ? '&trash=1' : '')), loadFollowups()]);   // v336: + Waiting on me
   document.getElementById('loading').classList.add('hidden');
   msgSt.busy = false; msgSt.err = !d || !!d.error; msgSt.nc = !!(d && !d.connected); msgBadge();   // v402
@@ -631,9 +615,6 @@ async function loadList() {
   if (d.error) { err.textContent = d.error; err.style.display = 'block'; }
   me = d.me || me;
   threads = d.threads || [];
-  // setText('t-note', 'From eBay · checked ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ' · ');
-  // const r = el('button', '', 'Refresh'); r.type = 'button'; r.onclick = () => { pageCache.live(); loadList(); };   // v382: Refresh really asks eBay
-  // document.getElementById('t-note').append(r);
   msgSt.at = new Date().toISOString(); msgBadge();   // v402: the box says how long ago
   renderList();
   if (fromRet && !fromRet.done && type === 'members') { openFromReturn(); return; }   // v472
@@ -651,11 +632,9 @@ window.addEventListener('hashchange', () => { const m = /^#c=(.+)$/.exec(locatio
 
 function bubble(m) {
   const b = el('div', 'bub ' + (m.mine ? 'me' : 'them'));
-  // b.append(document.createTextNode(m.text || ''));
   b.append(el('span', 'btext', m.text || ''));   // v330: in its own span so a translation can swap in
   if (m.id) b.dataset.mid = m.id;
   (m.media || []).forEach(x => {
-    // if (x.type === 'IMAGE') { const a = el('a'); a.href = x.url; a.target = '_blank'; a.rel = 'noopener'; const im = el('img'); im.src = x.url; im.alt = x.name || 'Photo'; a.append(im); b.append(a); }
     if (x.type === 'IMAGE') { const a = el('a'); a.href = x.url; a.dataset.full = fullSize(x.url); a.className = 'photo-link'; const im = el('img'); im.src = x.url; im.alt = x.name || 'Photo'; a.append(im); b.append(a);
       a.addEventListener('click', (e) => { e.preventDefault(); openLightbox(a); }); }   // v365: opens here, full size
     else { const a = el('a', '', '\n' + (x.name || 'Attachment')); a.href = x.url; a.target = '_blank'; a.rel = 'noopener'; b.append(a); }
@@ -718,7 +697,6 @@ async function waitForNew(t) {
 
 async function showThread(id, fresh) {   // v473: fresh = a conversation that doesn't exist yet (first message to a buyer)
   current = id;
-  // const t = threads.find(x => x.id === id) || { id, other: '', title: '', itemId: null, unread: 0, last: {} };
   const f0 = openFollowup(id);   // v336: a Waiting-on-me conversation that isn't in the loaded list
   const t = fresh || threads.find(x => x.id === id) || { id, other: '', title: (f0 && f0.title) || '', itemId: (f0 && f0.itemId) || null, unread: 0, last: {} };
   const v = document.getElementById('t-view');
@@ -730,7 +708,6 @@ async function showThread(id, fresh) {   // v473: fresh = a conversation that do
   head.append(close, el('div', 'th-who', t.other || 'Conversation'));
   if (t.itemId) {
     const a = el('a', 'th-item'); a.href = 'https://www.ebay.com/itm/' + encodeURIComponent(t.itemId); a.target = '_blank'; a.rel = 'noopener';
-    // const im = el('img'); im.alt = ''; a.append(im, el('span', '', t.title || ('Item #' + t.itemId)));
     const im = el('img'); im.alt = ''; var headTitle = el('span', '', t.title || ('Item #' + t.itemId)); a.append(im, headTitle);   // v337: filled in from the strip
     head.append(a);
     getJSON('/api/items/thumbs?ids=' + encodeURIComponent(t.itemId)).then(x => { const u = x && x.thumbs && x.thumbs[t.itemId]; if (u) im.src = u; const sk = x && x.skus && x.skus[t.itemId]; if (sk) { const s2 = el('span', '', 'SKU ' + sk); s2.style.cssText = 'display:block;color:var(--accent);font-weight:700;font-size:14px;'; headTitle.parentNode.append(s2); } });   // v409: the SKU, yellow, like every other listing
@@ -770,8 +747,6 @@ async function showThread(id, fresh) {   // v473: fresh = a conversation that do
     fuBar.append(done);
   };
   drawFuBar();
-  // v.append(head, offers, body);
-  // v.append(head, fuBar, offers, body);   // v336: + Waiting on me bar
   // v337: listing + order strip
   const info = el('div', 'th-info'); info.style.display = 'none';
   if (t.itemId && type === 'members') { info.style.display = 'block'; info.textContent = 'Loading the listing and order…'; loadInfo(t, id, info, typeof headTitle !== 'undefined' ? headTitle : null); }
@@ -815,7 +790,6 @@ async function showThread(id, fresh) {   // v473: fresh = a conversation that do
         toast('Offer for ' + money2.format(pendingOffer.offerPrice) + ' sent to interested buyers.');
         pendingOffer = null; discRow.classList.remove('on');
       }
-      // const r = await fetch('/api/threads/' + encodeURIComponent(id) + '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
       const r = t.isNew ? await fetch('/api/threads/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, itemId: t.itemId, buyer: t.other }) })   // v473: first message
         : await fetch('/api/threads/' + encodeURIComponent(id) + '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, itemId: t.itemId || null, buyer: t.other || '' }) });   // v371: + item / buyer for Late returns
       const out = await r.json().catch(() => ({}));
@@ -856,8 +830,6 @@ async function showThread(id, fresh) {   // v473: fresh = a conversation that do
     pendingOffer = null; discRow.classList.remove('on'); fuRow.classList.remove('on'); enCopy.classList.remove('on'); aiMsg.textContent = 'Draft discarded.';
     ta.focus();
   };
-  // comp.append(ta, send);
-  // comp.append(ta, discard, send);   // v365
   const sendCol = el('div', 'send-col'); sendCol.append(send, discard);   // v366
   comp.append(ta, sendCol);
   // v323: AI draft — reads this conversation + the listing, fills the reply box. Nothing is sent until you press Send.
@@ -878,7 +850,6 @@ async function showThread(id, fresh) {   // v473: fresh = a conversation that do
       if (out.noReply) { aiMsg.textContent = out.reason || 'Nothing to answer.'; return; }   // v341: nothing to answer — leave the box alone
       ta.value = out.draft; ta.focus(); syncDiscard();   // v365
       // ta.style.height = Math.min(180, ta.scrollHeight + 2) + 'px';   // grow to fit the draft   (v368: fixed size — nothing moves)
-      // aiMsg.textContent = 'Draft ready — check it, edit if needed, then Send.';
       const sc = (out.shipChecks || []).map(x => x.country + ': ' + ({ yes: 'ships', no: 'can\u2019t ship', probably: 'probably ships', unknown: 'unclear' }[x.verdict])).join(', ');
       aiMsg.textContent = 'Draft ready — check it, edit if needed, then Send.' + (sc ? ' (Checked shipping — ' + sc + ')' : '');   // v329
       if (out.discountSkipped) aiMsg.textContent += ' (No discount offer: ' + out.discountSkipped + '.)';   // v355
@@ -906,7 +877,6 @@ async function showThread(id, fresh) {   // v473: fresh = a conversation that do
     finally { aiBtn.disabled = false; aiBtn.textContent = 'AI draft'; }
   };
   hint.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aiBtn.click(); } });
-  // ai.append(aiBtn, hint, aiMsg);
   // v329: Ships-to box — pick a country to check this listing; AI draft then uses that answer
   const shipSel = el('select'); shipSel.title = 'Can this item ship to…? (checked with eBay)';
   shipSel.append(new Option('Ships to…?', ''));
@@ -940,10 +910,6 @@ async function showThread(id, fresh) {   // v473: fresh = a conversation that do
     };
   } else shipSel.disabled = true;
   ai.append(aiBtn, shipSel, hint, aiMsg);
-  // v.append(ai, shipRes);
-  // v.append(ai, shipRes, discRow);   // v331: + discount offer box
-  // v.append(ai, shipRes, discRow, fuRow);   // v336: + Waiting on me box
-  // v.append(ai, shipRes, enCopy, discRow, fuRow);   // v339: + English copy
   v.append(shipRes, enCopy, discRow, fuRow, ai);   // v368: the changing lines go above the AI draft row, so it stays put
   v.append(comp);
   if (!phone()) ta.focus();
@@ -1171,7 +1137,6 @@ async function toggleOffers(t) {
 }
 
 document.querySelectorAll('#seg-type button').forEach(b => b.addEventListener('click', () => { type = b.dataset.type; current = null; document.getElementById('t-view').innerHTML = '<div class="empty">Pick a conversation.</div>'; loadList(); }));
-// document.querySelectorAll('#seg-show button').forEach(b => b.addEventListener('click', () => { show = b.dataset.show; renderList(); }));
 // v323: switching into or out of the Trash loads a different list from eBay
 document.querySelectorAll('#seg-show button').forEach(b => b.addEventListener('click', () => {
   const wasTrash = show === 'trash';

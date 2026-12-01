@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Home v421</title>
+<title>QPUD Lister Home v422</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v400: yard tickets — divider styles (tiny dashes, dots, solid, double) with thickness, dash length, gap, width and position; mark one text row "This row has the date" ({date} there is the ticket's own day — tomorrow's for "Sell for tomorrow"); a print time per yard with a Randomize switch (adds 0–30 minutes, never earlier). -->
@@ -235,14 +235,9 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v421</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v422</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
-    <!-- v318: was Home / Sales / Listings (the active page)
-    <a href="/" aria-current="page">Home</a>
-    <a href="/sales">Sales</a>
-    <a href="/listings">Listings</a>
-    -->
     <a href="/" aria-current="page">Home</a>
     <a href="/sales">Sales</a>
     <a href="/orders">Orders</a>   <!-- v319 -->
@@ -274,23 +269,6 @@
       <div class="tile-value accent" id="h-31">—</div>
       <div class="tile-sub" id="h-31-sub">&nbsp;</div>
     </a>
-    <!-- v317: replaced by the one Sales tile above
-    <a class="tile" href="/sales?range=today">
-      <div class="tile-label">Sales today</div>
-      <div class="tile-value accent" id="h-today">—</div>
-      <div class="tile-sub" id="h-today-sub">&nbsp;</div>
-    </a>
-    <a class="tile" href="/sales?range=thismonth">
-      <div class="tile-label" id="h-month-label">Sales this month</div>
-      <div class="tile-value" id="h-month">—</div>
-      <div class="tile-sub" id="h-month-sub">&nbsp;</div>
-    </a>
-    <a class="tile" href="/sales?range=thismonth">
-      <div class="tile-label">eBay fees this month</div>
-      <div class="tile-value" id="h-fees">—</div>
-      <div class="tile-sub" id="h-fees-sub">&nbsp;</div>
-    </a>
-    -->
     <a class="tile" href="/active">   <!-- v318: was /listings -->
       <div class="tile-label">Active listings</div>
       <div class="tile-value" id="h-active">—</div>
@@ -302,13 +280,6 @@
       <div class="tile-value" id="h-funds" style="color:var(--success)">—</div>
       <div class="tile-sub" id="h-funds-sub">&nbsp;</div>
     </a>
-    <!-- v317: penalty fees now show under Needs attention, only when you're paying one
-    <a class="tile status" id="h-penalty-tile" href="/sales?range=31">
-      <div class="tile-label">Penalty fees · Last 31 days</div>
-      <div class="tile-value"><span id="h-penalty">—</span><span class="status-tag" id="h-penalty-tag"></span></div>
-      <div class="tile-sub" id="h-penalty-sub">&nbsp;</div>
-    </a>
-    -->
     <div class="tile status" id="h-attn-tile">
       <div class="tile-label">Needs attention</div>
       <div class="tile-value" id="h-attn" style="font-size:30px;">—</div>
@@ -430,7 +401,6 @@ pageCache.urls = [/^\/api\/me$/, /^\/api\/sales\?/, /^\/api\/fees\?/, /^\/api\/l
 const EBAY_TZ = 'America/Los_Angeles';   // eBay counts days in Pacific time
 const money0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const money2 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
-// function setText(id, text) { document.getElementById(id).textContent = text; }
 function setText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }   // v317: skips tiles that were removed
 function ebayTodayKey() { return new Intl.DateTimeFormat('en-CA', { timeZone: EBAY_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
 function keyPlus(key, n) { const [y, m, d] = key.split('-').map(Number); const t = new Date(y, m - 1, d + n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
@@ -544,12 +514,9 @@ async function loadHome() {
       });
       setText('h-fees', money0.format(Math.max(0, monthFees)));
       setText('h-fees-sub', monthSales > 0 ? (monthFees / monthSales * 100).toFixed(1) + '% of sales this month' : 'No sales yet this month');
-      // const tile = document.getElementById('h-penalty-tile');
-      // tile.classList.remove('ok', 'bad');
       const tile = document.getElementById('h-penalty-tile') || document.createElement('div');   // v317: tile removed from Home
       if (pen31 > 0.005) {
         tile.classList.add('bad'); setText('h-penalty', money2.format(pen31)); setText('h-penalty-tag', 'Paying penalty');
-        // attention.push(['Paying penalty fees (' + money2.format(pen31) + ' in 31 days)', '/sales?range=31']);
         attention.push(['Paying penalty fees: ' + money2.format(pen31) + ' in the last 31 days (' + money2.format(penYear) + ' in ' + y + ')', '/sales?range=31']);   // v317
       } else {
         tile.classList.add('ok'); setText('h-penalty', '$0'); setText('h-penalty-tag', 'None');
@@ -602,8 +569,6 @@ async function loadHome() {
   }
   const soon = document.createElement('div');
   soon.style.cssText = 'color:var(--muted);font-size:12px;margin-top:4px;';
-  // soon.textContent = 'Returns and buyer messages aren’t connected yet — coming soon.';
-  // soon.textContent = 'Returns and cases aren’t connected yet — coming soon.';   // v321: messages are
   soon.textContent = '';   // v324: returns and cases are connected now
   list.appendChild(soon);
 
@@ -680,15 +645,11 @@ function ticketHTML(rows, logo, number, w) {
   return (rows || []).map(r => {
     if (r.type === 'logo') return (r.img || logo) ? '<img class="logo" alt="" src="' + esc(r.img || logo) + '" style="width:' + (r.width || 70) + '%;' + mg(r.align) + 'margin-top:' + mm(r.top) + ';margin-bottom:' + mm(r.bottom) + '">' : '';
     if (r.type === 'barcode') return barcodeSVG(r.value || number, 'width:' + (r.width || 75) + '%;height:' + (4 + ((r.height || 22) / 100) * 36).toFixed(1) + 'mm;' + mg(r.align) + 'margin-top:' + mm(r.top) + ';margin-bottom:' + mm(r.bottom));
-    // if (r.type === 'line') return '<hr style="margin:' + mm(r.top) + ' 0 ' + mm(r.bottom) + '">';   (v399)
     if (r.type === 'line') return dividerHTML(r, mg, mm);   // v400: divider styles
     return '<div class="l" style="font-family:' + fontStack(r.font) + ';font-size:' + ptOf(r.size, w).toFixed(2) + 'pt;' + boldCSS(r) + 'text-align:' + (r.align || 'center') + ';margin-top:' + mm(r.top) + ';margin-bottom:' + mm(r.bottom) + '">' + (esc(r.text || '') || '&nbsp;') + '</div>';
   }).join('');
 }
 // v399: fill {yard} {price} … into every text row
-// function fillRows(rows, vals) {
-//   return (rows || []).map(r => r.type === 'text' ? Object.assign({}, r, { text: String(r.text || '').replace(/\{(yard|date|time|price|number|valid)\}/g, (m, k) => vals[k]) }) : r);
-// }   (v399)
 // v400: the row marked "has the date" shows the ticket's own day for {date} (tomorrow's date for a "Sell for tomorrow" ticket); with no {date} in it, the date goes on the end
 function fillRows(rows, vals) {
   return (rows || []).map(r => {
@@ -801,14 +762,11 @@ async function loadTickets() {
   const s = d.made || {};   // v389: money made from tickets sold
   setText('yt-week', money2.format(s.week || 0)); setText('yt-month', money2.format(s.month || 0));
   setText('yt-year', money2.format(s.year || 0)); setText('yt-life', money2.format(s.total || 0));
-  // setText('yt-life-k', 'Lifetime · ' + (s.prints || 0) + ' ticket' + (s.prints === 1 ? '' : 's'));
   setText('yt-count', String(s.prints || 0));
   const box = document.getElementById('yt-yards'); box.textContent = '';
   if (!d.yards.length) { const n = document.createElement('div'); n.className = 'yt-note'; n.textContent = 'No yards yet — press Manage to add one.'; box.append(n); return; }
   d.yards.forEach(y => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'yt-yard';
-    // b.innerHTML = '<div class="n"></div><div class="p"></div><div class="go">Print ticket</div>';
-    // b.innerHTML = '…<div class="go">Print ticket</div><span class="tm" …>Print tomorrow’s</span>';   (v388)
     b.innerHTML = '<div class="n"></div><div class="p"></div><div class="go">Sell ticket</div><span class="tm" role="button" tabindex="0">Sell for tomorrow</span>';   // v389
     const tm = b.querySelector('.tm');
     tm.onclick = (e) => { e.stopPropagation(); printTicket(y.id, b, true); };   // v389: an advance ticket, VALID FOR tomorrow
@@ -819,11 +777,9 @@ async function loadTickets() {
     box.append(b);
   });
 }
-// async function printTicket(id, btn) {
 async function printTicket(id, btn, advance) {   // v389: advance = sold today, good for tomorrow
   if (btn) btn.disabled = true;
   try {
-    // const r = await fetch('/api/tickets/yards/' + id + '/print', { method: 'POST' });
     const r = await fetch('/api/tickets/yards/' + id + '/print', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ advance: !!advance }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'Couldn’t print');
@@ -850,7 +806,6 @@ async function printTicket(id, btn, advance) {   // v389: advance = sold today, 
 function openYards() { if (!tickets) return; drawYardEditor(); document.getElementById('yt-modal').classList.add('open'); }
 function closeYards() { document.getElementById('yt-modal').classList.remove('open'); }
 const fmtTime12 = (s) => { const [hh, mm] = String(s).split(':').map(Number); return ((hh % 12) || 12) + ':' + String(mm).padStart(2, '0') + ' ' + (hh < 12 ? 'AM' : 'PM'); };   // v400: '08:00' → '8:00 AM'
-// function sampleVals(y) {   // v389: the preview uses right now as the sale time
 function sampleVals(y) {   // v389: the preview uses right now as the sale time; v400: or the yard's print time
   const now = new Date(), tz = (tickets && tickets.tz) || undefined;
   const date = now.toLocaleDateString('en-US', { timeZone: tz, month: '2-digit', day: '2-digit', year: 'numeric' });
@@ -919,7 +874,6 @@ function yardRow(y) {
         if (r.type === 'text') html += '<div><label>Font</label><select class="fsel">' + Object.keys(FONT_STACKS).map(f => '<option value="' + f + '"' + (r.font === f ? ' selected' : '') + '>' + f + '</option>').join('') + '<option value="__custom"' + (FONT_STACKS[r.font] ? '' : ' selected') + '>Other (type a font name)\u2026</option></select><input class="fcus" maxlength="40" placeholder="Font name on the printing computer" style="margin-top:4px;' + (FONT_STACKS[r.font] ? 'display:none' : '') + '" value="' + (FONT_STACKS[r.font] ? '' : esc(r.font || '')) + '"></div>' + pick('align', 'Position', AL, r) + sl('size', 'Text size', 1, r) + sl('boldness', 'Boldness (0 = normal)', 0, r) + '<label class="yt-chk" style="grid-column:1/-1"><input type="checkbox" data-k="hasDate"' + (r.hasDate ? ' checked' : '') + '> This row has the date</label><div class="yt-note" style="grid-column:1/-1;margin-top:-4px">The date fills in when you sell a ticket. Type {date} where you want it in this row (like "Date: {date}"); if you leave it out, the date goes at the end of the row. "Sell for tomorrow" tickets show tomorrow\u2019s date here. Only one row can have it.</div>';   // v400
         if (r.type === 'logo') html += pick('align', 'Position', AL, r) + sl('width', 'Logo size', 1, r) + sl('weather', 'Weathered look', 0, r) + sl('gravel', 'Gravel (chunky grit)', 0, r) + sl('fuzzy', 'Fuzzy', 0, r) + sl('fade', 'Faded gray', 0, r) + sl('spots', 'Spots', 0, r);
         if (r.type === 'barcode') html += '<div><label>Barcode numbers (blank = each ticket\u2019s own number)</label><input data-k="value" maxlength="40" placeholder="e.g. 12345678" value="' + esc(r.value || '') + '"></div>' + pick('align', 'Position', AL, r) + sl('width', 'Barcode width', 1, r) + sl('height', 'Barcode height', 1, r);
-        // if (r.type !== 'line') html += sl('top', 'Space above', 0, r) + sl('bottom', 'Space below', 0, r);   (v399)
         // else html += sl('top', 'Space above', 0, r) + sl('bottom', 'Space below', 0, r);   (v399)
         if (r.type === 'line') { const st = r.style || 'dashes'; html += pick('style', 'Style', [['dashes', 'Tiny dashes'], ['dots', 'Dots'], ['solid', 'Solid line'], ['double', 'Double line']], r) + pick('align', 'Position', AL, r) + sl('thickness', 'Thickness', 1, r) + (st === 'dashes' ? sl('dash', 'Dash length', 1, r) : '') + (st === 'dashes' || st === 'dots' ? sl('gap', 'Gap between marks', 1, r) : '') + sl('width', 'Line width', 1, r); }   // v400
         html += sl('top', 'Space above', 0, r) + sl('bottom', 'Space below', 0, r);
@@ -1023,7 +977,6 @@ async function saveTicketSettings() {
   pageCache.live(); await loadTickets(); drawYardEditor();
 }
 
-// pageCache.rerun = () => loadHome();   // v380: fresh data from eBay → draw the page again
 pageCache.rerun = () => { loadHome(); loadTickets(); };   // v386: + yard tickets
 loadTickets();
 loadHome();

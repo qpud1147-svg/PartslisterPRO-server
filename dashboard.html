@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Sales v432</title>
+<title>QPUD Lister Sales v436</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v383: eBay User Token removed from Keys. -->
@@ -572,15 +572,10 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v432</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v436</span></div>
   </a>
   <!-- v316: switch pages -->
   <nav class="page-tabs" aria-label="Pages">
-    <!-- v318: was Home / Sales / Listings (the active page)
-    <a href="/">Home</a>
-    <a href="/sales" aria-current="page">Sales</a>
-    <a href="/listings">Listings</a>
-    -->
     <a href="/">Home</a>
     <a href="/sales" aria-current="page">Sales</a>
     <a href="/orders">Orders</a>   <!-- v319 -->
@@ -604,9 +599,6 @@
   <!-- SALES -->
   <div class="sales-top">
     <div class="sales-title">Sales</div>
-    <!-- v304: shown until real eBay sales are connected
-    <div class="sample-badge" id="sample-badge" title="These numbers are made up so you can see the layout. Real eBay sales come next.">Sample data</div>
-    -->
     <!-- v305: says where the numbers come from — sample, or eBay with last update -->
     <button type="button" class="sample-badge" id="sample-badge" onclick="badgeClick()">Sample data</button>
     <!-- v419: the tax switch became You keep / Listed / Buyer pays (in the row under the dates) -->
@@ -759,12 +751,6 @@
     <div>
       <div class="section-title">Coming Next</div>
       <div class="soon-grid">
-        <!-- v305: done — real sales are connected in ⚙ Settings → Admin
-        <div class="soon">
-          <h3>Real eBay Sales</h3>
-          <p>Swap the sample numbers above for your actual sold orders.</p>
-        </div>
-        -->
         <div class="soon">
           <h3>eBay Funds</h3>
           <p>Money available, on hold, and on its way to your bank.</p>
@@ -773,12 +759,6 @@
           <h3>Listing Stats</h3>
           <p>Items listed per day, with monthly and quarterly totals including value and shipping.</p>
         </div>
-        <!-- v316: now on the Listings page
-        <div class="soon">
-          <h3>Active Listings</h3>
-          <p>Your live eBay listings at a glance.</p>
-        </div>
-        -->
         <a class="soon" href="/active" style="text-decoration:none;color:inherit;border-style:solid;">
           <h3>Active Listings →</h3>
           <p>Live on the Listings page: how many are up and their total value.</p>
@@ -803,12 +783,6 @@
     </div>
   </div>
 
-  <!-- v302 hero row, replaced in v304 by the sales dashboard above:
-  <div class="hero">
-    <div class="card"> Items Listed — Lifetime ... </div>
-    <div class="card launch-card"> Listing Tool ... Start Listing → </div>
-  </div>
-  -->
 </main>
 
 <!-- v305: SETTINGS -->
@@ -856,10 +830,13 @@
       <!-- v430: the old placeholder "How you sign in to eBay" (coming soon) removed — the working choice is "How you connect" in the eBay section -->
       <hr class="set-divider">
       <div class="set-section" id="keys-section">
+        <p class="set-help" style="margin-top:0">Your keys stay on the server. A saved key shows as dots and its last 4 characters — to change one, clear the box, paste the new key and Save.</p>   <!-- v521 -->
         <h3>Anthropic (AI)</h3>
         <p class="set-help">Used for photo scanning, titles, Identify Part and AI message drafts. Sent only to Anthropic.</p>
         <div class="set-row"><label for="k-apiKey">Anthropic API key</label><div class="set-input-row"><input id="k-apiKey" type="password" placeholder="sk-ant-..." autocomplete="off"></div></div>
-        <div class="set-row"><label for="k-claudeModel">Claude model</label><div class="set-input-row"><input id="k-claudeModel" type="text" placeholder="claude-sonnet-4-5" autocomplete="off"></div></div>
+        <div class="set-row"><label for="k-claudeModel">Claude model</label><div class="set-input-row"><input id="k-claudeModel" type="text" placeholder="claude-sonnet-5-5" autocomplete="off"></div></div>
+        <div class="set-row"><label for="k-claudeModelSimple">Simple tasks model</label><div class="set-input-row"><input id="k-claudeModelSimple" type="text" placeholder="empty = use the Claude model" autocomplete="off"></div></div>   <!-- v523 -->
+        <p class="set-help">The main model reads photos. The simple tasks model writes the listing text from the example listings, Amend, and the interchange and part number fields — <b>claude-haiku-5-5</b> is about 20× cheaper. Empty the box to put everything back on the main model.</p>
       </div>
       <div class="set-section">
         <h3>eBay</h3>
@@ -876,10 +853,6 @@
         <div class="set-row"><label for="k-ebayClientSecret">Client Secret (Cert ID)</label><div class="set-input-row"><input id="k-ebayClientSecret" type="password" autocomplete="off"></div></div>
         </div>
         <div class="set-row"><label for="k-ebayUsername">eBay username</label><div class="set-input-row"><input id="k-ebayUsername" type="text" placeholder="your eBay login name" autocomplete="off"></div></div>
-        <!-- v383: User Token (Auth'n'Auth) row removed — the Listing Tool now lists with your connected eBay account, so no token is needed
-        <div class="set-row"><label for="k-ebayUserToken">User Token (Auth'n'Auth)</label><div class="set-input-row"><textarea id="k-ebayUserToken" rows="3" autocomplete="off" style="flex:1;min-width:0;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;resize:vertical;"></textarea></div>
-          <div class="set-help" id="k-token-status" style="margin-top:4px;"></div></div>
-        -->
       </div>
       <!-- v413: eBay connection steps moved here from the eBay/Admin tab, next to the keys -->
       <div id="ebay-steps" style="margin-bottom:22px;">
@@ -932,7 +905,13 @@
         <div class="set-row"><label for="k-serpApiKey">SerpApi key</label><div class="set-input-row"><input id="k-serpApiKey" type="password" autocomplete="off"></div></div>
         <div class="set-buttons">
           <button class="btn btn-primary btn-sm" id="keys-save-btn" onclick="saveKeys()">Save keys</button>
-          <label style="font-size:12px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;"><input type="checkbox" onchange="toggleKeyView(this.checked)"> Show keys</label>
+          <label style="font-size:12px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;"><input type="checkbox" id="k-show" onchange="toggleKeyView(this.checked)"> Show keys</label>
+        </div>
+        <div id="k-reveal" style="display:none;margin-top:10px;align-items:center;gap:8px;flex-wrap:wrap;">   <!-- v522 -->
+          <span style="font-size:13px;color:var(--muted);">Type your password to show the full keys:</span>
+          <input id="k-reveal-pw" type="password" autocomplete="current-password" style="max-width:220px;" onkeydown="if(event.key==='Enter'){event.preventDefault();revealKeys();}">
+          <button class="btn btn-primary btn-sm" id="k-reveal-btn" onclick="revealKeys()">Show</button>
+          <button class="btn btn-secondary btn-sm" onclick="toggleKeyView(false)">Cancel</button>
         </div>
         <p class="set-help" style="margin-top:8px;">If the Listing Tool is open in another tab, reload it after saving so it picks up the new keys.</p>
       </div>
@@ -1386,7 +1365,6 @@ function getSalesDays(totalDays) {
 function setText(id, text) { document.getElementById(id).textContent = text; }
 
 function renderFigures() {
-  // const r = RANGES[currentRange];
   const r = curInfo;   // v315: works for months and custom dates too
   const total = shownDays.reduce((s, d) => s + d.sales, 0);
   const orders = shownDays.reduce((s, d) => s + d.orders, 0);
@@ -1394,11 +1372,9 @@ function renderFigures() {
   const yesterday = allDays[allDays.length - 2];
   const best = shownDays.reduce((b, d) => (d.sales > b.sales ? d : b), shownDays[0]);
 
-  // setText('fig-total-label', 'Sales · ' + r.label);
   setText('fig-total-label', (salesMode !== 'live' ? 'Sales · ' : salesView === 'keep' ? 'You keep · ' : salesView === 'buyer' ? 'Sales incl. tax · ' : 'Sales · ') + r.label);   // v309, v419
   setText('fig-total', money0.format(total));
   // Compare against the same-length period right before it
-  // const prev = allDays.slice(-2 * r.days, -r.days);
   const prev = allDays.slice(Math.max(0, rangeStartIdx - r.days), rangeStartIdx);   // v315: the days right before the range
   // v305: with real data, compare only against days eBay actually gave us.
   // eBay keeps about 2 years, so the Year view's earlier period can be a day or
@@ -1409,7 +1385,6 @@ function renderFigures() {
   if (currentRange !== 'today' && !covered) {
     setText('fig-total-sub', 'Not enough history yet to compare');
   } else if (prev.length === r.days && currentRange !== 'today') {
-    // const prevTotal = prev.reduce((s, d) => s + d.sales, 0);
     const prevTotal = prevDays.reduce((s, d) => s + d.sales, 0) * (r.days / prevDays.length);
     const pct = prevTotal ? ((total - prevTotal) / prevTotal) * 100 : 0;
     setText('fig-total-sub', (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct).toFixed(1) + '% vs the ' + r.days + ' days before');
@@ -1430,8 +1405,6 @@ function renderFigures() {
   setText('fig-avg', money0.format(total / r.days));
   setText('fig-avg-sub', r.days + ' day' + (r.days === 1 ? '' : 's'));
 
-  // setText('fig-best', money0.format(best.sales));
-  // setText('fig-best-sub', fmtLong(best.date));
   setText('fig-best', best.sales > 0 ? money0.format(best.sales) : '—');      // v305: no sales yet → no best day
   setText('fig-best-sub', best.sales > 0 ? fmtLong(best.date) : ' ');
 
@@ -1685,12 +1658,6 @@ function applyCustom() {
 }
 
 function setRange(range, save) {
-  // if (!RANGES[range]) range = 'week';
-  // currentRange = range;
-  // shownDays = allDays.slice(-RANGES[range].days);
-  // document.querySelectorAll('.range-picker button').forEach(b => {
-  //   b.setAttribute('aria-pressed', b.dataset.range === range ? 'true' : 'false');
-  // });
   // v315: months and custom dates too
   let info = rangeInfo(range);
   if (!info) { range = 'week'; info = rangeInfo(range); }
@@ -1758,7 +1725,6 @@ async function authSubmit(mode) {
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { err.textContent = d.error || 'Something went wrong.'; err.style.display = 'block'; return; }
-    // location.reload();
     // v316: after signing in, go Home — or back to the page that sent you here
     const next = new URLSearchParams(location.search).get('next');
     location.href = next && /^\/[a-z]*$/.test(next) ? next : '/';
@@ -1776,13 +1742,11 @@ async function logout() {
 
 // ─── v305: REAL SALES ────────────────────────────────────────────────────────
 function buildLiveDays(rows, totalDays) {
-  // const byDay = new Map(rows.map(([key, sales, orders]) => [key, { sales, orders }]));
   // v309: rows are [day, sales, orders, tax]; tax is added when the toggle is on
   const feeOf = (k) => salesView === 'keep' && typeof feesByDay !== 'undefined' && feesByDay ? ((feesByDay.get(k) || [0])[0] || 0) : 0;   // v419: You keep = sales minus that day's eBay fees
   const byDay = new Map(rows.map(([key, sales, orders, tax, items]) => [key, { top: Math.round((sales + (tax || 0)) * 100) / 100, sales: Math.round((sales + (taxOn ? (tax || 0) : 0) - feeOf(key)) * 100) / 100, orders, items: items == null ? orders : items }]));   // v418: + items
   const days = [];
   const now = new Date();
-  // const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const today = ebayToday();   // v310: today in eBay time
   for (let i = totalDays - 1; i >= 0; i--) {
     const d = new Date(today);
@@ -1797,7 +1761,6 @@ function buildLiveDays(rows, totalDays) {
 async function loadSales() {
   let d = { connected: false };
   try {
-    // const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const tz = EBAY_TZ;   // v310
     const r = await fetch('/api/sales?tz=' + encodeURIComponent(tz));
     if (r.ok) d = await r.json();
@@ -1814,7 +1777,6 @@ async function loadSales() {
   }
   renderBadge();
   clearTimeout(pollTimer);
-  // if (salesInfo.syncing) pollTimer = setTimeout(refreshSales, 4000);
   if (salesInfo.syncing) pollTimer = setTimeout(liveRefresh, manualRefresh ? 1500 : 4000);   // v311: faster while you wait
   else if (manualRefresh) {                                                                   // v311: your refresh finished
     manualRefresh = false;
@@ -1867,9 +1829,6 @@ function renderBadge() {
   }
 }
 
-// function badgeClick() {
-//   if (me && me.isAdmin) openSettings('admin');
-// }
 // v311: the badge IS the refresh button. It only opens Settings when there's
 // something to fix there (not connected yet, or a sync problem).
 let manualRefresh = false;
@@ -1890,7 +1849,6 @@ function handleEbayReturn() {
   const q = new URLSearchParams(location.search);
   const result = q.get('ebay');
   if (!result) return;
-  // history.replaceState(null, '', '/');
   history.replaceState(null, '', '/sales');   // v316: this page is /sales now
   if (result === 'connected') showToast('eBay connected — importing your sales. This can take a minute.');
   else if (result === 'declined') showToast('eBay connection was cancelled.', true);
@@ -1947,7 +1905,6 @@ async function loadFees() {
   let d = { available: false, reason: 'not_connected' };
   if (salesMode === 'live') {
     try {
-      // const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
       const tz = EBAY_TZ;   // v310
       const r = await fetch('/api/fees?tz=' + encodeURIComponent(tz));
       if (r.ok) d = await r.json();
@@ -1960,7 +1917,6 @@ async function loadFees() {
 }
 
 function renderFees(salesTotal) {
-  // const r = RANGES[currentRange];
   const r = curInfo;   // v315
   renderPenaltyYear();   // v315
   const tile = document.getElementById('penalty-tile');
@@ -2025,7 +1981,6 @@ function openSettings(tab) {
   document.body.classList.toggle('is-admin', !!(me && me.isAdmin));
   document.getElementById('tab-admin-l').textContent = me && me.isAdmin ? 'Admin' : 'eBay';
   document.getElementById('settings-overlay').classList.add('open');
-  // showSettingsTab(tab === 'admin' && me && me.isAdmin ? 'admin' : 'account');
   showSettingsTab(tab === 'admin' ? 'admin' : tab === 'messages' ? 'messages' : tab === 'listing' ? 'listing' : tab === 'orders' ? 'orders' : 'account');   // v330, v410: everyone has the eBay tab
 }
 
@@ -2036,7 +1991,6 @@ function closeSettings() {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSettings(); });
 
 function showSettingsTab(tab) {
-  // ['account', 'admin'].forEach(t => {
   ['account', 'messages', 'listing', 'orders', 'admin'].forEach(t => {   // v330: + messages; v414: + orders
     document.getElementById('tab-' + t).setAttribute('aria-selected', t === tab ? 'true' : 'false');
     document.getElementById('panel-' + t).classList.toggle('active', t === tab);
@@ -2147,7 +2101,7 @@ function dfSub(t) {
 }
 
 // ─── v326: ACCOUNT KEYS ──────────────────────────────────────────────────────
-const KEY_FIELDS = ['apiKey', 'claudeModel', 'ebayClientId', 'ebayClientSecret', 'ebayUsername', 'ebayUserToken', 'cloudinaryCloudName', 'cloudinaryApiKey', 'cloudinaryApiSecret', 'serpApiKey'];
+const KEY_FIELDS = ['apiKey', 'claudeModel', 'claudeModelSimple', 'ebayClientId', 'ebayClientSecret', 'ebayUsername', 'ebayUserToken', 'cloudinaryCloudName', 'cloudinaryApiKey', 'cloudinaryApiSecret', 'serpApiKey'];
 let keysLoaded = false;
 async function loadKeys() {
   try {
@@ -2155,6 +2109,7 @@ async function loadKeys() {
     if (!r.ok) throw new Error();
     const k = (await r.json()).keys || {};
     KEY_FIELDS.forEach(f => { const el = document.getElementById('k-' + f); if (el) el.value = k[f] || ''; });
+    keysMasked = {}; SECRET_FIELDS.forEach(f => { keysMasked[f] = k[f] || ''; });   // v522
     showTokenStatus(k.ebayUserToken, k.ebayTokenExpiry);
     keysLoaded = true;
   } catch (e) { showToast('Could not load your keys.', true); }
@@ -2179,11 +2134,40 @@ async function saveKeys() {
     if (!r.ok) throw new Error(d.error || 'Could not save');
     showTokenStatus(keys.ebayUserToken, d.tokenExpiry);
     showToast('Keys saved to your account.');
+    if (keysFull) toggleKeyView(false);   // v522: hide again; the boxes show the saved keys masked
+    loadKeys();
   } catch (e) { showToast(e.message, true); }
   finally { btn.disabled = false; }
 }
+// v522: keys come masked (dots + last 4). "Show keys" asks for your password once, then shows the full keys;
+// unticking hides them again (any box you didn't change goes back to the dots).
+const SECRET_FIELDS = ['apiKey', 'ebayClientSecret', 'cloudinaryApiSecret', 'serpApiKey'];
+let keysMasked = {}, keysFull = null;
 function toggleKeyView(show) {
-  ['apiKey', 'ebayClientSecret', 'cloudinaryApiSecret', 'serpApiKey'].forEach(f => { document.getElementById('k-' + f).type = show ? 'text' : 'password'; });
+  const cb = document.getElementById('k-show'), box = document.getElementById('k-reveal');
+  if (show && !keysFull) { cb.checked = false; box.style.display = 'flex'; const pw = document.getElementById('k-reveal-pw'); pw.value = ''; pw.focus(); return; }
+  box.style.display = 'none'; cb.checked = !!show;
+  SECRET_FIELDS.forEach(f => {
+    const el = document.getElementById('k-' + f); if (!el) return;
+    el.type = show ? 'text' : 'password';
+    if (!keysFull) return;
+    if (show && el.value === keysMasked[f]) el.value = keysFull[f] || '';
+    if (!show && el.value === keysFull[f]) el.value = keysMasked[f] || '';
+  });
+  if (!show) keysFull = null;   // ask for the password again next time
+}
+async function revealKeys() {
+  const pw = document.getElementById('k-reveal-pw'), btn = document.getElementById('k-reveal-btn');
+  if (!pw.value) { pw.focus(); return; }
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/account/keys/reveal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw.value }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'Could not show the keys');
+    pw.value = ''; keysFull = d.keys || {};
+    toggleKeyView(true);
+  } catch (e) { showToast(e.message, true); pw.select(); }
+  finally { btn.disabled = false; }
 }
 
 // ─── v330: MESSAGES SETTINGS ─────────────────────────────────────────────────
@@ -2440,8 +2424,6 @@ async function loadEbayStatus() {
     }
   }
   const err = document.getElementById('ebay-error');
-  // err.style.display = st.lastError ? 'block' : 'none';
-  // err.textContent = st.lastError ? 'Last problem: ' + st.lastError : '';
   const problems = [st.lastError && ('Sales: ' + st.lastError), st.feesError && ('Fees: ' + st.feesError)].filter(Boolean);   // v307
   err.style.display = problems.length ? 'block' : 'none';
   err.textContent = problems.length ? 'Last problem — ' + problems.join(' · ') : '';
@@ -2462,7 +2444,6 @@ async function loadEbayStatus() {
   if (appMode && !st.appAvailable) help.textContent = 'Sign in with eBay isn’t set up on this server yet — pick “Use my own developer keys” above for now.';
   else if (switching) help.textContent = 'You changed how you connect. Click Reconnect eBay to finish switching — your current connection keeps working until then.';
   else if (appMode) help.textContent = st.connected ? 'Only needed if the connection stops working.' : 'Opens eBay’s sign-in. Log in and approve access once — your sales import automatically after that.';
-  // if (!st.hasKeys) help.textContent = 'First add your eBay Client ID and Client Secret in the Listing Tool → ⚙ Settings → Account.';
   else if (!st.hasKeys) help.textContent = 'First add your eBay Client ID and Client Secret in the Account tab, then Save keys.';   // v326
   else if (!st.ruName) help.textContent = 'Save your RuName above first.';
   else if (missing) help.textContent = 'New permissions were added. Click Reconnect eBay and approve them on eBay\u2019s screen — your sales keep working in the meantime.';   // v306
@@ -2548,8 +2529,6 @@ const FEE_NAMES = {
 function initFeeCheckDates() {
   const f = document.getElementById('fc-from'), t = document.getElementById('fc-to');
   if (f.value && t.value) return;
-  // const now = new Date();
-  // const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   const end = ebayToday(); end.setDate(end.getDate() - 1);   // v310: yesterday in eBay time
   const start = new Date(end); start.setDate(end.getDate() - 30);
   f.value = dayKey(start); t.value = dayKey(end);
@@ -2563,7 +2542,6 @@ async function runFeeCheck() {
   btn.disabled = true;
   out.textContent = 'Checking…';
   try {
-    // const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const tz = EBAY_TZ;   // v310
     const r = await fetch(`/api/fees/breakdown?from=${from}&to=${to}&tz=${encodeURIComponent(tz)}`);
     const d = await r.json();
@@ -2647,10 +2625,6 @@ async function load() {
   document.getElementById('auth-overlay').classList.add('hidden');
 
   // A year plus a year before it, so "vs the days before" works on every range
-  // allDays = getSalesDays(730);
-  // let saved = 'week';
-  // try { saved = localStorage.getItem(RANGE_KEY) || 'week'; } catch (e) { /* use default */ }
-  // setRange(saved, false);
 
   // v305: real eBay sales when connected, sample otherwise
   await loadSales();
@@ -2671,7 +2645,6 @@ async function load() {
   if (q.get('range') || q.get('settings')) history.replaceState(null, '', '/sales');
 }
 
-// pageCache.rerun = () => refreshSales();
 pageCache.rerun = async () => { const r = await fetch('/api/me').catch(() => null); if (r && r.status === 401) { showAuth(''); return; } refreshSales(); };   // v381   // v380: fresh data from eBay → draw the page again
 load();
 </script>
@@ -2697,7 +2670,7 @@ load();
     $('of-m-manual').setAttribute('aria-pressed', rules.mode === 'manual' ? 'true' : 'false');
     $('of-m-auto').setAttribute('aria-pressed', rules.mode === 'auto' ? 'true' : 'false');
     $('of-note').textContent = rules.mode === 'auto'
-      ? 'Automatic: once a day the server sends offers to everything that qualifies (up to the max per run). ' + (rules.lastAutoRun ? 'Last run ' + new Date(rules.lastAutoRun).toLocaleString() + '.' : '')
+      ? 'Automatic: once a day the server sends offers to everything that qualifies (up to the max per run). ' + (rules.lastAutoRun ? 'Last run ' + new Date(rules.lastAutoRun).toLocaleString() + (rules.autoNote ? ': ' + rules.autoNote : '') + '.' : '')
       : 'Manual: nothing is sent until you press Send. Offers go only to buyers watching the listing, last 2 days, and can’t be countered.';
   }
   const readRules = () => ({ mode: rules ? rules.mode : 'manual', minDays: $('of-days').value, percent: $('of-pct').value, minWatchers: $('of-w').value, floor: $('of-floor').value, repeatDays: $('of-rep').value, maxPerRun: $('of-max').value });

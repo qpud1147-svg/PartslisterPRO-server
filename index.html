@@ -4,12 +4,37 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>
+// v521: the Listing Tool's AI requests go to our server (/api/ai/messages), which adds your saved Anthropic key —
+// the key itself never comes to this page. The server also switches retired models (v520).
+// Replies are put text-first, so code that reads content[0].text still finds the answer.
+(function () {
+  if (window.__aiShim) return; window.__aiShim = true;
+  const _fetch = window.fetch;
+  window.fetch = async function (url, opts) {
+    const u = typeof url === 'string' ? url : (url && url.url) || '';
+    if (!/^https:\/\/api\.anthropic\.com\/v1\/messages/.test(u)) return _fetch.apply(window, arguments);
+    const o = Object.assign({}, opts || {}, { headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin' });
+    const r = await _fetch.call(window, '/api/ai/messages', o);
+    const json = r.json.bind(r);
+    r.json = async () => { const d = await json(); if (d && Array.isArray(d.content)) d.content = d.content.filter(c => c && c.type === 'text').concat(d.content.filter(c => !c || c.type !== 'text')); return d; };
+    return r;
+  };
+  // Cloudinary upload signature from the server (the secret stays there)
+  window._cloudSign = async function (folder, timestamp) {
+    const r = await _fetch.call(window, '/api/cloudinary/sign', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ folder, timestamp }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.signature) throw new Error(d.error || 'Could not sign the photo upload');
+    return d.signature;
+  };
+})();
+</script>
+<script>
   // v298: always open at the top. The browser's own scroll restoration would
   // otherwise drop you back at the bottom of a long listing page after a
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v497</title>
+<title>QPUD Lister v499</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -953,11 +978,8 @@
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v497</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v499</span></div>
     </a>
-    <!-- v303: removed — the logo is the dashboard button
-    <a href="/" class="btn btn-secondary btn-sm" title="Back to your dashboard" style="font-size:11px;padding:4px 10px;text-decoration:none;margin-left:6px;">⌂ Dashboard</a>
-    -->
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
 
@@ -995,12 +1017,6 @@
     <button onclick="openActiveListings()" id="active-count-btn" style="display:flex;align-items:center;background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:4px;transition:background 0.15s;" onmouseover="this.style.background='rgba(245,166,35,0.1)'" onmouseout="this.style.background='none'" title="View active listings">
       <span style="font-size:22px;font-weight:800;font-family:'Barlow Condensed',sans-serif;color:var(--accent);line-height:1;" id="ebay-active-count">—</span>
     </button>
-    <!-- v303: Listed count moved to the dashboard
-    <div id="lifetime-count" title="Total items listed (lifetime)" style="display:none;align-items:baseline;gap:4px;padding:4px 8px;font-family:'Barlow Condensed',sans-serif;white-space:nowrap;">
-      <span style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;">Listed</span>
-      <span id="lifetime-count-num" style="font-size:18px;font-weight:800;color:var(--text);line-height:1;">0</span>
-    </div>
-    -->
     <button class="btn btn-secondary btn-sm" id="my-store-btn" onclick="openMyStore()" style="font-size:11px;padding:4px 10px;border-color:var(--accent);color:var(--accent);">My Store</button>
     <!-- v449: settings button removed — Settings live on the home page (⚙ there → Listing) -->
   </div>
@@ -1060,25 +1076,6 @@
         <button id="identify-part-btn" onclick="identifyPart()" style="flex:none;white-space:nowrap;height:28px;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:0 12px;font-size:12px;font-weight:600;color:var(--accent);cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:0.5px;">Identify Part</button>
         <button class="btn btn-primary btn-sm" id="scan-btn" onclick="rerunOCR()" style="flex:none;width:auto;white-space:nowrap;height:28px;box-sizing:border-box;font-size:12px;padding:0 14px;" title="Scan photos for part number and stickers">⟳ Scan</button>
       </div>
-      <!-- v403 header (old layout, kept for reference):
-      <div class="card-header" style="justify-content:space-between;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <! - v402: step number and title removed (the box stays for Auto / Scan)
-          <div class="step-num">2</div>
-          <div class="card-title">Part Lookup</div>
-          - ->
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none;" title="Auto-scan photos on upload">
-            <div id="autoscan-toggle" onclick="toggleAutoScan()" style="width:32px;height:18px;border-radius:9px;background:var(--accent);cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0;">
-              <div id="autoscan-thumb" style="position:absolute;top:3px;left:15px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left 0.2s;"></div>
-            </div>
-            Auto
-          </label>
-          <button class="btn btn-primary btn-sm" id="scan-btn" onclick="rerunOCR()" style="font-size:12px;padding:4px 14px;" title="Scan photos for part number and stickers">⟳ Scan</button>
-        </div>
-      </div>
-      -->
       <div class="card-body">
 
         <!-- Mode Toggle -->
@@ -1578,9 +1575,6 @@
     <div class="modal-body">
       <!-- Settings Tabs -->
       <div id="settings-tabs" style="display:flex;gap:2px;border-bottom:2px solid var(--border);margin-bottom:18px;flex-wrap:wrap;">
-        <!-- v326: Account moved to Settings on the main pages
-        <button id="stab-account"  onclick="switchSettingsTab('account')"  style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;padding:7px 14px;border:none;cursor:pointer;border-radius:4px 4px 0 0;transition:background 0.15s,color 0.15s;background:var(--accent);color:#000;">Account</button>
-        -->
         <button id="stab-policies" onclick="switchSettingsTab('policies')" style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;padding:7px 14px;border:none;cursor:pointer;border-radius:4px 4px 0 0;transition:background 0.15s,color 0.15s;background:var(--surface);color:var(--muted);">Policies</button>
         <button id="stab-scanning" onclick="switchSettingsTab('scanning')" style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;padding:7px 14px;border:none;cursor:pointer;border-radius:4px 4px 0 0;transition:background 0.15s,color 0.15s;background:var(--surface);color:var(--muted);">Scanning</button>
         <button id="stab-prompts"  onclick="switchSettingsTab('prompts')"  style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;padding:7px 14px;border:none;cursor:pointer;border-radius:4px 4px 0 0;transition:background 0.15s,color 0.15s;background:var(--surface);color:var(--muted);">Prompts</button>
@@ -1593,94 +1587,6 @@
         <a href="/sales?settings=1" style="color:var(--accent);font-weight:600;">Open Account settings →</a>
         <span style="display:block;color:var(--muted);margin-top:3px;">After changing a key there, reload this page so the Listing Tool uses it.</span>
       </div>
-      <!-- v326: the Account tab, kept for reference (not shown)
-      [ TAB: ACCOUNT ]
-      <div id="spanel-account" class="settings-panel">
-        [ v301: ACCOUNT ]
-        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;">
-          <div style="flex:1;min-width:0;">
-            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Signed in as</div>
-            <div id="account-email" style="font-size:13px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;">—</div>
-          </div>
-          <button class="btn btn-secondary btn-sm" onclick="_logout()">Log Out</button>
-        </div>
-        <p style="font-size:11px;color:var(--muted);margin:0;">Everything in Settings — including your keys — is saved encrypted to your account, so it follows you to any computer.</p>
-        <details style="background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:8px 12px;">
-          <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--accent);">Import settings from v299</summary>
-          <p style="font-size:11px;color:var(--muted);margin:8px 0;">In your old Netlify v299 app, open the browser console (Chrome: View → Developer → JavaScript Console), type <code>copy(localStorage.plp_settings)</code> and press Enter. That copies all your settings. Paste them below and click Import.</p>
-          <textarea id="import-settings-text" rows="4" placeholder="Paste here…" style="font-family:monospace;font-size:11px;"></textarea>
-          <button class="btn btn-primary btn-sm" onclick="_importSettings()" style="margin-top:6px;width:auto;">Import</button>
-        </details>
-        <hr>
-        <div id="api-key-warning" class="api-warning" style="display:none;">
-        ⚠ No API key set — OCR and eBay search won't work until you add your Anthropic API key.
-      </div>
-      <div class="field">
-        <label>Anthropic API Key</label>
-        <input type="password" id="api-key-input" placeholder="sk-ant-...">
-        <p style="font-size:11px;color:var(--muted);margin-top:5px;">Saved encrypted to your account. Sent only to Anthropic's API.</p>
-      </div>
-      <div class="field">
-        <label>Claude Model</label>
-        <input type="text" id="claude-model-input" placeholder="claude-sonnet-4-5" style="font-family:monospace;">
-        <div style="font-size:10px;color:var(--muted);margin-top:4px;">Model used for all AI calls. Update if Anthropic retires the current model. Default: <code style="font-size:10px;">claude-sonnet-4-5</code></div>
-      </div>
-        <hr>
-        <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;">eBay Account</div>
-      <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">Get your keys from <strong>developer.ebay.com</strong> → Application Keys → Production. Get your User Token from User Tokens → Auth'n'Auth → Sign in to Production.</p>
-      <div class="form-grid" style="margin-bottom:8px;">
-        <div class="field">
-          <label>eBay Client ID (App ID)</label>
-          <input type="text" id="ebay-client-id" placeholder="YourApp-12345-...">
-        </div>
-        <div class="field">
-          <label>eBay Client Secret (Cert ID)</label>
-          <input type="password" id="ebay-client-secret" placeholder="Cert-...">
-        </div>
-      </div>
-      <div class="field" style="margin-bottom:8px;">
-        <label>eBay User Token <span style="color:var(--muted);font-size:10px;font-weight:400;text-transform:none">— from User Tokens → Auth'n'Auth → Sign in to Production</span></label>
-        <textarea id="ebay-user-token-input" rows="3" placeholder="AgAAAA..." style="resize:vertical;font-family:monospace;font-size:11px;"></textarea>
-        <p style="font-size:11px;color:var(--muted);margin-top:4px;">Token lasts 18 months. Paste the full token exactly as shown.</p>
-      </div>
-      <div class="field" style="margin-bottom:8px;">
-        <label>eBay Username <span style="color:var(--muted);font-size:10px;font-weight:400;text-transform:none">— your eBay login name, not store name (ebay.com/usr/<b>username</b>)</span></label>
-        <input type="text" id="ebay-username-input" placeholder="e.g. johndoe_motors">
-      </div>
-      <div id="ebay-auth-status" style="margin-bottom:10px;padding:8px 12px;border-radius:4px;font-size:12px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);">
-        Not connected to eBay
-      </div>
-      <button class="btn btn-secondary btn-sm" onclick="disconnectEbay()" id="ebay-disconnect-btn" style="display:none;margin-bottom:8px;">
-        Disconnect eBay
-      </button>
-        <hr>
-        <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;">Photo Hosting (Cloudinary)</div>
-      <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">Free photo hosting for eBay listings. Get your keys at cloudinary.com → Dashboard.</p>
-      <div class="form-grid" style="margin-bottom:8px;">
-        <div class="field">
-          <label>Cloud Name</label>
-          <input type="text" id="cloudinary-cloud-name" placeholder="e.g. dxyz123abc">
-        </div>
-        <div class="field">
-          <label>API Key</label>
-          <input type="text" id="cloudinary-api-key" placeholder="123456789012345">
-        </div>
-      </div>
-      <div class="field" style="margin-bottom:8px;">
-        <label>API Secret</label>
-        <input type="password" id="cloudinary-api-secret" placeholder="your-api-secret">
-      </div>
-        <hr>
-        <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;">Part Identification (SerpApi)</div>
-      <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">Optional. Enables Google Lens reverse-image lookup for the Identify Part button, making part identification much more accurate. Get a key at serpapi.com (free tier available). If left blank, Identify Part falls back to AI-only identification.</p>
-      <div class="field" style="margin-bottom:8px;">
-        <label>SerpApi Key</label>
-        <input type="password" id="serpapi-key" placeholder="your-serpapi-key">
-      </div>
-      <hr>
-      </div>
-
-      -->
       <!-- TAB: POLICIES -->
       <div id="spanel-policies" class="settings-panel" style="display:none;">
         <div class="field">
@@ -2164,7 +2070,7 @@ let settings = {
   promptPartNumber: '',
   promptNoPartNumber: '',
   promptTitleEdit: '',
-  claudeModel: 'claude-sonnet-4-5',
+  claudeModel: 'claude-sonnet-5-5',
   interchangeMode: 'template',
   preservePickedTitle: false,
   interchangeTemplate: '',
@@ -2450,7 +2356,6 @@ function _forceTopOnLoad() {
 function init() {
   try {
     const saved = window._serverSettingsJSON || null;   // v301: from your account
-    // const saved = localStorage.getItem('plp_settings');
     if (settings.autoScan === undefined) settings.autoScan = true;
     if (saved) Object.assign(settings, JSON.parse(saved));
     // v289: seed the per-mode Exact keys from the old shared one on first run
@@ -2573,8 +2478,6 @@ async function handlePhotos(files) {
 }
 function _handlePhotosNow(files) {
   // Accumulate — add new files to existing, skip duplicates by name
-  // const existingNames = new Set(uploadedFiles.map(f => f.name));
-  // const newFiles = Array.from(files).filter(f => !existingNames.has(f.name));
   const existingNames = new Set(uploadedFiles.map(f => f.name + '|' + f.size));   // v403: same name AND size = same photo
   const newFiles = Array.from(files).filter(f => !existingNames.has(f.name + '|' + f.size));
   if (newFiles.length === 0) return;
@@ -2697,7 +2600,6 @@ function renderPhotoStrip() {
       }
     };
     img.src = url;
-    // img.src = url;   // v396
 
     // Remove button
     const del = document.createElement('div');
@@ -3204,7 +3106,7 @@ async function runOCR() {
         'anthropic-dangerous-direct-browser-access': 'true'
       },
       body: JSON.stringify({
-        model: settings.claudeModel || 'claude-sonnet-4-5',
+        model: settings.claudeModel || 'claude-sonnet-5-5',
         max_tokens: 600,
         messages: [{ role: 'user', content: imageContents }]
       })
@@ -3382,7 +3284,7 @@ async function readVehicleSticker(file) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({
-        model: settings.claudeModel || 'claude-sonnet-4-5',
+        model: settings.claudeModel || 'claude-sonnet-5-5',
         max_tokens: 100,
         messages: [{
           role: 'user',
@@ -3463,11 +3365,9 @@ function setMode(mode) {
   } else {
     if (searchBtn) searchBtn.disabled = true;
     // v413: pnSsBtn was never defined and threw here, skipping the three lines below
-    // if (pnSsBtn) pnSsBtn.disabled = true;
     setEbayBtnsDisabled(true);
     updateNoPartSearch();
     // v414: no color reset on a mode switch (it wiped the picked color); the form reset still clears it
-    // showColorPicker(null);
     try { const _d = document.getElementById('np-desc'); showColorPicker(getDetectedColor(_d ? _d.value : '')); } catch (e) { console.warn('color picker', e); }   // v451: the Color and Material rows are always there in No Part Number mode
   }
 }
@@ -3736,7 +3636,7 @@ async function vmRunMatch(mainPhotoB64, items) {
       'anthropic-dangerous-direct-browser-access': 'true'
     },
     body: JSON.stringify({
-      model: settings.claudeModel || 'claude-sonnet-4-5',
+      model: settings.claudeModel || 'claude-sonnet-5-5',
       max_tokens: 1500,
       messages: [{ role: 'user', content: content }]
     })
@@ -4113,7 +4013,7 @@ async function searchEbay(useZip = false, options = {}) {
     const infoRes = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-4-5', max_tokens: 1500, messages: [{ role: 'user', content: promptInfo }] })
+      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 1500, messages: [{ role: 'user', content: promptInfo }] })
     });
 
     const infoData = await infoRes.json();
@@ -4309,8 +4209,6 @@ function populateFields(d) {
       setCategoryField(String(d.categoryId), d.categoryName || '');
     }
     // DISABLED: local keyword category suggestion — kept for reference
-    // const localSuggested = suggestCategoryFromTitle(title);
-    // if (localSuggested) setCategoryField(localSuggested.id, localSuggested.name);
   }
   if (d.medianPrice && d.medianPrice > 0 && !document.getElementById('your-price').value) {
     document.getElementById('your-price').value = Number(d.medianPrice).toFixed(2);
@@ -4322,9 +4220,6 @@ function populateFields(d) {
     }
     // DISABLED: suggestCategoryFromTitle fallback — using scraped categories instead
     // else {
-    //   const suggested = suggestCategoryFromTitle(document.getElementById('listing-title').value || '');
-    //   if (suggested) setCategoryField(suggested.id, suggested.name);
-    // }
   }
   if (d.yearStart && d.yearEnd) document.getElementById('year-range').value = d.yearStart + '-' + d.yearEnd;
   if (d.make)      document.getElementById('make').value = d.make;
@@ -4428,7 +4323,7 @@ function populateFields(d) {
     fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-4-5', max_tokens: 100, system: 'Respond with only the field value as plain text. No quotes, no explanation.', messages: [{ role: 'user', content: _filledPrompt }] })
+      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 100, system: 'Respond with only the field value as plain text. No quotes, no explanation.', messages: [{ role: 'user', content: _filledPrompt }] })
     }).then(r => r.json()).then(data => {
       let val = (data.content && data.content[0] && data.content[0].text || '').trim();
       val = applyInterchangeStrip(val).slice(0, 65);
@@ -4923,7 +4818,6 @@ function updateEbayAuthStatus() {
   const disconnectBtn = document.getElementById('ebay-disconnect-btn');
   const launchBtn = document.getElementById('launch-btn');
   const draftBtn = document.getElementById('draft-btn');
-  // if (!status) return;
   const hasToken = settings.ebayUserToken && settings.ebayTokenExpiry;
   const tokenValid = hasToken && new Date(settings.ebayTokenExpiry) > new Date();
   // v395: Launch / Scheduled are always clickable — the server signs in with your connected eBay account, so the old User Token isn't needed (v326 turned them off without it)
@@ -4931,7 +4825,6 @@ function updateEbayAuthStatus() {
   if (draftBtn) draftBtn.disabled = false;
   if (!status) return;
   // v326 (replaced by v395):
-  // if (!status) { launchBtn.disabled = !tokenValid; draftBtn.disabled = !tokenValid; return; }
   if (tokenValid) {
     status.style.cssText = 'margin-bottom:10px;padding:8px 12px;border-radius:4px;font-size:12px;background:rgba(76,175,130,0.1);border:1px solid var(--success);color:var(--success);';
     status.textContent = '✓ Connected to eBay — token valid until ' + new Date(settings.ebayTokenExpiry).toLocaleDateString();
@@ -5124,7 +5017,7 @@ async function fillExtraInterchange(ctx) {
     await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-4-5', max_tokens: 120, system: 'Respond with only the field value as plain text. No quotes, no explanation.', messages: [{ role: 'user', content: filled }] })
+      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 120, system: 'Respond with only the field value as plain text. No quotes, no explanation.', messages: [{ role: 'user', content: filled }] })
     }).then(r => r.json()).then(data => {
       let val = (data.content && data.content[0] && data.content[0].text || '').trim().replace(/^["']|["']$/g, '');
       val = applyInterchangeStrip(val);
@@ -5228,7 +5121,7 @@ function rebuildInterchange(refinementNotes) {
     fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-4-5', max_tokens: 100, system: 'Respond with only the field value as plain text. No quotes, no explanation.', messages: [{ role: 'user', content: _filledPrompt }] })
+      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 100, system: 'Respond with only the field value as plain text. No quotes, no explanation.', messages: [{ role: 'user', content: _filledPrompt }] })
     }).then(r => r.json()).then(data => {
       let val = (data.content && data.content[0] && data.content[0].text || '').trim();
       val = applyInterchangeStrip(val).slice(0, 65);
@@ -5285,7 +5178,7 @@ async function regenListing() {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-4-5', max_tokens: 800, messages: [{ role: 'user', content: prompt }] })
+      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 800, messages: [{ role: 'user', content: prompt }] })
     });
 
     const data = await res.json();
@@ -5385,7 +5278,6 @@ function _launchProgressEnd(ok) {
 
 async function launchToEbay() {
   // v394: no User Token needed any more — the server signs in with your connected eBay account (Sales page); the old token is only a fallback
-  // if (!settings.ebayUserToken) { showNotif('⚠ Add your eBay User Token in Settings first', true); return; }
   const title = document.getElementById('listing-title').value.trim();
   const _rawPrice = parseFloat(document.getElementById('your-price').value) || 0;
   const _priceDeduct = (settings.deduct1c ? 0.01 : (settings.deduct2c ? 0.02 : 0));
@@ -5470,11 +5362,7 @@ async function launchToEbay() {
         _launchProgress(10 + (i / Math.min(uploadedFiles.length, 24)) * 70);
         const timestamp = Math.round(Date.now() / 1000);
         const folder = 'partslister';
-        const strToSign = `folder=${folder}&timestamp=${timestamp}${settings.cloudinaryApiSecret}`;
-        const msgBuffer = new TextEncoder().encode(strToSign);
-        const hashBuffer = await crypto.subtle.digest('SHA-1', msgBuffer);
-        const hashArray = Array.from(new Uint8Array(hashBuffer));
-        const signature = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        const signature = await window._cloudSign(folder, timestamp);   // v521: signed by the server
         const formData = new FormData();
         formData.append('file', file);
         formData.append('api_key', settings.cloudinaryApiKey);
@@ -5611,7 +5499,6 @@ async function launchToEbay() {
 // ─── SAVE AS DRAFT ───────────────────────────────────────────────────────────
 async function saveToDraft() {
   // v394: no User Token needed any more — the server signs in with your connected eBay account (Sales page); the old token is only a fallback
-  // if (!settings.ebayUserToken) { showNotif('⚠ Add your eBay User Token in Settings first', true); return; }
   const title = document.getElementById('listing-title').value.trim();
   const _rawPrice = parseFloat(document.getElementById('your-price').value) || 0;
   const _priceDeduct = (settings.deduct1c ? 0.01 : (settings.deduct2c ? 0.02 : 0));
@@ -5687,11 +5574,7 @@ async function saveToDraft() {
           _launchProgress(10 + (i / Math.min(uploadedFiles.length, 24)) * 70);   // v399
           const timestamp = Math.round(Date.now() / 1000);
           const folder = 'partslister';
-          const strToSign = `folder=${folder}&timestamp=${timestamp}${settings.cloudinaryApiSecret}`;
-          const msgBuffer = new TextEncoder().encode(strToSign);
-          const hashBuffer = await crypto.subtle.digest('SHA-1', msgBuffer);
-          const hashArray = Array.from(new Uint8Array(hashBuffer));
-          const signature = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+          const signature = await window._cloudSign(folder, timestamp);   // v521: signed by the server
           const formData = new FormData();
           formData.append('file', file);
           formData.append('api_key', settings.cloudinaryApiKey);
@@ -5712,7 +5595,6 @@ async function saveToDraft() {
     // Schedule 90 days out — this creates a real Scheduled listing in eBay Seller Hub
     // which appears under Listings > Scheduled and can be edited/activated/cancelled there.
     // This is the standard method used by third-party tools to create eBay "drafts".
-    // const scheduleDate = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString(); // eBay max is 21 days
     const scheduleDate = new Date(Date.now() + scheduleDaysValue() * 24 * 60 * 60 * 1000).toISOString();   // v383: your choice, 1–21 days (eBay's max is 21)
 
     _setDraftStatus('Scheduling listing on eBay...');
@@ -6085,7 +5967,6 @@ function switchSettingsTab(tab) {
 }
 
 function openSettings() {
-  // switchSettingsTab('account');
   switchSettingsTab('policies');   // v326: Account tab moved to the main Settings
   // Restore sticker example previews
   ['sku','bin','vehicle'].forEach(type => {
@@ -6105,15 +5986,11 @@ function openSettings() {
       zone.style.borderColor = '';
     }
   });
-  // document.getElementById('api-key-input').value = settings.apiKey;
   if (document.getElementById('api-key-input')) document.getElementById('api-key-input').value = settings.apiKey;   // v326: only if the field exists
   if(document.getElementById('cloudinary-cloud-name')) document.getElementById('cloudinary-cloud-name').value = settings.cloudinaryCloudName || '';
   if(document.getElementById('cloudinary-api-key')) document.getElementById('cloudinary-api-key').value = settings.cloudinaryApiKey || '';
   if(document.getElementById('cloudinary-api-secret')) document.getElementById('cloudinary-api-secret').value = settings.cloudinaryApiSecret || '';
   if(document.getElementById('serpapi-key')) document.getElementById('serpapi-key').value = settings.serpApiKey || '';
-  // document.getElementById('ebay-client-id').value = settings.ebayClientId || '';
-  // document.getElementById('ebay-username-input').value = settings.ebayUsername || '';
-  // document.getElementById('ebay-client-secret').value = settings.ebayClientSecret || '';
   if (document.getElementById('ebay-client-id')) document.getElementById('ebay-client-id').value = settings.ebayClientId || '';            // v326
   if (document.getElementById('ebay-username-input')) document.getElementById('ebay-username-input').value = settings.ebayUsername || '';  // v326
   if (document.getElementById('ebay-client-secret')) document.getElementById('ebay-client-secret').value = settings.ebayClientSecret || ''; // v326
@@ -6135,7 +6012,6 @@ function openSettings() {
     const _roundEl = document.getElementById('dim-round-' + (settings.dimRounding || 'none'));
     if (_roundEl) _roundEl.checked = true;
   }
-  // document.getElementById('ebay-user-token-input').value = settings.ebayUserToken || '';
   if (document.getElementById('ebay-user-token-input')) document.getElementById('ebay-user-token-input').value = settings.ebayUserToken || '';   // v326
   updateEbayAuthStatus();
   document.getElementById('oem-partnum-toggle').checked = settings.oemPartNumber !== false;
@@ -6163,7 +6039,7 @@ function openSettings() {
   ['relaunch', 'yolo', 'reverted'].forEach(k => { const e = document.getElementById('emoji-' + k); if (e) e.value = settings['emoji' + k[0].toUpperCase() + k.slice(1)] || ''; });   // v432
   if (document.getElementById('desc-strip-words-input')) document.getElementById('desc-strip-words-input').value = (settings.descStripWords || []).join(', ');
   if (document.getElementById('interchange-strip-words-input')) document.getElementById('interchange-strip-words-input').value = (settings.interchangeStripWords || []).join(', ');
-  if (document.getElementById('claude-model-input')) document.getElementById('claude-model-input').value = settings.claudeModel || 'claude-sonnet-4-5';
+  if (document.getElementById('claude-model-input')) document.getElementById('claude-model-input').value = settings.claudeModel || 'claude-sonnet-5-5';
   setInterchangeMode(settings.interchangeMode || 'template');
   if (document.getElementById('interchange-template-input')) document.getElementById('interchange-template-input').value = ichTemplate();
   if (document.getElementById('interchange-prompt-input')) document.getElementById('interchange-prompt-input').value = settings.interchangePrompt || '';
@@ -6175,7 +6051,6 @@ function openSettings() {
   if (document.getElementById('prompt-title-edit-input')) document.getElementById('prompt-title-edit-input').value = settings.promptTitleEdit || '';
   if (document.getElementById('prompt-identify-input')) document.getElementById('prompt-identify-input').value = settings.promptIdentify || '';
   const w = document.getElementById('api-key-warning');
-  // w.style.display = settings.apiKey ? 'none' : 'flex';
   if (w) w.style.display = settings.apiKey ? 'none' : 'flex';   // v326
   document.getElementById('settings-modal').classList.add('open');
   setupStickerDropZones();
@@ -6187,14 +6062,10 @@ function closeSettings() {
 
 function saveSettings() {
   // v326: account keys are saved in the main Settings now — the server also keeps them safe
-  // settings.apiKey      = document.getElementById('api-key-input').value.trim();
   if(document.getElementById('cloudinary-cloud-name')) settings.cloudinaryCloudName = document.getElementById('cloudinary-cloud-name').value.trim();
   if(document.getElementById('cloudinary-api-key')) settings.cloudinaryApiKey = document.getElementById('cloudinary-api-key').value.trim();
   if(document.getElementById('cloudinary-api-secret')) settings.cloudinaryApiSecret = document.getElementById('cloudinary-api-secret').value.trim();
   if(document.getElementById('serpapi-key')) settings.serpApiKey = document.getElementById('serpapi-key').value.trim();
-  // settings.ebayClientId     = document.getElementById('ebay-client-id').value.trim();
-  // settings.ebayUsername     = document.getElementById('ebay-username-input').value.trim();
-  // settings.ebayClientSecret = document.getElementById('ebay-client-secret').value.trim();
   settings.zipCode          = document.getElementById('ebay-zip-code') ? document.getElementById('ebay-zip-code').value.trim() : '';
   settings.distanceSort     = document.getElementById('distance-sort-toggle') ? document.getElementById('distance-sort-toggle').checked : false;
   settings.visualMatchPrompt = document.getElementById('visual-match-prompt') ? document.getElementById('visual-match-prompt').value.trim() : '';
@@ -6209,7 +6080,6 @@ function saveSettings() {
   settings.dimPadding       = document.getElementById('dim-padding-input') ? parseInt(document.getElementById('dim-padding-input').value) : 20;
   const _selRound = document.querySelector('input[name="dim-rounding"]:checked');
   settings.dimRounding = _selRound ? _selRound.value : 'none';
-  // const newToken = document.getElementById('ebay-user-token-input').value.trim();
   const newToken = document.getElementById('ebay-user-token-input') ? document.getElementById('ebay-user-token-input').value.trim() : '';   // v326
   if (newToken) {
     settings.ebayUserToken = newToken;
@@ -6241,8 +6111,7 @@ function saveSettings() {
   settings.descStripWords = _descStripRaw.split(',').map(w => w.trim()).filter(Boolean);
   const _intStripRaw = document.getElementById('interchange-strip-words-input') ? document.getElementById('interchange-strip-words-input').value : '';
   settings.interchangeStripWords = _intStripRaw.split(',').map(w => w.trim()).filter(Boolean);
-  // settings.claudeModel = (document.getElementById('claude-model-input') ? document.getElementById('claude-model-input').value.trim() : '') || 'claude-sonnet-4-5';
-  if (document.getElementById('claude-model-input')) settings.claudeModel = document.getElementById('claude-model-input').value.trim() || 'claude-sonnet-4-5';   // v326: model is set in the main Settings
+  if (document.getElementById('claude-model-input')) settings.claudeModel = document.getElementById('claude-model-input').value.trim() || 'claude-sonnet-5-5';   // v326: model is set in the main Settings
   settings.interchangeMode = (document.getElementById('interchange-mode-template') && document.getElementById('interchange-mode-template').dataset.activeMode) || 'template';
   settings.interchangeTemplate = document.getElementById('interchange-template-input') ? document.getElementById('interchange-template-input').value.trim() : '';
   settings.interchangePrompt = document.getElementById('interchange-prompt-input') ? document.getElementById('interchange-prompt-input').value.trim() : '';
@@ -7027,7 +6896,7 @@ async function amendVehicle(btn) {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-4-5', max_tokens: 100, temperature: 0,
+      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 100, temperature: 0,
         system: 'You correct the spelling of a car\'s year, make and model typed by a used auto parts seller. Fix misspelled or garbled makes and models to their real names with normal capitalization (e.g. "2012 hunday sanata" -> "2012 Hyundai Sonata", "chevy silvrado 1500" -> "Chevrolet Silverado 1500", "merc c300" -> "Mercedes-Benz C300"). Keep the year or year range exactly as typed, and keep any trim or body words the seller added (spelled correctly). Do not add a year, trim or anything that was not typed. If you cannot tell what car it is, return it unchanged. Reply with ONLY a JSON object: {"vehicle":"..."}.',
         messages: [{ role: 'user', content: typed }] })
     });
@@ -7372,7 +7241,6 @@ function applyAltPartNumber() {
 // year/make/model fitments. Shows them as clickable chips under the vehicle box.
 // Does NOT autofill — the user picks one.
 async function identifyPart() {
-  // if (currentMode !== 'nopartnumber') setMode('nopartnumber');   // v405 — replaced in v406: the button is greyed out outside No Part Number instead
   if (uploadedFiles.length === 0) { showNotif('⚠ Upload photos first', true); return; }
   if (!settings.cloudinaryCloudName || !settings.cloudinaryApiKey || !settings.cloudinaryApiSecret) {
     showNotif('⚠ Add Cloudinary credentials in Settings (needed to host the photo for lookup)', true); return;
@@ -7387,10 +7255,7 @@ async function identifyPart() {
     const file = uploadedFiles[0];
     const timestamp = Math.round(Date.now() / 1000);
     const folder = 'partslister';
-    const strToSign = `folder=${folder}&timestamp=${timestamp}${settings.cloudinaryApiSecret}`;
-    const msgBuffer = new TextEncoder().encode(strToSign);
-    const hashBuffer = await crypto.subtle.digest('SHA-1', msgBuffer);
-    const signature = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    const signature = await window._cloudSign(folder, timestamp);   // v521: signed by the server
     const formData = new FormData();
     formData.append('file', file);
     formData.append('api_key', settings.cloudinaryApiKey);
@@ -7467,7 +7332,7 @@ async function identifyPart() {
           'anthropic-dangerous-direct-browser-access': 'true'
         },
         body: JSON.stringify({
-          model: settings.claudeModel || 'claude-sonnet-4-5',
+          model: settings.claudeModel || 'claude-sonnet-5-5',
           max_tokens: 500,
           messages: [{ role: 'user', content: idContent }]
         })
@@ -8607,7 +8472,7 @@ async function pickSellSimilar(item) {
         'anthropic-version': '2023-06-01',
         'anthropic-dangerous-direct-browser-access': 'true'
       },
-      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-4-5', max_tokens: 800, messages: [{ role: 'user', content: prompt }] })
+      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 800, messages: [{ role: 'user', content: prompt }] })
     });
 
     const data = await res.json();
@@ -8879,7 +8744,7 @@ async function variantAsk(titles, titleItems) {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-4-5', max_tokens: 700,
+      body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 700,
         system: 'You compare used auto part listing titles. Find features that differ between them (examples: halogen/xenon/HID/LED/adaptive for headlights; blind spot, auto dim, heated, camera, memory, power fold, turn signal for mirrors; LED or bulb and inner or outer for tail lights; lid, armrest, leather for consoles). ' + (_colorChosen ? 'Colors (gray, grey, tan, black, beige, brown, white, red, blue and so on) are NEVER a difference here: the seller already chose a color, so ignore colors completely, even if the titles show different ones. ' : 'The seller has NOT chosen a color yet, so a color difference between titles (for example gray vs tan) counts as a real difference and each color can be part of a version label. ') + 'Also ignore left/right side, condition, year, brand and shipping words. Then list the REAL versions of the part that appear in the titles. Each item must name ONE specific version, a full combination of its features, so the seller can say "mine is exactly this". NEVER write comparisons or the word "vs" or "or" in a label (wrong: "Inner vs Outer", "LED vs Bulb"). Right: "LED Outer", "LED Inner", "Bulb Outer", "Bulb Inner" or "Blind Spot + Auto Dim + Heated", "Heated Only". Only list versions that actually appear in the titles, most common first, max 6, each 2-6 words. For each version also give the numbers of the titles (as numbered in the input) that are that version. If the titles do not differ in features, reply {"combos":[]}. Reply ONLY with JSON: {"combos":[{"label":"...","titles":[1,2]}]}.',
         messages: [{ role: 'user', content: titles.map((t, i) => (i + 1) + '. ' + t).join('\n') }] })
     });
@@ -9648,7 +9513,6 @@ async function _logout() {
   try { Object.keys(localStorage).filter(k => /^(plp[-_]|lc(Range|Kind|VMode))/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* fine */ }   // v448: wipe every saved copy on logout
   try { ['plp-live', 'plp-work'].forEach(n => indexedDB.deleteDatabase(n)); } catch (e) { /* fine */ }
   await fetch('/api/logout', { method: 'POST' }).catch(() => {});
-  // location.reload();
   location.href = '/';   // v302: back to the dashboard sign-in
 }
 
@@ -9706,7 +9570,6 @@ async function _bootstrap() {
   let r;
   try { r = await fetch('/api/data'); }
   catch (e) { _showAuth('Could not reach the server.'); return; }
-  // if (r.status === 401) { _showAuth(''); return; }
   if (r.status === 401) { try { sessionStorage.removeItem('plp-signed-in'); } catch (e) { /* fine */ } location.href = '/'; return; }   // v302: sign in on the dashboard (v381: + forget "signed in")
   if (!r.ok) { _showAuth('The server had a problem loading your account.'); return; }
   const d = await r.json();
@@ -9734,165 +9597,6 @@ async function _bootstrap() {
 }
 
 // v386 (this browser only — replaced in v387 by drafts saved on the server):
-// // ─── v386: DRAFTS ────────────────────────────────────────────────────────
-// // A draft is the listing on screen frozen as it is: the photos (in their order, rotations included) and every field. It is kept in this
-// // browser's own storage (IndexedDB — roomy enough for photos), tagged with your account, so it stays on this computer.
-// // Opening a draft puts everything back exactly; the ↻ button instead loads just its photos and scans them again, from scratch.
-// const DRAFT_FIELDS = ['part-number','np-vehicle','np-year','np-make','np-model','np-desc','refinement-notes','listing-title','your-price','pn-display','sku-bin','sku-field','bin-field','ebay-category','ebay-category-id','year-range','make','model','part-type','color','location','description-preset-select','description-box','shipping-policy-select','condition','warranty','pkg-length','pkg-width','pkg-height','pkg-weight'];
-// const DRAFT_BOXES = ['ai-result-box','np-scan-result-box','pn-variants-display','color-picker-wrap','material-picker-wrap','vehicle-guess-wrap','pn-alt-suggestion','rescan-btn','rescan-btn-np'];
-// window._draftId = null;
-// let _draftDB = null;
-// function _draftOwner() { return (window._account && window._account.email) || ''; }
-// function _draftsDB() {
-//   return new Promise((resolve, reject) => {
-//     if (_draftDB) return resolve(_draftDB);
-//     if (!window.indexedDB) return reject(new Error('This browser cannot keep drafts.'));
-//     const q = indexedDB.open('plp-drafts', 1);
-//     q.onupgradeneeded = () => { q.result.createObjectStore('drafts', { keyPath: 'id' }); };
-//     q.onsuccess = () => { _draftDB = q.result; resolve(_draftDB); };
-//     q.onerror = () => reject(q.error || new Error('Could not open the drafts storage.'));
-//   });
-// }
-// async function _draftsTx(mode, fn) {
-//   const db = await _draftsDB();
-//   return new Promise((resolve, reject) => {
-//     const tx = db.transaction('drafts', mode), st = tx.objectStore('drafts'); let out;
-//     out = fn(st);
-//     tx.oncomplete = () => resolve(out && 'result' in out ? out.result : out);
-//     tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error('Drafts storage is full or blocked.'));
-//   });
-// }
-// async function draftsAll() {
-//   const all = await _draftsTx('readonly', st => st.getAll());
-//   return (all || []).filter(d => d.owner === _draftOwner()).sort((a, b) => b.savedAt - a.savedAt);
-// }
-// function draftsPut(rec) { return _draftsTx('readwrite', st => { st.put(rec); }); }
-// function draftsDelete(id) { return _draftsTx('readwrite', st => { st.delete(id); }); }
-// function draftsGet(id) { return _draftsTx('readonly', st => st.get(id)); }
-// async function draftsRefreshCount() {
-//   try {
-//     const n = (await draftsAll()).length, el = document.getElementById('drafts-count');
-//     if (el) { el.textContent = n; el.style.display = n ? 'inline-block' : 'none'; }
-//   } catch (e) { /* drafts are optional */ }
-// }
-// function _draftHasContent() {
-//   const v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
-//   return uploadedFiles.length > 0 || !!(v('listing-title') || v('part-number') || v('np-vehicle') || v('np-desc'));
-// }
-// function _draftSnapshot() {
-//   const val = {}; DRAFT_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) val[id] = el.value; });
-//   const variants = {}; ['coupe','convertible','pair'].forEach(v => { const b = document.getElementById('variant-' + v + '-btn'); variants[v] = !!(b && b.dataset.active === '1'); });
-//   const boxes = {}; DRAFT_BOXES.forEach(id => { const e = document.getElementById(id); if (e) boxes[id] = { html: e.innerHTML, cls: e.className, disp: e.style.display }; });
-//   let lc = null; try { lc = JSON.parse(JSON.stringify(window._lc || null)); } catch (e) { lc = null; }
-//   return {
-//     v: 1, mode: currentMode, val, variants, boxes,
-//     nploc: Array.from(document.querySelectorAll('input[name="nploc"]')).map(c => c.checked),
-//     inter: Array.from(document.querySelectorAll('.interchange-input')).map(i => i.value),
-//     vars: { pnPhotoIdx: window._pnPhotoIdx, priceFromStore: !!window._priceFromStore, activeDescEmoji: window._activeDescEmoji, ocrDescGuess: window._ocrDescGuess || '', lensPartType: window._lensPartType || '', selectedPhotos: window._selectedPhotos || [], ebayListingTotal: window._ebayListingTotal || 0, lc }
-//   };
-// }
-// function _draftLabel(snap) {
-//   const v = snap.val || {};
-//   return (v['listing-title'] || '').trim() || (v['part-number'] || '').trim() || [v['np-vehicle'], v['np-desc']].filter(Boolean).join(' ').trim() || 'Untitled draft';
-// }
-// async function saveDraft(startNew) {
-//   document.getElementById('drafts-menu').style.display = 'none';
-//   if (!_draftHasContent()) { showNotif('⚠ Nothing to save yet — add photos or fill in the listing first', true); return; }
-//   try {
-//     const snap = _draftSnapshot();
-//     const photos = uploadedFiles.map(f => ({ name: f.name, type: f.type, lastModified: f.lastModified, blob: f }));
-//     const id = window._draftId || ('d' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
-//     await draftsPut({ id, owner: _draftOwner(), savedAt: Date.now(), label: _draftLabel(snap), snap, photos });
-//     window._draftId = id;
-//     showNotif('✓ Draft saved' + (photos.length ? ' (' + photos.length + ' photo' + (photos.length === 1 ? '' : 's') + ')' : ''));
-//     draftsRefreshCount();
-//     if (startNew) { window._draftId = null; resetForm(); }
-//   } catch (e) {
-//     showNotif('⚠ Could not save the draft — ' + (e && e.message ? e.message : 'storage problem'), true);
-//   }
-// }
-// function _draftFiles(d) { return (d.photos || []).map(p => new File([p.blob], p.name || 'photo.jpg', { type: p.type || (p.blob && p.blob.type) || 'image/jpeg', lastModified: p.lastModified || Date.now() })); }
-// async function openDraft(id, rescan) {
-//   document.getElementById('drafts-menu').style.display = 'none';
-//   let d; try { d = await draftsGet(id); } catch (e) { d = null; }
-//   if (!d) { showNotif('⚠ That draft is gone', true); draftsRefreshCount(); return; }
-//   if (_draftHasContent() && !confirm((rescan ? 'Start over with this draft’s photos?' : 'Open this draft?') + ' What is on screen now will be replaced — press Cancel and use Save draft first if you want to keep it.')) return;
-//   resetForm();
-//   uploadedFiles = _draftFiles(d);
-//   window._draftId = rescan ? null : d.id;
-//   if (rescan) {
-//     renderPhotoStrip();
-//     if (uploadedFiles.length) { if (typeof runOCR === 'function') runOCR(); }
-//     showNotif('✓ Photos loaded — scanning again');
-//     return;
-//   }
-//   const s = d.snap || {};
-//   window._selectedPhotos = (s.vars && s.vars.selectedPhotos || []).filter(i => uploadedFiles[i]);
-//   Object.keys(s.val || {}).forEach(k => { const el = document.getElementById(k); if (el) el.value = s.val[k]; });
-//   Object.keys(s.boxes || {}).forEach(k => { const el = document.getElementById(k), b = s.boxes[k]; if (el && b) { el.innerHTML = b.html; el.className = b.cls; el.style.display = b.disp; } });
-//   Array.from(document.querySelectorAll('input[name="nploc"]')).forEach((c, i) => { c.checked = !!(s.nploc && s.nploc[i]); });
-//   Array.from(document.querySelectorAll('.interchange-input')).forEach((inp, i) => { inp.value = (s.inter && s.inter[i]) || ''; updateInterchangeCount(inp); });
-//   ['coupe','convertible','pair'].forEach(v => { const b = document.getElementById('variant-' + v + '-btn'); if (!b) return; const on = !!(s.variants && s.variants[v]); b.dataset.active = on ? '1' : '0'; b.style.background = on ? 'var(--accent)' : 'var(--surface)'; b.style.color = on ? '#000' : 'var(--muted)'; b.style.borderColor = on ? 'var(--accent)' : 'var(--border)'; });
-//   const vr = s.vars || {};
-//   window._priceFromStore = !!vr.priceFromStore; window._activeDescEmoji = vr.activeDescEmoji; window._ocrDescGuess = vr.ocrDescGuess || ''; window._lensPartType = vr.lensPartType || '';
-//   window._ebayListingTotal = vr.ebayListingTotal || 0;
-//   if (vr.lc) window._lc = Object.assign({}, window._lc || {}, vr.lc);
-//   window._pnPhotoIdx = (typeof vr.pnPhotoIdx === 'number' && uploadedFiles[vr.pnPhotoIdx]) ? vr.pnPhotoIdx : -1;
-//   if (window._pnPhotoIdx >= 0) { window._pnPhotoFile = uploadedFiles[window._pnPhotoIdx]; try { const rd = new FileReader(); rd.onload = e => { window._pnPhotoDataUrl = e.target.result; }; rd.readAsDataURL(window._pnPhotoFile); } catch (e) { /* only the re-open link needs it */ } }
-//   if (typeof setCategoryField === 'function' && s.val) { const cid = s.val['ebay-category-id'] || '', cname = s.val['ebay-category'] || ''; document.getElementById('ebay-category-id').value = cid; document.getElementById('ebay-category').value = cname; }
-//   if (s.val && s.val['shipping-policy-select'] && typeof applyShippingPolicy === 'function') applyShippingPolicy(s.val['shipping-policy-select']);
-//   setMode(s.mode || 'partnumber');
-//   if (typeof updateNoPartSearch === 'function') updateNoPartSearch();
-//   renderPhotoStrip();
-//   updateTitleCount();
-//   const rb = document.getElementById('rescan-btn'); if (rb && uploadedFiles.length) rb.style.display = 'inline-flex';
-//   updateEbayAuthStatus();
-//   showNotif('✓ Draft opened — everything is as you left it');
-//   setTimeout(() => window.scrollTo({ top: 0, behavior: 'instant' }), 50);
-// }
-// async function deleteDraft(id, ev) {
-//   if (ev) ev.stopPropagation();
-//   if (!confirm('Delete this draft? Its saved photos go with it.')) return;
-//   try { await draftsDelete(id); if (window._draftId === id) window._draftId = null; showNotif('Draft deleted'); } catch (e) { showNotif('⚠ Could not delete it', true); }
-//   await renderDraftsList(); draftsRefreshCount();
-// }
-// function _draftAge(t) {
-//   const m = Math.round((Date.now() - t) / 60000);
-//   if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); if (h < 24) return h + ' hr ago';
-//   return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-// }
-// let _draftThumbUrls = [];
-// async function renderDraftsList() {
-//   const list = document.getElementById('drafts-list');
-//   _draftThumbUrls.forEach(u => URL.revokeObjectURL(u)); _draftThumbUrls = [];
-//   let all = []; try { all = await draftsAll(); } catch (e) { list.innerHTML = '<div style="padding:10px;font-size:12px;color:var(--danger);text-align:center;">' + escHtml(e && e.message || 'Drafts are not available here') + '</div>'; return; }
-//   if (!all.length) { list.innerHTML = '<div style="padding:10px;font-size:12px;color:var(--muted);text-align:center;">No drafts yet — press Save draft to keep the listing on screen for later</div>'; return; }
-//   list.innerHTML = '';
-//   all.forEach(d => {
-//     const row = document.createElement('div');
-//     row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 8px;border-bottom:1px solid var(--border);cursor:pointer;' + (d.id === window._draftId ? 'background:rgba(245,166,35,0.12);' : '');
-//     row.onmouseover = () => { if (d.id !== window._draftId) row.style.background = 'var(--surface)'; }; row.onmouseout = () => { row.style.background = d.id === window._draftId ? 'rgba(245,166,35,0.12)' : ''; };
-//     const th = document.createElement('div'); th.style.cssText = 'width:38px;height:38px;border-radius:4px;background:var(--surface);flex-shrink:0;overflow:hidden;';
-//     if (d.photos && d.photos[0] && d.photos[0].blob) { const u = URL.createObjectURL(d.photos[0].blob); _draftThumbUrls.push(u); const im = document.createElement('img'); im.src = u; im.style.cssText = 'width:100%;height:100%;object-fit:cover;'; th.append(im); }
-//     const tx = document.createElement('div'); tx.style.cssText = 'flex:1;min-width:0;';
-//     const t1 = document.createElement('div'); t1.style.cssText = 'font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'; t1.textContent = d.label || 'Untitled draft';
-//     const t2 = document.createElement('div'); t2.style.cssText = 'font-size:10px;color:var(--muted);'; const np = (d.photos || []).length; t2.textContent = _draftAge(d.savedAt) + ' · ' + np + ' photo' + (np === 1 ? '' : 's') + (d.id === window._draftId ? ' · open now' : '');
-//     tx.append(t1, t2);
-//     const mk = (txt, title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = title; b.style.cssText = 'background:none;border:1px solid var(--border);border-radius:4px;color:var(--muted);cursor:pointer;font-size:12px;padding:3px 7px;flex-shrink:0;'; b.onclick = (e) => { e.stopPropagation(); fn(e); }; return b; };
-//     row.title = 'Open this draft exactly as you left it';
-//     row.onclick = () => openDraft(d.id, false);
-//     row.append(th, tx, mk('↻', 'Start over: load only this draft’s photos and scan them again', () => openDraft(d.id, true)), mk('✕', 'Delete this draft', (e) => deleteDraft(d.id, e)));
-//     list.append(row);
-//   });
-// }
-// function toggleDraftsMenu() {
-//   const menu = document.getElementById('drafts-menu');
-//   if (menu.style.display !== 'none') { menu.style.display = 'none'; return; }
-//   menu.style.display = 'block'; renderDraftsList();
-// }
-// document.addEventListener('click', e => {
-//   if (!e.target.closest('#drafts-header-btn') && !e.target.closest('#drafts-menu')) { const m = document.getElementById('drafts-menu'); if (m) m.style.display = 'none'; }
-// });
 // ─── v387: DRAFTS (saved on the server) ──────────────────────────────────
 // A draft is the listing on screen frozen as it is: every field, plus the photos (kept at full quality, as eBay takes them).
 // It is saved on the server under your account, so any device can open it. The Drafts page (/drafts) lists them; Resume there comes back here.
@@ -9933,20 +9637,6 @@ function _draftLabel(snap) {
   return (v['listing-title'] || '').trim() || (v['part-number'] || '').trim() || [v['np-vehicle'], v['np-desc']].filter(Boolean).join(' ').trim() || 'Untitled draft';
 }
 // a photo shrunk to at most 1600 px on its long side (JPEG); a photo that is already small is sent as it is
-// async function _draftShrink(file) {
-//   try {
-//     const bmp = await createImageBitmap(file), longSide = Math.max(bmp.width, bmp.height), sc = Math.min(1, 1600 / longSide);
-//     if (sc === 1 && file.size <= 450000 && /^image\/(jpeg|png|webp|gif)$/.test(file.type)) { if (bmp.close) bmp.close(); return file; }
-//     const w = Math.max(1, Math.round(bmp.width * sc)), h = Math.max(1, Math.round(bmp.height * sc));
-//     const c = document.createElement('canvas'); c.width = w; c.height = h;
-//     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(bmp, 0, 0, w, h); if (bmp.close) bmp.close();
-//     const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.82));
-//     return blob && blob.size ? blob : file;
-//   } catch (e) {
-//     if (/^image\/(jpeg|png|webp|gif)$/.test(file.type)) return file;
-//     throw new Error('the photo ' + file.name + ' could not be read');
-//   }
-// }
 async function _draftShrink(file) {
   // v423: full quality — the original file goes up untouched (eBay takes up to 12 MB per photo). Only a type eBay can't use (e.g. HEIC) is converted, at high JPEG quality and full size; a file over 12 MB is scaled down just enough to fit.
   const okType = /^image\/(jpeg|png|webp|gif)$/.test(file.type);
@@ -10004,41 +9694,6 @@ function draftsLeave() {
 }
 // put a draft back on the page: every field, the photos in order, the scan results
 // v402 version (one failing step stopped everything after it):
-// function _restoreDraft(d, files, rescan, msg) {
-//   resetForm();
-//   uploadedFiles = files;
-//   window._draftId = rescan ? null : d.id;
-//   if (rescan) {
-//     renderPhotoStrip();
-//     if (files.length && typeof runOCR === 'function') runOCR();
-//     showNotif('✓ Photos loaded — scanning again');
-//     return;
-//   }
-//   const s = d.snap || {};
-//   window._selectedPhotos = ((s.vars && s.vars.selectedPhotos) || []).filter(i => uploadedFiles[i]);
-//   Object.keys(s.val || {}).forEach(k => { const el = document.getElementById(k); if (el) el.value = s.val[k]; });
-//   Object.keys(s.boxes || {}).forEach(k => { const el = document.getElementById(k), b = s.boxes[k]; if (el && b) { el.innerHTML = b.html; el.className = b.cls; el.style.display = b.disp; } });
-//   Array.from(document.querySelectorAll('input[name="nploc"]')).forEach((c, i) => { c.checked = !!(s.nploc && s.nploc[i]); });
-//   Array.from(document.querySelectorAll('.interchange-input')).forEach((inp, i) => { inp.value = (s.inter && s.inter[i]) || ''; updateInterchangeCount(inp); });
-//   ['coupe','convertible','pair'].forEach(v => { const b = document.getElementById('variant-' + v + '-btn'); if (!b) return; const on = !!(s.variants && s.variants[v]); b.dataset.active = on ? '1' : '0'; b.style.background = on ? 'var(--accent)' : 'var(--surface)'; b.style.color = on ? '#000' : 'var(--muted)'; b.style.borderColor = on ? 'var(--accent)' : 'var(--border)'; });
-//   const vr = s.vars || {};
-//   window._priceFromStore = !!vr.priceFromStore; window._activeDescEmoji = vr.activeDescEmoji; window._ocrDescGuess = vr.ocrDescGuess || ''; window._lensPartType = vr.lensPartType || '';
-//   window._ebayListingTotal = vr.ebayListingTotal || 0;
-//   if (vr.lc) window._lc = Object.assign({}, window._lc || {}, vr.lc);
-//   window._pnPhotoIdx = (typeof vr.pnPhotoIdx === 'number' && uploadedFiles[vr.pnPhotoIdx]) ? vr.pnPhotoIdx : -1;
-//   if (window._pnPhotoIdx >= 0) { window._pnPhotoFile = uploadedFiles[window._pnPhotoIdx]; try { const rd = new FileReader(); rd.onload = e => { window._pnPhotoDataUrl = e.target.result; }; rd.readAsDataURL(window._pnPhotoFile); } catch (e) { /* only the re-open link needs it */ } }
-//   if (s.val) { document.getElementById('ebay-category-id').value = s.val['ebay-category-id'] || ''; document.getElementById('ebay-category').value = s.val['ebay-category'] || ''; }
-//   if (s.val && s.val['shipping-policy-select'] && typeof applyShippingPolicy === 'function') applyShippingPolicy(s.val['shipping-policy-select']);
-//   setMode(s.mode || 'partnumber');
-//   if (typeof updateNoPartSearch === 'function') updateNoPartSearch();
-//   renderPhotoStrip();
-//   updateTitleCount();
-//   const rb = document.getElementById('rescan-btn'); if (rb && uploadedFiles.length) rb.style.display = 'inline-flex';
-//   updateEbayAuthStatus();
-//   try { window._draftSig = _draftSigOf(_draftSnapshot()); } catch (e) { window._draftSig = null; }
-//   showNotif(msg || '✓ Draft opened — everything is as you left it');
-//   setTimeout(() => window.scrollTo({ top: 0, behavior: 'instant' }), 50);
-// }
 function _restoreDraft(d, files, rescan, msg) {
   resetForm();
   uploadedFiles = files;
@@ -10292,41 +9947,6 @@ async function resumeDraftFromUrl() {
 // What is on the page (fields, scan results, photos) is saved a moment after every change, and put back when the page is opened again,
 // until the listing is launched, scheduled, cleared or discarded. Kept in this browser (IndexedDB), so "clear site data" removes it.
 // v400 version (one big record):
-// let _workDB = null, _workSig = null, _workBusy = false;
-// function _workOpen() {
-//   if (_workDB) return Promise.resolve(_workDB);
-//   return new Promise((res, rej) => {
-//     let rq; try { rq = indexedDB.open('plp-work', 1); } catch (e) { rej(e); return; }
-//     rq.onupgradeneeded = () => rq.result.createObjectStore('w');
-//     rq.onsuccess = () => { _workDB = rq.result; res(_workDB); }; rq.onerror = () => rej(rq.error);
-//   });
-// }
-// async function _workPut(val) { const db = await _workOpen(); return new Promise((res, rej) => { const t = db.transaction('w', 'readwrite'); if (val) t.objectStore('w').put(val, 'cur'); else t.objectStore('w').delete('cur'); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
-// async function _workGet() { const db = await _workOpen(); return new Promise((res, rej) => { const t = db.transaction('w'); const q = t.objectStore('w').get('cur'); q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error); }); }
-// async function workSaveNow() {
-//   if (_workBusy || window._workRestoring || !window._workReady) return; _workBusy = true;
-//   try {
-//     if (!_draftHasContent()) { if (_workSig !== 'empty') { await _workPut(null); _workSig = 'empty'; } return; }
-//     const snap = _draftSnapshot(), sig = _draftSigOf(snap) + '|' + JSON.stringify([snap.boxes, snap.vars && snap.vars.pnPhotoIdx]);
-//     if (sig === _workSig) return;
-//     await _workPut({ snap, id: window._draftId || null, savedAt: Date.now(), files: uploadedFiles.map(f => ({ name: f.name, type: f.type, blob: f })) });
-//     _workSig = sig;
-//   } catch (e) { /* storage full or blocked — the unfinished-listing memory just doesn't work this time */ }
-//   finally { _workBusy = false; }
-// }
-// async function workRestore() {
-//   try {
-//     if (_bootHadDraft) { await new Promise(r => setTimeout(r, 1500)); return; }   // opening a draft takes over
-//     if (_draftHasContent()) return;
-//     const w = await _workGet(); if (!w || !w.snap) return;
-//     window._workRestoring = true;
-//     const files = (w.files || []).map(f => new File([f.blob], f.name, { type: f.type || f.blob.type }));
-//     _restoreDraft({ id: w.id, snap: w.snap }, files, false, '✓ Your unfinished listing is back');
-//     window._draftId = w.id || null;
-//     _workSig = null;
-//   } catch (e) { /* nothing to restore */ }
-//   finally { window._workRestoring = false; window._workReady = true; workSaveNow(); }
-// }
 let _workDB = null, _workSig = null, _workBusy = false;
 const _bootHadDraft = /[?&](draft|relaunch)=/.test(location.search);   // opened from the Drafts page: that draft wins
 // v402: the photos are stored one by one (store 'p', each under its own key) and written FIRST, as soon as they are added; the fields go in store 'w'.

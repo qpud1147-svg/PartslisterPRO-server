@@ -1,4 +1,13 @@
-// QPUD Lister server — v519
+// QPUD Lister server — v523
+// v523: a cheaper "simple tasks" model (Haiku 5.5 unless changed in Settings) for the Listing Tool's text-only AI jobs —
+//       listing text from the example listings, amend, interchange and part-number fields. Anything with a photo stays on the main model.
+// v522: Settings → "Show keys" shows the full keys after you type your password (only your own keys).
+// v521: crash-safety — a dropped database connection or an error inside a page request no longer takes the server down;
+//       on a deploy the server finishes what it's doing first; automatic offers pick up where they left off if cut short,
+//       and Settings shows what the last run did. Pages and data are sent compressed; standard browser safety headers.
+//       Saved keys stay on the server: AI requests and photo-upload signatures go through the server, the browser only
+//       sees "saved" markers (Settings still shows the last 4 characters and you can still change them).
+// v520: AI requests switched to claude-sonnet-5-5 (Sonnet 4.5 is retired Nov 30 2026); see the AI shim near the top.
 // v519: Time on eBay + views / impressions per listing (eBay traffic report, totalled here and topped up daily);
 //       a relaunch remembers the old listing's days and views, so the new one shows before / total.
 // v518: buyer history tells a real cancellation from a full refund (both were shown as "Cancelled").
@@ -316,6 +325,44 @@ const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');   // v327: Diagnostics reads the version of each page file
 const { Pool } = require('pg');
+const zlib = require('zlib');   // v521: compressed pages and data
+
+// v520: Claude Sonnet 4.5 is retired by Anthropic on Nov 30 2026. Every AI request goes through here:
+// a retired model name becomes claude-sonnet-5-5, and the settings Sonnet 5.5 refuses (temperature, prefill,
+// up-front thinking) are taken out, so the AI features keep working without touching each call.
+// Replies are put text-first, so code that reads content[0].text still finds the answer.
+(function () {
+  const G = typeof window !== 'undefined' ? window : global;
+  if (G.__aiShim) return; G.__aiShim = true;
+  const NEW_MODEL = 'claude-sonnet-5-5';
+  const RETIRED = /^claude-(3|instant|2|sonnet-4-5|sonnet-4-0|sonnet-4-2025|opus-4-0|opus-4-1|opus-4-2025)/i;
+  const fixModel = m => { m = String(m || '').trim(); return (!m || RETIRED.test(m)) ? NEW_MODEL : m; };
+  const isNew = m => /^claude-(sonnet|opus|haiku|fable|mythos)-5/i.test(m) || /^claude-(fable|mythos)/i.test(m);
+  function fixBody(b) {
+    if (!b || typeof b !== 'object') return b;
+    b.model = fixModel(b.model);
+    if (!isNew(b.model)) return b;
+    delete b.temperature; delete b.top_p; delete b.top_k;
+    if (Array.isArray(b.messages)) while (b.messages.length > 1 && b.messages[b.messages.length - 1].role === 'assistant') b.messages.pop();
+    if (/haiku-5/i.test(b.model)) b.thinking = { type: 'disabled' };   // v523: Haiku 5.5 — no thinking for these short jobs
+    else if (!b.thinking || b.thinking.type === 'disabled' || b.thinking.type === 'enabled') b.thinking = { type: 'between_tools' };
+    if (!b.output_config) b.output_config = { effort: (b.max_tokens || 0) >= 800 ? 'medium' : 'low' };
+    if (b.max_tokens > 1) b.max_tokens = Math.ceil(b.max_tokens * 1.3) + 20;   // the same words take ~30% more tokens on 5.5
+    return b;
+  }
+  const _fetch = G.fetch;
+  if (typeof _fetch !== 'function') return;
+  G.__fixAiModel = fixModel;
+  G.fetch = async function (url, opts) {
+    const u = typeof url === 'string' ? url : (url && url.url) || '';
+    if (!/^https:\/\/api\.anthropic\.com\/v1\/messages/.test(u) || !opts || typeof opts.body !== 'string') return _fetch.apply(G, arguments);
+    try { opts = Object.assign({}, opts, { body: JSON.stringify(fixBody(JSON.parse(opts.body))) }); } catch (e) { /* not JSON: send as is */ }
+    const r = await _fetch.call(G, url, opts);
+    const json = r.json.bind(r);
+    r.json = async () => { const d = await json(); if (d && Array.isArray(d.content)) d.content = d.content.filter(c => c && c.type === 'text').concat(d.content.filter(c => !c || c.type !== 'text')); return d; };
+    return r;
+  };
+})();
 
 // v327: remember the last 100 server errors (time + message) for the Diagnostics page.
 // Kept in memory only — they disappear when the server restarts.
@@ -333,6 +380,59 @@ console.error = function (...args) {
 
 const app = express();
 app.set('trust proxy', 1); // Railway sits in front of us and handles HTTPS
+// v521: an error inside any async page request goes to the error handler at the bottom (a 500 reply) instead of crashing the server
+const wrapAsync = (fn) => (typeof fn !== 'function' || fn.length > 3) ? fn : function (req, res, next) {
+  try { const r = fn.call(this, req, res, next); if (r && typeof r.catch === 'function') r.catch(next); return r; } catch (e) { next(e); }
+};
+['get', 'post', 'put', 'delete', 'patch'].forEach((m) => {
+  const orig = app[m].bind(app);
+  app[m] = (...args) => (m === 'get' && args.length === 1) ? orig(...args) : orig(...args.map(a => Array.isArray(a) ? a.map(wrapAsync) : wrapAsync(a)));
+});
+// v521: standard browser safety headers on everything
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('X-Frame-Options', 'SAMEORIGIN');   // only our own pages may show our pages in a frame
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (req.secure) res.set('Strict-Transport-Security', 'max-age=15552000');
+  next();
+});
+// v521: bigger data replies are sent compressed (gzip) when the browser accepts it — 5-10x smaller
+app.use((req, res, next) => {
+  if (!/\bgzip\b/.test(req.headers['accept-encoding'] || '')) return next();
+  const plain = res.json.bind(res);
+  res.json = function (obj) {
+    if (res.headersSent) return plain(obj);
+    let body; try { body = JSON.stringify(obj); } catch (e) { return plain(obj); }
+    if (body === undefined || body.length < 1500) return plain(obj);
+    zlib.gzip(body, (err, gz) => {
+      if (err || res.headersSent) return plain(obj);
+      res.set('Content-Type', 'application/json; charset=utf-8');
+      res.set('Content-Encoding', 'gzip');
+      res.vary('Accept-Encoding');
+      res.end(gz);
+    });
+    return res;
+  };
+  next();
+});
+// v521: the pages are read once, kept compressed in memory and sent with an ETag (a browser that has the page gets "no change")
+const pageCache = new Map();
+const sendPage = (file) => (req, res, next) => {
+  let c = pageCache.get(file);
+  if (!c) {
+    try { const raw = fs.readFileSync(file); c = { raw, gz: zlib.gzipSync(raw, { level: 9 }), etag: '"' + crypto.createHash('sha1').update(raw).digest('hex').slice(0, 20) + '"' }; }
+    catch (e) { return next(e); }
+    pageCache.set(file, c);
+  }
+  res.set('Content-Type', 'text/html; charset=utf-8');
+  res.set('Cache-Control', 'no-cache');   // always check, but a page that hasn't changed isn't sent again
+  res.set('ETag', c.etag);
+  res.vary('Accept-Encoding');
+  if (req.headers['if-none-match'] === c.etag) return res.status(304).end();
+  if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) { res.set('Content-Encoding', 'gzip'); return res.end(c.gz); }
+  res.end(c.raw);
+};
+let shuttingDown = false;   // v521: set when Railway asks the server to stop (a deploy); background jobs finish up and stop
 const PORT = process.env.PORT || 3000;
 const env = (k) => (process.env[k] || '').trim();
 
@@ -341,6 +441,8 @@ if (!env('DATABASE_URL')) { console.error('DATABASE_URL is not set'); process.ex
 if (env('ENCRYPTION_KEY').length < 32) { console.error('ENCRYPTION_KEY must be at least 32 characters'); process.exit(1); }
 
 const pool = new Pool({ connectionString: env('DATABASE_URL') });
+pool.on('error', (e) => console.error('[db] a database connection dropped (it reconnects by itself):', e.message));   // v521: without this, a dropped idle connection crashed the server
+process.on('unhandledRejection', (e) => console.error('[unhandled]', (e && e.stack) || e));   // v521: log it, keep running
 
 async function setupDatabase() {
   await pool.query(`
@@ -604,6 +706,8 @@ async function setupDatabase() {
       max_per_run   INTEGER NOT NULL DEFAULT 25,
       last_auto_run TIMESTAMPTZ
     );
+    ALTER TABLE offer_rules ADD COLUMN IF NOT EXISTS auto_done_at TIMESTAMPTZ;   -- v521: when the last automatic run finished (a run cut short is picked up again)
+    ALTER TABLE offer_rules ADD COLUMN IF NOT EXISTS auto_note TEXT;             -- v521: what the last automatic run did, for Settings
     CREATE TABLE IF NOT EXISTS offer_log (
       id          SERIAL PRIMARY KEY,
       user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -839,7 +943,7 @@ app.get('/api/data', requireUser, async (req, res) => {
     if (r.rows.length) data = JSON.parse(decrypt(r.rows[0].data_enc));
     res.json({
       account: { email: req.user.email, isAdmin: req.user.is_admin, listingCount: req.user.listing_count },
-      settings: data.settings || null,
+      settings: data.settings ? maskForPage(data.settings) : null,   // v521: no secret keys to the browser
       history: data.history || { pigtail: [], otherside: [] }
     });
   } catch (e) {
@@ -851,7 +955,16 @@ app.get('/api/data', requireUser, async (req, res) => {
 // v326: account keys — edited only in the main Settings (/api/account/keys). When the
 // Listing Tool saves its settings, the saved keys are kept, so a Listing Tool tab that
 // was opened before you changed a key can't put the old one back.
-const ACCOUNT_KEYS = ['apiKey', 'claudeModel', 'ebayClientId', 'ebayClientSecret', 'ebayUserToken', 'ebayTokenExpiry',
+// v521: secret keys never go to the browser. Pages get a "saved" marker instead (so "is a key set?" checks still work);
+// Settings shows the last 4 characters. Anything that needs the real key asks the server, which uses the saved one.
+const SAVED_MARK = '__saved_on_server__';
+// v523: the model for simple text jobs — Haiku 5.5 unless the account changed it; an emptied box means "use the main model"
+const simpleModelOf = (st) => (st && st.claudeModelSimple != null) ? String(st.claudeModelSimple).trim() : 'claude-haiku-5-5';
+const SECRET_KEYS = ['apiKey', 'ebayClientSecret', 'ebayUserToken', 'cloudinaryApiSecret', 'serpApiKey'];
+const isMarker = (v) => typeof v === 'string' && (v === SAVED_MARK || v.startsWith('\u2022\u2022\u2022\u2022'));
+const maskForPage = (st) => { const o = Object.assign({}, st || {}); SECRET_KEYS.forEach(k => { if (o[k]) o[k] = SAVED_MARK; }); return o; };
+const maskForSettings = (v) => v ? '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022' + (v.length > 12 ? v.slice(-4) : '') : '';
+const ACCOUNT_KEYS = ['apiKey', 'claudeModel', 'claudeModelSimple', /* v523 */ 'ebayClientId', 'ebayClientSecret', 'ebayUserToken', 'ebayTokenExpiry',
   'ebayUsername', 'ebayAuthMode', /* v503 */ 'cloudinaryCloudName', 'cloudinaryApiKey', 'cloudinaryApiSecret', 'serpApiKey'];
 async function readUserData(userId) {
   const r = await pool.query('SELECT data_enc FROM user_data WHERE user_id = $1', [userId]);
@@ -874,8 +987,8 @@ app.post('/api/data', requireUser, express.json({ limit: '10mb' }), async (req, 
     // v326: keep the saved account keys (see ACCOUNT_KEYS above)
     const saved = await readUserData(req.user.id).catch(() => null);
     const prev = (saved && saved.settings) || {};
-    // ACCOUNT_KEYS.forEach(k => { if (prev[k] !== undefined) b.settings[k] = prev[k]; });
     ACCOUNT_KEYS.concat(['msgSettings']).forEach(k => { if (prev[k] !== undefined) b.settings[k] = prev[k]; });   // v330: + Messages settings
+    SECRET_KEYS.forEach(k => { if (isMarker(b.settings[k])) delete b.settings[k]; });   // v521
     const blob = encrypt(JSON.stringify({ settings: b.settings, history }));
     await pool.query(
       `INSERT INTO user_data (user_id, data_enc, updated_at) VALUES ($1, $2, now())
@@ -896,6 +1009,9 @@ app.get('/api/account/keys', requireUser, async (req, res) => {
     const s = (d && d.settings) || {};
     const out = {};
     ACCOUNT_KEYS.forEach(k => { out[k] = s[k] === undefined || s[k] === null ? '' : String(s[k]); });
+    out.claudeModel = global.__fixAiModel(out.claudeModel);   // v520: a retired model shows as its replacement
+    out.claudeModelSimple = simpleModelOf(s);   // v523: Haiku 5.5 until changed; empty = everything on the main model
+    SECRET_KEYS.forEach(k => { out[k] = maskForSettings(out[k]); });   // v521: only the last 4 characters are shown
     res.json({ keys: out });
   } catch (e) {
     console.error('[keys:get]', e);
@@ -903,6 +1019,16 @@ app.get('/api/account/keys', requireUser, async (req, res) => {
   }
 });
 
+// v522: the full keys, only after the account's password is typed again (wrong tries count toward the sign-in limit)
+app.post('/api/account/keys/reveal', requireUser, express.json(), async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (tooManyAttempts(req.ip)) return res.status(429).json({ error: 'Too many wrong passwords — wait 15 minutes.' });
+  const u = (await pool.query('SELECT password_hash FROM users WHERE id = $1', [req.user.id])).rows[0];
+  if (!u || !(await checkPassword(String((req.body && req.body.password) || ''), u.password_hash))) { recordFailure(req.ip); return res.status(403).json({ error: 'That password isn\u2019t right.' }); }
+  const s = ((await readUserData(req.user.id)) || {}).settings || {};
+  const keys = {}; SECRET_KEYS.forEach(k => { keys[k] = s[k] == null ? '' : String(s[k]); });
+  res.json({ keys });
+});
 app.post('/api/account/keys', requireUser, express.json(), async (req, res) => {
   try {
     const b = (req.body && req.body.keys) || {};
@@ -910,12 +1036,13 @@ app.post('/api/account/keys', requireUser, express.json(), async (req, res) => {
     d.settings = d.settings || {};
     ACCOUNT_KEYS.filter(k => k !== 'ebayTokenExpiry').forEach(k => {
       if (b[k] === undefined) return;
+      if (isMarker(String(b[k]))) return;   // v521: still the masked value — unchanged
       const v = String(b[k] || '').trim().slice(0, 4000);
       if (k === 'ebayUserToken' && v && v !== d.settings.ebayUserToken) {
         d.settings.ebayTokenExpiry = new Date(Date.now() + 548 * 86400000).toISOString();   // Auth'n'Auth tokens last 18 months
       }
       if (k === 'ebayAuthMode' && v && v !== 'own' && v !== 'app') return;   // v503
-      d.settings[k] = k === 'claudeModel' ? (v || 'claude-sonnet-4-5') : v;
+      d.settings[k] = k === 'claudeModel' ? global.__fixAiModel(v) : k === 'claudeModelSimple' ? (v ? global.__fixAiModel(v) : '') : v;   // v520, v523
     });
     await writeUserData(req.user.id, d);
     accessTokens.delete(req.user.id);   // eBay keys may have changed
@@ -969,7 +1096,6 @@ app.get('/api/sales/export', requireUser, async (req, res) => {
 
 // v302: just the account — the dashboard uses this so it never pulls your keys
 app.get('/api/me', requireUser, (req, res) => {
-  // res.json({ email: req.user.email, isAdmin: req.user.is_admin, listingCount: req.user.listing_count });
   res.json({ email: req.user.email, isAdmin: req.user.is_admin, listingCount: req.user.listing_count, dashRange: req.user.dash_range || null, dashTax: !!req.user.dash_tax });   // v305, v309: + dashTax
 });
 
@@ -1001,13 +1127,16 @@ app.post('/api/ebay', requireUser, express.text({ type: '*/*', limit: '2mb' }), 
   if (!ALLOWED_CALLS.includes(callName)) {
     return res.status(400).type('text/xml').send(`<error>Call not allowed: ${callName}</error>`);
   }
-  const body = String(req.body || '');
+  let body = String(req.body || '');
+  const us = body.includes(SAVED_MARK) || isMarker(req.get('x-ebay-api-cert-name') || '') ? await getUserSettings(req.user.id).catch(() => ({})) : {};   // v521
+  if (body.includes(SAVED_MARK)) body = body.split(SAVED_MARK).join(xmlEsc(String(us.ebayUserToken || '')));
+  const certName = isMarker(req.get('x-ebay-api-cert-name') || '') ? String(us.ebayClientSecret || '') : (req.get('x-ebay-api-cert-name') || '');
   const legacy = (body.match(/<eBayAuthToken>\s*([^<\s][^<]*?)\s*<\/eBayAuthToken>/) || [])[1] || '';
   const failXml = (msg) => `<?xml version="1.0" encoding="UTF-8"?><${callName}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack><Errors><ShortMessage>${xmlEsc(msg)}</ShortMessage><LongMessage>${xmlEsc(msg)}</LongMessage><SeverityCode>Error</SeverityCode></Errors></${callName}Response>`;
   const post = async (xml, iaf) => {
     const h = { 'X-EBAY-API-CALL-NAME': callName, 'X-EBAY-API-SITEID': req.get('x-ebay-api-siteid') || '0', 'X-EBAY-API-COMPATIBILITY-LEVEL': '967', 'Content-Type': 'text/xml' };
     if (iaf) h['X-EBAY-API-IAF-TOKEN'] = iaf;
-    else { h['X-EBAY-API-APP-NAME'] = req.get('x-ebay-api-app-name') || ''; h['X-EBAY-API-DEV-NAME'] = req.get('x-ebay-api-dev-name') || ''; h['X-EBAY-API-CERT-NAME'] = req.get('x-ebay-api-cert-name') || ''; }
+    else { h['X-EBAY-API-APP-NAME'] = req.get('x-ebay-api-app-name') || ''; h['X-EBAY-API-DEV-NAME'] = req.get('x-ebay-api-dev-name') || ''; h['X-EBAY-API-CERT-NAME'] = certName; }
     const r = await fetch('https://api.ebay.com/ws/api.dll', { method: 'POST', headers: h, body: xml, signal: AbortSignal.timeout(60000) });
     return r.text();
   };
@@ -1029,30 +1158,43 @@ app.post('/api/ebay', requireUser, express.text({ type: '*/*', limit: '2mb' }), 
   }
 });
 // v422 version (needed the old User Token every time):
-// app.post('/api/ebay', requireUser, express.text({ type: '*/*', limit: '2mb' }), async (req, res) => {
-//   const callName = req.get('x-ebay-api-call-name') || '';
-//   if (!ALLOWED_CALLS.includes(callName)) {
-//     return res.status(400).type('text/xml').send(`<error>Call not allowed: ${callName}</error>`);
-//   }
-//   try {
-//     const r = await fetch('https://api.ebay.com/ws/api.dll', {
-//       method: 'POST',
-//       headers: {
-//         'X-EBAY-API-CALL-NAME': callName,
-//         'X-EBAY-API-APP-NAME': req.get('x-ebay-api-app-name') || '',
-//         'X-EBAY-API-DEV-NAME': req.get('x-ebay-api-dev-name') || '',
-//         'X-EBAY-API-CERT-NAME': req.get('x-ebay-api-cert-name') || '',
-//         'X-EBAY-API-SITEID': req.get('x-ebay-api-siteid') || '0',
-//         'X-EBAY-API-COMPATIBILITY-LEVEL': '967',
-//         'Content-Type': 'text/xml'
-//       },
-//       body: String(req.body || '')
-//     });
-//     res.status(200).type('text/xml').send(await r.text());
-//   } catch (e) {
-//     res.status(500).type('text/xml').send(`<error>${e.message}</error>`);
-//   }
-// });
+
+// ─── v521: AI and photo-upload requests from the Listing Tool go through here, with your saved keys ────────
+// The page sends the same request it used to send to Anthropic; the server adds your key (the AI shim at the top
+// switches retired models). Replies come back exactly as Anthropic sends them.
+app.post('/api/ai/messages', requireUser, express.json({ limit: '40mb' }), async (req, res) => {
+  const st = await getUserSettings(req.user.id);
+  const key = String(st.apiKey || '').trim();
+  if (!key) return res.status(400).json({ type: 'error', error: { type: 'no_key', message: 'Add your Anthropic API key in \u2699 Settings \u2192 Account.' } });
+  const body = Object.assign({}, req.body || {});
+  delete body.stream;
+  if (!body.model) body.model = st.claudeModel;
+  // v523: text-only jobs (no photo in the request) use the simple tasks model, when one is set
+  const simple = simpleModelOf(st);
+  if (simple && !/"type"\s*:\s*"(image|document)"/.test(JSON.stringify(body.messages || []))) body.model = simple;
+  res.set('X-AI-Model', String(global.__fixAiModel(body.model)));
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(180000)
+    });
+    res.status(r.status).type('application/json').send(await r.text());
+  } catch (e) {
+    res.status(502).json({ type: 'error', error: { type: 'network', message: 'Could not reach Anthropic: ' + e.message } });
+  }
+});
+// Cloudinary upload signature: the page uploads the photo itself, the secret stays here
+app.post('/api/cloudinary/sign', requireUser, express.json(), async (req, res) => {
+  const st = await getUserSettings(req.user.id);
+  const secret = String(st.cloudinaryApiSecret || '').trim();
+  if (!secret) return res.status(400).json({ error: 'Add your Cloudinary API secret in \u2699 Settings \u2192 Account' });
+  const folder = String((req.body && req.body.folder) || '').replace(/[^\w\-\/]/g, '').slice(0, 100);
+  const ts = parseInt(req.body && req.body.timestamp, 10);
+  if (!ts || Math.abs(Date.now() / 1000 - ts) > 3600) return res.status(400).json({ error: 'Bad timestamp' });
+  res.json({ signature: crypto.createHash('sha1').update((folder ? 'folder=' + folder + '&' : '') + 'timestamp=' + ts + secret).digest('hex') });
+});
 
 // ─── EBAY BROWSE (port of netlify/functions/ebaybrowse.js) ──────────────────
 // App tokens are cached per Client ID so every search doesn't fetch a new one.
@@ -1087,7 +1229,7 @@ async function getAppToken(clientId, clientSecret) {
 // v503: keys for eBay's Browse searches — the account's choice: the app's keys (Sign in with eBay) or its own
 async function browseKeysFor(userId, b) {
   const k = await getEbayKeys(userId);
-  if (k.mode === 'own') { const id = String(b.clientId || '') || k.clientId, sec = String(b.clientSecret || '') || k.clientSecret; return { clientId: id, clientSecret: sec, msg: missingKeysMsg(k) }; }
+  if (k.mode === 'own') { const id = String(b.clientId || '') || k.clientId, sec = (isMarker(String(b.clientSecret || '')) ? '' : String(b.clientSecret || '')) || k.clientSecret; return { clientId: id, clientSecret: sec, msg: missingKeysMsg(k) }; }
   return { clientId: k.clientId, clientSecret: k.clientSecret, msg: missingKeysMsg(k) };
 }
 // v425: all the photos of one listing, fetched only when the user opens a photo in the Pick list
@@ -1228,7 +1370,8 @@ const mapMatches = (arr) => (Array.isArray(arr) ? arr.slice(0, 25) : []).map(m =
 
 app.post('/api/serplens', requireUser, express.json(), async (req, res) => {
   const imageUrl = String((req.body && req.body.imageUrl) || '').trim();
-  const apiKey = String((req.body && req.body.serpApiKey) || '').trim() || env('SERPAPI_KEY');
+  const sent = String((req.body && req.body.serpApiKey) || '').trim();
+  const apiKey = (isMarker(sent) ? '' : sent) || String((await getUserSettings(req.user.id).catch(() => ({}))).serpApiKey || '').trim() || env('SERPAPI_KEY');   // v521
   if (!imageUrl) return res.status(400).json({ error: 'Missing imageUrl' });
   if (!apiKey) return res.status(400).json({ error: 'No SerpApi key — add one in Settings → Account' });
 
@@ -1297,10 +1440,6 @@ app.post('/api/serplens', requireUser, express.json(), async (req, res) => {
 //   or addresses.
 const EBAY_AUTH_HOST = env('EBAY_AUTH_HOST') || 'https://auth.ebay.com';   // override for testing only
 const EBAY_API_HOST  = env('EBAY_API_HOST')  || 'https://api.ebay.com';    // override for testing only
-// const SALES_SCOPES = [
-//   'https://api.ebay.com/oauth/api_scope',
-//   'https://api.ebay.com/oauth/api_scope/sell.fulfillment.readonly'
-// ].join(' ');
 
 // v306: every permission the app asks for, with a plain-English name for the
 // Admin page. Add a line here to ask for something new — then Reconnect once.
@@ -1387,11 +1526,9 @@ async function getAccessToken(userId) {
   const conn = await getConnection(userId);
   if (!conn || !conn.refresh_enc) throw new Error('eBay is not connected');
   const keys = await getEbayKeys(userId, conn.key_mode || 'own');   // v503: the keys this connection was made with
-  // if (!keys.clientId || !keys.clientSecret) throw new Error('Your eBay Client ID / Client Secret are missing from Listing Tool settings');
   if (!keys.clientId || !keys.clientSecret) throw new Error(missingKeysMsg(keys));   // v326, v503
   let d;
   try {
-    // d = await ebayToken(keys, { grant_type: 'refresh_token', refresh_token: decrypt(conn.refresh_enc), scope: SALES_SCOPES });
     d = await ebayToken(keys, { grant_type: 'refresh_token', refresh_token: decrypt(conn.refresh_enc), scope: grantedScopes(conn) });   // v306
   } catch (e) {
     if (e.code === 'invalid_grant') throw new Error('eBay connection expired or was revoked — click Connect eBay again');
@@ -1431,16 +1568,8 @@ function mapOrder(o) {
   // v314: replaced — kept for reference:
   // v312: money refunded to the buyer (full or partial). eBay's order total
   // drops by this amount, so ours does too.
-  //   let refunded = 0;
-  //   const orderRefunds = ((o.paymentSummary && o.paymentSummary.refunds) || []).filter(x => x.refundStatus !== 'FAILED');
-  // if (orderRefunds.length) orderRefunds.forEach(x => { refunded += money(x.amount) || 0; });
-  // else for (const li of o.lineItems || []) for (const x of li.refunds || []) refunded += money(x.amount) || 0;
   // v313: add up both places eBay reports refunds and use the bigger one.
   // They describe the same money, so adding them together would double it.
-  //   let orderLevel = 0, itemLevel = 0;
-  //   orderRefunds.forEach(x => { orderLevel += money(x.amount) || 0; });
-  //   for (const li of o.lineItems || []) for (const x of li.refunds || []) itemLevel += money(x.amount) || 0;
-  //   refunded = Math.max(orderLevel, itemLevel);
   // v314: refunds per item, the way eBay counts them.
   //  - The per-item refund is what the buyer got back for the item/shipping,
   //    before tax. (The whole-order refund list is your amount after eBay's
@@ -1554,10 +1683,6 @@ async function syncOrders(userId) {
     if (!conn || !conn.refresh_enc) return;
     let token = await getAccessToken(userId);
     let filter, historyFrom = null;
-    // if (!conn.last_sync) {
-    // if (!conn.last_sync || (conn.orders_v || 0) < 3) {   // v309: tax, v312: refunds — re-import once
-    // if (!conn.last_sync || (conn.orders_v || 0) < 4) {   // v313: refunds per item — re-import once
-    // if (!conn.last_sync || (conn.orders_v || 0) < 5) {   // v314: tax on refunds — re-import once
     if (!conn.last_sync || (conn.orders_v || 0) < 6) {   // v319: order items for the Orders page — re-import once
       historyFrom = new Date(started.getTime() - HISTORY_DAYS * 86400000);
       filter = `creationdate:[${historyFrom.toISOString()}..]`;
@@ -1682,7 +1807,6 @@ app.get('/api/ebay/connect', requireUser, async (req, res) => {
     if (keys.mode === 'app' && !appEbayReady()) return res.redirect('/sales?ebay=error&msg=' + encodeURIComponent(missingKeysMsg(keys)));
     if (!ruName) return res.redirect('/sales?ebay=error&msg=' + encodeURIComponent('Save your RuName first'));   // v316: was /
     if (!keys.clientId || !keys.clientSecret) {
-      // return res.redirect('/sales?ebay=error&msg=' + encodeURIComponent('Add your eBay Client ID and Client Secret in Listing Tool settings first'));
       return res.redirect('/sales?ebay=error&msg=' + encodeURIComponent('Add your eBay Client ID and Client Secret in Settings → Account first'));   // v326
     }
     const state = crypto.randomBytes(24).toString('base64url');
@@ -1707,9 +1831,7 @@ app.get('/api/ebay/connect', requireUser, async (req, res) => {
 app.get(CALLBACK_PATH, async (req, res) => {
   const fail = (msg) => res.redirect('/sales?ebay=error&msg=' + encodeURIComponent(msg));   // v316: was /
   const { code, state, error } = req.query;
-  // if (error) return fail('eBay said: ' + String(error));
   if (error === 'invalid_scope') {   // v306
-    // return fail('eBay refused one of the permissions. Your app keyset may not have Fees or Seller Metrics enabled — check OAuth Scopes in your eBay developer account. Your existing connection still works.');
     return fail('eBay refused one of the permissions the app asked for. Your eBay developer keyset may not have it turned on — check "OAuth Scopes" for your Production keyset in your eBay developer account. Your existing connection still works.');   // v322
   }
   if (error) return fail('eBay said: ' + String(error));
@@ -1921,10 +2043,7 @@ app.get('/api/sales', requireUser, async (req, res) => {
       [req.user.id, tz]
     );
     const stale = !conn.last_sync || (Date.now() - new Date(conn.last_sync).getTime()) > AUTO_SYNC_MINUTES * 60000;
-    // if (stale && !syncing.has(req.user.id) && !conn.last_error) syncOrders(req.user.id);
     const feesNeeded = hasScope(conn, FIN_SCOPE) && !conn.fees_sync && !conn.fees_error;   // v307
-    // const taxNeeded = (conn.orders_v || 0) < 3;   // v309/v312: one-time re-import for tax + refunds
-    // const taxNeeded = (conn.orders_v || 0) < 5;   // v314: re-import right away for tax on refunds
     const taxNeeded = (conn.orders_v || 0) < 6;   // v319: re-import right away for order items
     if ((stale || feesNeeded || taxNeeded) && !syncing.has(req.user.id) && !conn.last_error) syncOrders(req.user.id);
     let historyFrom = null;
@@ -1953,7 +2072,6 @@ app.post('/api/prefs', requireUser, express.json(), async (req, res) => {
   const b = req.body || {};
   if (b.dashRange !== undefined) {
     const range = String(b.dashRange);
-    // if (!['today', 'week', '31', '90', 'year'].includes(range)) return res.status(400).json({ error: 'Bad range' });
     // v315: + this month, last month, one month (m:2026-09), custom dates (c:2026-09-01:2026-09-30)
     if (!/^(today|week|31|90|year|thismonth|lastmonth|m:\d{4}-\d{2}|c:\d{4}-\d{2}-\d{2}:\d{4}-\d{2}-\d{2})$/.test(range)) return res.status(400).json({ error: 'Bad range' });
     await pool.query('UPDATE users SET dash_range = $2 WHERE id = $1', [req.user.id, range]);
@@ -2978,7 +3096,6 @@ app.get('/api/threads', requireUser, async (req, res) => {
       const q = new URLSearchParams({ conversation_type: type, limit: '50', offset: String(offset) });
       if (req.query.unread === '1') q.set('conversation_status', 'UNREAD');
       if (req.query.trash === '1') q.set('conversation_status', 'DELETE');   // v323: the Trash
-      // const { data } = await restCall(req.user.id, 'GET', '/commerce/message/v1/conversation?' + q);
       let data;   // v323: eBay's docs name the deleted status two ways — try the other if one is refused
       try { ({ data } = await restCall(req.user.id, 'GET', '/commerce/message/v1/conversation?' + q)); }
       catch (e) {
@@ -3138,7 +3255,6 @@ app.post('/api/threads/:id/send', requireUser, express.json(), async (req, res) 
     const blocked = threadsBlocked(conn); if (blocked) return res.status(400).json({ error: 'Reconnect eBay to approve message threads first.' });
     const { data } = await restCall(req.user.id, 'POST', '/commerce/message/v1/send_message', { conversationId: id, messageText: text, emailCopyToSender: true });
     msgCounts.delete(req.user.id);
-    // res.json({ ok: true, message: data ? { id: data.messageId, text: data.messageBody || text, date: data.createdDate || new Date().toISOString(), mine: true } : null });
     // v371: the message gave your return address (late returns on) → add it to Late returns
     let lateAdded = null;
     try {
@@ -3370,11 +3486,6 @@ const PROBLEM_POLICIES = {
 // v331: each kind of problem gets its own choice. The AI works out which kind the buyer has.
 const PROBLEM_TYPES = [
   { key: 'notReceived', label: 'Didn\u2019t arrive', when: 'the buyer says the item hasn\u2019t arrived / was lost / tracking hasn\u2019t moved', def: 'nr_tracking', options: {
-    // nr_tracking: { label: 'Check tracking first, refund if it\u2019s lost', ai: 'say you\u2019re sorry and will check the tracking right away, and that if it\u2019s lost they\u2019ll get a full refund. Never ask for photos.' },
-    // nr_tracking: { label: 'Check tracking first, refund if it\u2019s lost', ai: 'use the SHIPMENT facts in ORDER & RETURNS: give the carrier and tracking number. If eBay shows it delivered, give the delivery date and kindly ask them to check around the delivery spot and with neighbors, and to let you know if it still doesn\u2019t turn up. If it\u2019s not delivered and the expected date hasn\u2019t passed, say when it\u2019s expected. If the expected date has passed, apologize, say you\u2019ll look into it, and that if it\u2019s lost they\u2019ll get a full refund. If there\u2019s no tracking info, say you\u2019ll check on it right away and refund in full if it\u2019s lost. Never ask for photos.' },   // v332
-    // nr_refund: { label: 'Refund right away', ai: 'say you\u2019re sorry and that you\u2019ll issue a full refund. Never ask for photos.' },
-    // nr_refund: { label: 'Refund right away', ai: 'say you\u2019re sorry and that you\u2019ll issue a full refund (you may also give the tracking number from SHIPMENT). Never ask for photos.' },   // v332
-    // nr_open: { label: 'Ask them to open an \u201citem not received\u201d request on eBay', ai: 'say you\u2019re sorry and ask them to open an \u201citem not received\u201d request on eBay so it can be sorted out there. Never ask for photos.' }   (v331)
     // v335: these cover a package eBay does NOT show delivered. Delivered-but-missing follows the
     //       separate "delivered" setting. Every option gives the carrier + tracking number first.
     nr_tracking: { label: 'Check tracking first, refund if it’s lost', ai: 'if the expected date hasn’t passed, say when it’s expected. If it has passed, apologize, say you’ll look into it, and that if it’s lost they’ll get a full refund. If there’s no tracking info, say you’ll check on it right away and refund in full if it’s lost.' },
@@ -3383,7 +3494,6 @@ const PROBLEM_TYPES = [
   { key: 'damaged', label: 'Arrived damaged', when: 'the buyer says the item arrived broken, cracked, bent or damaged in shipping', def: 'photos_first', options: {} },
   { key: 'defective', label: 'Defective / not working', when: 'the buyer says the part doesn\u2019t work, is faulty, or throws codes', def: 'return_or_refund', options: {} },
   { key: 'wrongPart', label: 'Wrong part / doesn\u2019t fit', when: 'the buyer says it\u2019s the wrong part or doesn\u2019t fit their vehicle', def: 'wp_compare', options: {
-    // wp_compare: { label: 'Ask them to compare part numbers, then offer a return', ai: 'ask them to compare the part number on the listing with the one on their original part; if it was listed wrong or doesn\u2019t match the listing, offer a return for a refund.' },
     wp_compare: { label: 'Ask them to compare part numbers, then offer a return', ai: 'if the PART NUMBER line has a number, write it out and ask them to compare it with the number on their original part; if it has none, ask them to compare their original part with the listing photos instead. If it was listed wrong or doesn\u2019t match the listing, offer a return for a refund.' },   // v332
     wp_fitment: { label: 'Check the fitment list, then offer a return', ai: 'check the fitment list in the LISTING: if their vehicle is listed, say so and ask them to compare part numbers; either way, offer a return for a refund if it truly doesn\u2019t fit.' } } }
 ];
@@ -3517,7 +3627,6 @@ function msgSettingsOf(settings) {
   };
 }
 // v341: a buyer message that doesn't need an answer ("ok thanks", "got it", "👍")
-// const isCloser = (text) => /^\s*(ok(ay)?|k+|kk|thanks?( you)?( so much| a lot)?|thank u|thx|ty|tysm|got it|gotcha|cool|great|perfect|awesome|sounds good|will do|no worries|no problem|np|understood|alright|all right|appreciate it|much appreciated)([\s,.!]+(ok(ay)?|thanks?( you)?|thx|ty|again|man|bro|buddy|sir|so much|a lot|appreciate it))*[\s.!,]*[\u{1F44D}\u{1F64F}\u{1F642}\u{1F60A}\u{263A}️]*\s*$/iu.test(String(text || '')) || /^\s*([\u{1F44D}\u{1F64F}\u{1F642}\u{1F60A}\u{263A}]\uFE0F?\s*)+$/u.test(String(text || ''));   (v341)
 // v366: a smarter "doesn't need a reply" check — a short message (no question mark) made ONLY of
 //       thank-you / okay / got-it words. Any other word (a question, a problem, a part, a date) keeps
 //       it in Needs reply, so a real question is never hidden.
@@ -3597,7 +3706,6 @@ function partKind(title, category) {
 function asksForDiscount(text) {
   const t = String(text || '').toLowerCase();
   // careful with part names: "lower control arm", "less" in "wireless", "offer free shipping?"
-  // return /\bdiscount|…|for less\b/.test(t);   (v331)
   if (/\bdiscount|\bcoupon|best price|lowest price|lower (the |your )?price|go (any )?lower|any lower|(price|it) (is )?(firm|negotiable)|negotiat|cheaper|knock (some|anything|it) off|wiggle room|(make|cut|give) (me )?(a|any) deal|best you can do|(would|will|can) you (do|take|accept) \$?\d|(take|do) \$\d|\$\d+(\.\d\d)? (and|&) (i'?ll|i will) buy|for less\b/.test(t)) return true;
   // v337: more ways buyers ask
   return /\b(would|will|could|can) you (please )?(consider|do|take|accept|let (it|this) go for|sell (it |this )?for|go) (\w+ )?\$?\d|\b(consider|accept|take) (an |my )?offer|\bmy offer\b|\bmake (you )?an offer|\b(below|under|less than) (your |the )?(asking|list(ed|ing)?) ?price|\bbelow (your |the )?asking\b|\bfor \$\d+(\.\d\d)?\s*\?|\$\d+(\.\d\d)? (shipped|firm|cash)\b.*\?|\bcounter ?offer|\boffer (you )?\$\d|\bbudget is\b|\byou'?d (go|take|do|accept|consider) \$?\d/.test(t);
@@ -3707,89 +3815,11 @@ app.post('/api/msg-settings', requireUser, express.json(), async (req, res) => {
 });
 
 // (v330 returnFacts — replaced in v332, kept for reference)
-// // v330: the facts the AI gets about the sale and the return window — all worked out here
-// async function returnFacts(userId, itemId) {
-//   const lines = [];
-//   let sold = null;
 //   try {
-//     const r = await pool.query(
-//       `SELECT o.order_id, o.created_at, o.status, o.counted, o.ship_status FROM ebay_order_items i
-//          JOIN ebay_orders o ON o.user_id = i.user_id AND o.order_id = i.order_id
-//         WHERE i.user_id = $1 AND i.item_id = $2 ORDER BY o.created_at DESC LIMIT 1`, [userId, itemId]);
-//     if (r.rows.length) {
-//       sold = new Date(r.rows[0].created_at);
-//       const ago = Math.floor((Date.now() - sold.getTime()) / 86400000);
-//       lines.push('Sold on ' + sold.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' }) + ' (' + ago + ' day' + (ago === 1 ? '' : 's') + ' ago), order ' + r.rows[0].order_id + '.'
-//         + (r.rows[0].ship_status === 'FULFILLED' ? ' It has shipped.' : r.rows[0].ship_status ? ' Not marked shipped yet.' : '')
-//         + (!r.rows[0].counted ? ' This order was cancelled or refunded (' + r.rows[0].status + ').' : ''));
-//     }
-//   } catch (e) { /* no order info */ }
-//   try {
-//     const xml = await tradingCall(userId, 'GetItem', `<ItemID>${itemId}</ItemID><DetailLevel>ReturnAll</DetailLevel>`);
-//     const rp = xmlTag(xmlTag(xml, 'Item') || '', 'ReturnPolicy') || '';
-//     const accepted = xmlTag(rp, 'ReturnsAcceptedOption') || '';
-//     if (/NotAccepted/i.test(accepted)) lines.push('Return policy: the listing does NOT accept returns (eBay\'s Money Back Guarantee still covers items not as described).');
-//     else if (rp) {
-//       const within = xmlTag(rp, 'ReturnsWithinOption') || '';
-//       const days = parseInt((/(\d+)/.exec(within) || [])[1], 10);
-//       const payer = xmlTag(rp, 'ShippingCostPaidByOption') || '';
-//       lines.push('Return policy: returns accepted' + (days ? ' within ' + days + ' days' : '') + (payer ? '; return shipping paid by the ' + payer.toLowerCase() : '') + '.');
-//       if (days && sold) {
-//         const left = days - Math.floor((Date.now() - sold.getTime()) / 86400000);
-//         lines.push(left >= 0
-//           ? 'Return window: INSIDE — about ' + left + ' day' + (left === 1 ? '' : 's') + ' left counting from the sale date (eBay counts from delivery, so the buyer may have a few days more).'
-//           : 'Return window: ENDED — about ' + (-left) + ' day' + (left === -1 ? '' : 's') + ' ago counting from the sale date (eBay counts from delivery, so if it was very recent, the seller should double-check).');
-//       }
-//     }
 //   } catch (e) { lines.push('The listing\'s return policy could not be loaded.'); }
-//   return lines.join('\n');
-// }
 
 // (v332–v336 shipmentFacts / returnFacts start — replaced in v337, kept for reference)
-// // v332: SHIPMENT — tracking, carrier and delivery dates for one order, from Trading GetOrders
-// // (ShipmentTrackingDetails + ShippingPackageInfo). Read live, never stored.
-// async function shipmentFacts(userId, orderId) {
-//   const xml = await tradingCall(userId, 'GetOrders',
-//     `<OrderIDArray><OrderID>${xmlEsc(orderId)}</OrderID></OrderIDArray><DetailLevel>ReturnAll</DetailLevel>`);
-//   const order = xmlTag(xml, 'Order') || '';
-//   if (!order) return null;
-//   const firstOf = (tag) => xmlAll(order, tag).map(v => xmlDecode(v).trim()).find(Boolean) || null;
-//   const tracks = [];
-//   xmlAll(order, 'ShipmentTrackingDetails').forEach(t => {
-//     const num = xmlDecode(xmlTag(t, 'ShipmentTrackingNumber') || '').trim();
-//     const car = xmlDecode(xmlTag(t, 'ShippingCarrierUsed') || '').trim();
-//     if (num && !tracks.some(x => x.number === num)) tracks.push({ number: num, carrier: car });
-//   });
-//   return {
-//     tracks,
-//     shippedTime: firstOf('ShippedTime'),
-//     deliveredTime: firstOf('ActualDeliveryTime'),
-//     expectedMax: firstOf('ScheduledDeliveryTimeMax') || firstOf('EstimatedDeliveryTimeMax')
-//   };
-// }
-// const dayText = (d) => new Date(d).toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' });
-// const daysSince = (d) => Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
 
-// // v330: the facts the AI gets about the sale and the return window — all worked out here
-// // v332: + SHIPMENT (tracking / delivered), and the return window counts from delivery like eBay
-// async function returnFacts(userId, itemId) {
-//   const lines = [];
-//   let sold = null, ship = null, shipErr = null;
-//   try {
-//     const r = await pool.query(
-//       `SELECT o.order_id, o.created_at, o.status, o.counted, o.ship_status FROM ebay_order_items i
-//          JOIN ebay_orders o ON o.user_id = i.user_id AND o.order_id = i.order_id
-//         WHERE i.user_id = $1 AND i.item_id = $2 ORDER BY o.created_at DESC LIMIT 1`, [userId, itemId]);
-//     if (r.rows.length) {
-//       const o = r.rows[0];
-//       sold = new Date(o.created_at);
-//       const ago = daysSince(sold);
-//       lines.push('Sold on ' + sold.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' }) + ' (' + ago + ' day' + (ago === 1 ? '' : 's') + ' ago), order ' + o.order_id + '.'
-//         + (o.ship_status === 'FULFILLED' ? ' It has shipped.' : o.ship_status ? ' Not marked shipped yet.' : '')
-//         + (!o.counted ? ' This order was cancelled or refunded (' + o.status + ').' : ''));
-//       try { ship = await shipmentFacts(userId, o.order_id); } catch (e) { shipErr = e.message; }
-//     }
-//   } catch (e) { /* no order info */ }
 
 //   // SHIPMENT
 
@@ -3923,7 +3953,6 @@ async function returnFacts(userId, itemId, buyer, info) {   // v343: + info (fil
       const within = xmlTag(rp, 'ReturnsWithinOption') || '';
       const days = parseInt((/(\d+)/.exec(within) || [])[1], 10);
       const payer = xmlTag(rp, 'ShippingCostPaidByOption') || '';
-      // lines.push('Return policy: returns accepted' + (days ? ' within ' + days + ' days' : '') + (payer ? '; return shipping paid by the ' + payer.toLowerCase() : '') + '.');
       lines.push('Return policy: returns accepted' + (days ? ' within ' + days + ' days' : '') + (payer ? '; for changed-mind returns, return shipping is paid by the ' + payer.toLowerCase() + ' (for damaged / defective / not-as-described items the seller always pays — eBay rule)' : '') + '.');   // v352
       if (days && ship && ship.deliveredTime) {
         // eBay counts the return window from delivery
@@ -3934,7 +3963,6 @@ async function returnFacts(userId, itemId, buyer, info) {   // v343: + info (fil
           ? 'Return window: INSIDE — ' + left + ' day' + (left === 1 ? '' : 's') + ' left, counting from the delivery date. Last day to open a return: ' + lastDay + '.'   // v334
           : 'Return window: ENDED — ' + (-left) + ' day' + (left === -1 ? '' : 's') + ' ago, counting from the delivery date.');
       } else if (days && ship && ship.shippedTime) {
-        // lines.push('Return window: INSIDE — it hasn\'t started yet (eBay doesn\'t show the package delivered).');
         lines.push('Return window: INSIDE — it hasn\'t started yet (eBay doesn\'t show the package delivered). The buyer will have ' + days + ' days from delivery to open a return.');   // v334
       } else if (days && sold) {
         const left = days - daysSince(sold);
@@ -3951,18 +3979,6 @@ async function returnFacts(userId, itemId, buyer, info) {   // v343: + info (fil
 
 // v332: the listing's part number(s), from item specifics. "Does not apply" etc. count as none.
 // (v332 partNumbersOf — replaced in v348)
-// function partNumbersOf(specifics) {
-//   const out = [];
-//   (specifics || []).forEach(sp => {
-//     if (!/part\s*number|^mpn$|interchange/i.test(sp.name || '')) return;
-//     String(sp.value || '').split(/\s*,\s*/).forEach(v => {
-//       v = v.trim();
-//       if (!v || /^(does not apply|not applicable|n\/?a|na|none|unknown|unbranded|-+|\.)$/i.test(v)) return;
-//       if (!out.some(x => x.value.toLowerCase() === v.toLowerCase())) out.push({ name: sp.name, value: v });
-//     });
-//   });
-//   return out;
-// }
 // v348: your listings put years and keywords in the part-number item specifics (for search), so
 //       pick out only things that look like part numbers: at least 5 letters/digits with a digit, not
 //       a year; the same number written different ways (spaces, dashes) counts once.
@@ -4019,7 +4035,7 @@ app.post('/api/threads/:id/translate', requireUser, express.json({ limit: '200kb
       const settings = await getUserSettings(req.user.id);
       const apiKey = String(settings.apiKey || '').trim();
       if (!apiKey) return res.json({ translations: out, error: 'Add your Anthropic API key in ⚙ Settings → Account to translate.' });
-      const model = String(settings.claudeModel || '').trim() || 'claude-sonnet-4-5';
+      const model = String(settings.claudeModel || '').trim() || 'claude-sonnet-5-5';
       const r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
@@ -4048,7 +4064,6 @@ app.post('/api/threads/:id/translate', requireUser, express.json({ limit: '200kb
   }
 });
 
-// app.post('/api/threads/:id/draft', requireUser, express.json(), async (req, res) => {
 const draftHandler = async (req, res) => {   // v347: named, so the sandbox download can run the same code
   const id = String(req.params.id || '');
   const b = req.body || {};
@@ -4059,9 +4074,8 @@ const draftHandler = async (req, res) => {   // v347: named, so the sandbox down
   try {
     const settings = await getUserSettings(req.user.id);
     const apiKey = String(settings.apiKey || '').trim();
-    // if (!apiKey) return res.status(400).json({ error: 'Add your Anthropic API key in the Listing Tool → ⚙ Settings first.' });
     if (!apiKey) return res.status(400).json({ error: 'Add your Anthropic API key in ⚙ Settings → Account first.' });   // v326
-    const model = String(settings.claudeModel || '').trim() || 'claude-sonnet-4-5';
+    const model = String(settings.claudeModel || '').trim() || 'claude-sonnet-5-5';
     const ms0 = msgSettingsOf(settings);   // v331
     const conn = await getConnection(req.user.id);
     const blocked = threadsBlocked(conn); if (blocked) return res.status(400).json({ error: 'Reconnect eBay to approve message threads first.' });
@@ -4073,7 +4087,6 @@ const draftHandler = async (req, res) => {   // v347: named, so the sandbox down
     for (let offset = 0; offset < 300 && !isNewConv; offset += 50) {
       const q = new URLSearchParams({ conversation_type: 'FROM_MEMBERS', limit: '50', offset: String(offset) });
       const { data } = await restCall(req.user.id, 'GET', '/commerce/message/v1/conversation/' + encodeURIComponent(id) + '?' + q);
-      // ((data && data.messages) || []).forEach(m => msgs.push({ from: m.senderUsername || '', date: m.createdDate || '', text: m.messageBody || '', mine: !!(me && m.senderUsername === me) }));
       ((data && data.messages) || []).forEach(m => msgs.push({ from: m.senderUsername || '', date: m.createdDate || '', text: m.messageBody || '', mine: !!(me && m.senderUsername === me), media: (m.messageMedia || []).length, images: (m.messageMedia || []).filter(x => x && /IMAGE/i.test(x.mediaType || 'IMAGE') && /^https:\/\//.test(x.mediaUrl || '')).map(x => x.mediaUrl) }));   // v349: + media count, v353: + image links
       if (!data || !data.next || ((data && data.messages) || []).length < 50) break;
     }
@@ -4081,7 +4094,6 @@ const draftHandler = async (req, res) => {   // v347: named, so the sandbox down
     // v347: sandbox — only the conversation before your actual reply
     if (req._sandbox && req._sandbox.before) { const keep = msgs.filter(m => String(m.date) < req._sandbox.before); msgs.length = 0; keep.forEach(m => msgs.push(m)); }
     if (req._sandbox) req._sandbox.msgs = msgs;
-    // const convo = msgs.slice(-30).map(m => (m.mine ? 'SELLER (me)' : 'BUYER (' + m.from + ')') + ' [' + String(m.date).slice(0, 10) + ']: ' + m.text).join('\n');
     const convo = isNewConv ? 'NO MESSAGES YET — write the FIRST message from the seller (me) to buyer ' + String(b.buyer || '').slice(0, 64) + ' about their return. ' + String(b.context || '').slice(0, 400) + (hint ? '' : ' Ask a short, friendly question to understand the problem with the part.') : msgs.slice(-30).map(m => (m.mine ? 'SELLER (me)' : 'BUYER (' + m.from + ')') + ' [' + String(m.date).slice(0, 10) + ']: ' + m.text + (m.media ? ' [' + m.media + ' photo(s) attached]' : '')).join('\n');   // v349, v353: whether you can see them is said below
     if (!convo) return res.status(400).json({ error: 'There\u2019s no message to answer yet.' });
     // v341: nothing to answer → say so instead of drafting (a note in the box still writes a follow-up)
@@ -4090,12 +4102,10 @@ const draftHandler = async (req, res) => {   // v347: named, so the sandbox down
     if (!hint && lastMsg && isCloser(lastMsg.text)) return res.json({ noReply: true, reason: 'The buyer\u2019s last message (\u201c' + String(lastMsg.text).trim().slice(0, 60) + '\u201d) doesn\u2019t need an answer. To reply anyway, type what you want to say in the box next to AI draft.' });
 
     // the listing
-    // let listing = 'No listing is attached to this conversation.';
     let listing = 'No listing is attached to this conversation.\nPART NUMBER: unknown (no listing).';   // v332
     let mainPN = null, listingLoaded = false;   // v362: for the part-number check the app adds if the AI leaves it out
     if (itemId) {
       const it = await getItemData(req.user.id, itemId);
-      // const fit = await getFitment(req.user.id, itemId);
       const fitRows = await getFitmentRows(req.user.id, itemId);   // v363: the whole list
       const fit = fitmentSummary(fitRows);
       if (it.data) {
@@ -4111,9 +4121,7 @@ const draftHandler = async (req, res) => {   // v347: named, so the sandbox down
           // d.listingStatus ? 'Listing status: ' + d.listingStatus : '',   (v342: saved copy can be old — the live status is in ORDER & RETURNS)
           (d.specifics || []).length ? 'Item specifics:\n' + d.specifics.map(s => '- ' + s.name + ': ' + s.value).join('\n') : '',
           // v332: say plainly whether there is a part number
-          // (() => { const pn = partNumbersOf(d.specifics); return pn.length ? 'PART NUMBER: ' + pn.map(x => x.value + ' (' + x.name + ')').join('; ') : 'PART NUMBER: NONE — this listing has no part number.'; })(),
           (() => { const pn = partNumbersOf(d.specifics); return pn.length ? 'PART NUMBER: ' + pn.slice(0, 4).map(x => x.value).join(', ') + (pn.length > 4 ? ' (and ' + (pn.length - 4) + ' more interchange numbers)' : '') + ' — the first is the main one' : 'PART NUMBER: NONE — this listing has no part number.'; })(),   // v348
-          // fit.length ? 'Fitment list (vehicles the listing says it fits' + (fit.length >= 200 ? ', first 200' : '') + '):\n' + fit.map(f => '- ' + f).join('\n') : 'Fitment list: none on the listing.',
           fit.length ? 'Fitment list (every vehicle the listing\'s compatibility chart covers, by make and model; year ranges include every year between):\n' + fit.map(f => '- ' + f).join('\n') : 'Fitment list: none on the listing.',   // v363
           (() => { const ys = (String(d.title || '').match(/\b(19[5-9]\d|20[0-4]\d)\b/g) || []).map(Number); return ys.length ? 'Years in the title: ' + (ys.length > 1 ? Math.min(...ys) + '\u2013' + Math.max(...ys) + ' (every year in between)' : ys[0]) + ' — the title\'s years and models count as listed fitment too.' : ''; })(),   // v363
           'Description:\n' + htmlToText(d.description).slice(0, 6000)
@@ -4127,19 +4135,15 @@ const draftHandler = async (req, res) => {   // v347: named, so the sandbox down
       const lastBuyer = msgs.filter(m => !m.mine).slice(-1)[0];
       const it0 = await getItemData(req.user.id, itemId);
       const price = it0.data && it0.data.price;
-      // if (lastBuyer && price && asksForDiscount(lastBuyer.text)) {
       // v339: the AI decides whether the buyer is asking for a lower price (it says OFFER: yes)
       if (lastBuyer && price) {
-        // const offer = Math.round(price * (1 - ms0.discount.percent / 100) * 100) / 100;
         const offer = offerPriceFor(price, ms0.discount.percent);   // v356
         discount = { percent: ms0.discount.percent, price, offerPrice: offer, wordMatch: asksForDiscount(lastBuyer.text) };
       }
     }
 
     // v330: ORDER & RETURNS — the sale date and return window, calculated here (the AI never does date math)
-    // const orderFacts = itemId ? await returnFacts(req.user.id, itemId) : '';
     const buyerName = (msgs.find(m => !m.mine && m.from) || {}).from || '';   // v337: this conversation's buyer
-    // const orderFacts = itemId ? await returnFacts(req.user.id, itemId, buyerName) : '';
     const orderInfo = {};   // v343
     const orderFacts = itemId ? await returnFacts(req.user.id, itemId, buyerName, orderInfo) : '';
     // v349: no discount once this buyer has bought it, or the listing has ended / sold out
@@ -4162,14 +4166,11 @@ const draftHandler = async (req, res) => {   // v347: named, so the sandbox down
           if (!eligible) discountSkipped = 'eBay has no interested buyers to send an offer to on this listing';
         }
       } catch (e) { discountSkipped = 'couldn\u2019t check with eBay (' + String(e.message).slice(0, 80) + ')'; }
-      // if (discountSkipped) discount = null;   // → the draft says the price is as listed instead
       if (discountSkipped) { const asked = discount.wordMatch; discount = null; if (!asked) discountSkipped = null; }   // v360: no offer either way; the note only when they asked about price
     }
     // v350: LATE RETURN — your own extra days, counted from delivery (from the purchase date if eBay has no delivery date)
     let lateReturn = '';
     let lateInfo = null;   // v376: shown under the draft
-    // if (ms0.honorLate.enabled && orderInfo.boughtAt && !orderInfo.cancelled && /Return window: ENDED/.test(orderFacts)) {
-    //   const from = orderInfo.deliveredAt || orderInfo.boughtAt;
     //   const left = … (counted to today)
     if (ms0.honorLate.enabled && orderInfo.boughtAt && !orderInfo.cancelled && /Return window: ENDED/.test(orderFacts)) {
       // v376: counted up to when the buyer FIRST ASKED (their first message after buying), not today
@@ -4262,8 +4263,6 @@ const draftHandler = async (req, res) => {   // v347: named, so the sandbox down
       // v331: work out which kind of problem it is, then follow the seller's choice for that kind
       'Problems: first decide which kind the buyer has, then follow the seller\'s choice for that kind. ' + PROBLEM_TYPES.map(t => 'If ' + t.when + ': ' + t.options[ms.problems[t.key]].ai).join(' ') + ' Any other problem (not as described, missing pieces): ' + PROBLEM_POLICIES[ms.problemPolicy].ai,
       'Return windows: use only the ORDER & RETURNS section — never calculate dates yourself. For damaged, defective or wrong-part problems: if it says the buyer is INSIDE the return window, follow the choice above; if the window has ENDED: follow the LATE RETURN section if there is one, otherwise ' + AFTER_WINDOW[ms.afterWindow].ai + ' (never call the part "sold as-is" and never blame eBay). A package that never arrived is not limited by the return window. If no order or return policy is given, don\'t mention any time limit.',
-      // v332
-      // 'PART NUMBER rule: use only the PART NUMBER line. If it gives a number, write the number out in the reply whenever you suggest comparing, so the buyer has it right there. If it says NONE or unknown, never ask the buyer to compare part numbers with the listing or say the listing has one — ask for their VIN, or suggest comparing their original part with the listing photos.',   (v332)
       // v333: VIN only when the seller turned it on
       'PART NUMBER rule: use only the PART NUMBER line. If it gives a number, ask the buyer to compare it with the number on their original part and write the number out in the reply. If it says NONE or unknown, never mention comparing part numbers or say the listing has one — say this listing doesn\'t have a part number, so please compare their original part with the listing photos.'
         + (ms.fitment.askVin ? ' You may also ask for their VIN so the seller can check fitment.' : ' Never ask for a VIN or offer to check one.'),
@@ -4298,7 +4297,6 @@ const draftHandler = async (req, res) => {   // v347: named, so the sandbox down
           : 'When the reply says the seller will check something, take photos or get back to them, use the seller\'s availability for when: "' + ms.availability + '". Never promise a sooner time.';
       })(),
       // v339: common questions
-      // 'Tested / working / warranty questions: ' + TESTED_ANSWERS[ms.tested].ai + '. Never claim it was tested or works unless the LISTING says so.',
       // 'Tested / working / warranty questions (including …): ' + TESTED_ANSWERS[ms.tested].ai + '. The seller does NOT test parts: …',   // v340
       'Tested / working / warranty questions (including "did you test it before you removed it?", "is it working?", "was it checked?"): ' + TESTS_PARTS[ms.testsParts].ai + ' Then ' + TESTED_ANSWERS[ms.tested].ai + '.',   // v341
       'Programming questions (does it need programming / coding to the VIN): if the PART TYPE line says wiring pigtail / connector plugs, say no programming is needed — it\'s just the wires and plugs. Otherwise: ' + PROGRAMMING_ANSWERS[ms.programming].ai + '. If they ask the seller to program it: ' + (ms.offersProgramming ? 'say you can and they should message you to arrange it.' : 'say you don\'t offer programming.'),
@@ -4323,7 +4321,6 @@ const draftHandler = async (req, res) => {   // v347: named, so the sandbox down
       (() => { const lb = msgs.filter(m => !m.mine).slice(-1)[0]; const age = lb ? (Date.now() - Date.parse(lb.date)) / 86400000 : 0; return age > 2 ? 'The buyer\'s latest message is ' + Math.floor(age) + ' days old: start with a short "Sorry for the slow reply" (once), then answer. Don\'t promise anything by a day that has already passed.' : ''; })(),
       'FITMENT (always, whatever the instructions above say): never tell the buyer it fits, works, or "yes" because the year, make and model match — the same vehicle can use different part numbers by engine, trim, options or build date. Say whether the vehicle is listed (in the compatibility list, or within the title\'s years and models — never say it isn\'t listed when the title covers it), and that they need to match the part number on their original part (write the number out, per the PART NUMBER rule). Then use the PART TYPE line: wiring pigtail / connector plugs → don\'t mention programming or codes at all — not even to say none is needed — unless the buyer asked about programming (then say it doesn\'t need any — it\'s just the wires and plugs); for the part number, ask them to compare it with the number on their module (the part these plugs connect to). Computer/control module → ALWAYS add: ' + PROGRAMMING_ANSWERS[ms.programming].ai.replace(/^say that /, 'mention that ') + '. Radio/audio → don\'t mention programming; add that it may need a radio (anti-theft) code, which a dealer can usually get from the radio\'s serial number. Anything else (mirrors, lights, switches, motors, trim, plain fuse boxes…) → no programming or code note.',   // v364 (v359 put the programming note on radios and fuse boxes too)
       'Programming: only say what the programming rule says. Never say a part "will need" or "typically needs" programming.',
-      // 'Part numbers: do NOT add part numbers … to answers about the donor vehicle, mileage, condition, warranty, shipping or price — only when they ask whether it fits or for the part number.',   (v349)
       'Part numbers: do NOT add part numbers to answers about mileage, condition, warranty, shipping or price. DO include the part-number check whenever they ask if it fits / will work, or ask about the engine, diesel or gas, trim, or which vehicle it came from.',   // v362
       'Questions about a detail of the part that the LISTING doesn\'t answer (features like cornering lights or navigation, clips, connectors, color, corrosion, what\'s included): ' + PHOTO_REQUESTS[ms.photoRequests].ai + '. Never guess.',
       ms.usVehicles ? 'Right-hand drive / European / Japanese-market questions: the seller\'s parts come from US vehicles (left-hand drive, US market).' : '',
@@ -4331,21 +4328,15 @@ const draftHandler = async (req, res) => {   // v347: named, so the sandbox down
       'Only bring up part numbers or comparing part numbers when the buyer asks whether it fits, asks for the part number, or names their own part number. If the listing has many part numbers, give the main one or two, not a long list.',
       'Never suggest other sellers, searching eBay or anywhere else for the part, or dealing outside eBay (no off-eBay payments, no changing the price for another account, no sharing the seller\'s address or contact details).',
       'When saying you\'ll get back to them, word it naturally, e.g. "I\'ll take a look and get back to you by Wednesday afternoon."',
-      // 'Write in English. Plain text only: no markdown, no subject line, no placeholders like [Name], no signature.',
       ms.buyerLanguage
         ? 'Write the reply in the same language as the buyer\'s latest message. Plain text only: no markdown, no subject line, no placeholders like [Name], no signature. If that language is not English, after the reply add a line "ENGLISH:" followed by an English translation of your reply (one paragraph).'
         : 'Write in English. Plain text only: no markdown, no subject line, no placeholders like [Name], no signature.',
       discount ? 'After the reply, add a line "OFFER: yes" if you followed the DISCOUNT section (the buyer asked about price), otherwise "OFFER: no".' : '',
-      // 'Reply with only the message text.'
-      // v341
       hint ? '' : 'If the buyer\'s latest message doesn\'t need an answer (it\'s only thanks / ok / goodbye), reply with exactly NO_REPLY_NEEDED and nothing else. Never write notes to the seller in place of a reply.',
       // v351
       'FORMAT: put the message to the buyer — and nothing else — inside <reply> and </reply>. It is the seller speaking directly to the buyer ("I", "you"); never refer to "the buyer" or "the seller", never think out loud, never add notes. Any ENGLISH:, OFFER: and FOLLOWUP: lines go after </reply>.',
       'Reply with only the message text, then one last line: "FOLLOWUP: " plus a short to-do for the seller (under 12 words, e.g. "Check level sensor opening for cracks, send photos") if the reply promises the seller will check, look, measure, take photos or get back to the buyer — otherwise "FOLLOWUP: none".'
     ].filter(Boolean).join(' ');   // v335: filter — the modules rule can be off
-    // const user = 'LISTING\n' + listing + '\n\nCONVERSATION (oldest first)\n' + convo + (hint ? '\n\nSELLER\'S INSTRUCTIONS FOR THIS REPLY\n' + hint : '') + '\n\nWrite the seller\'s reply now.';
-    // const user = 'LISTING\n' + listing + (shipping ? '\n\nSHIPPING CHECK (checked with eBay just now)\n' + shipping : '') + '\n\nCONVERSATION (oldest first)\n' + convo + (hint ? '\n\nSELLER\'S INSTRUCTIONS FOR THIS REPLY\n' + hint : '') + '\n\nWrite the seller\'s reply now.';   // v329: + shipping check
-    // const discountText = discount ? 'The buyer asked for a lower price. The seller\'s best is ' + discount.percent + '% off: $' + discount.offerPrice.toFixed(2) + ' (listed at $' + discount.price.toFixed(2) + '). Say that the best you can do is ' + discount.percent + '% off and that you\'ve sent them an offer for $' + discount.offerPrice.toFixed(2) + ' — if they don\'t receive it, they should let you know. Don\'t offer any other price.' : '';
     // v339: only IF the buyer is asking for a lower price / making an offer
     const discountText = discount ? 'IF the buyer\'s latest message asks for a lower price, makes an offer or names their own price (e.g. "150$?", "can I have it for 160", "would you take anything less?", "is the price firm?"): say that the best you can do is ' + discount.percent + '% off and that you\'ve sent them an offer for $' + discount.offerPrice.toFixed(2) + ' (listed at $' + discount.price.toFixed(2) + ') — if they don\'t receive it, they should let you know. Don\'t offer any other price. If they are NOT asking about price, ignore this section.' : '';
     const user = statusLead + 'LISTING\n' + listing + '\n\nORDER & RETURNS (worked out by the app from eBay)\n' + (orderFacts || 'No order found for this item yet (the buyer may not have bought it).') + (timeline ? '\n\nTIMELINE\n' + timeline : '') + (lateReturn ? '\n\nLATE RETURN (seller\'s own policy)\n' + lateReturn : '') + (shipping ? '\n\nSHIPPING CHECK (checked with eBay just now)\n' + shipping : '') + (discountText ? '\n\nDISCOUNT\n' + discountText : '') + '\n\nCONVERSATION (oldest first)\n' + convo + (hint ? '\n\nSELLER\'S INSTRUCTIONS FOR THIS REPLY\n' + hint : '') + '\n\nWrite the seller\'s reply now.';   // v330: + order & returns, v331: + discount
@@ -4378,7 +4369,6 @@ const draftHandler = async (req, res) => {   // v347: named, so the sandbox down
       const firstContent = buyerPhotos.length
         ? [{ type: 'text', text: user }].concat(buyerPhotos.flatMap(ph => [{ type: 'text', text: 'BUYER PHOTO ' + ph.n + ':' }, { type: 'image', source: { type: 'base64', media_type: ph.media_type, data: ph.data } }]))
         : user;
-      // const raw1 = await askAI([{ role: 'user', content: user }]);
       const raw1 = await askAI([{ role: 'user', content: firstContent }]);
       if (/NO_REPLY_NEEDED/.test(raw1) && !/<reply>[\s\S]*?\w[\s\S]*?<\/reply>/i.test(raw1)) text = 'NO_REPLY_NEEDED';
       else {
@@ -4424,12 +4414,7 @@ const draftHandler = async (req, res) => {   // v347: named, so the sandbox down
       text += '\n\nPlease mail it within 2 weeks, and I\'ll refund you once it arrives.';
     if (text && ms.signoff && !text.endsWith(ms.signoff)) text += '\n\n' + ms.signoff;   // v335: your sign-off, word for word
     if (!text) return res.status(502).json({ error: 'Claude returned an empty draft — try again.' });
-    // res.json({ draft: text.slice(0, 2000), usedListing: !!itemId });
-    // res.json({ draft: text.slice(0, 2000), usedListing: !!itemId, shipChecks: shipChecks.map(sc => ({ country: sc.country, verdict: sc.verdict })) });   // v329
-    // res.json({ draft: text.slice(0, 2000), usedListing: !!itemId, shipChecks: shipChecks.map(sc => ({ country: sc.country, verdict: sc.verdict })), orderFacts: orderFacts || null });   // v330
-    // res.json({ draft: text.slice(0, 2000), usedListing: !!itemId, shipChecks: shipChecks.map(sc => ({ country: sc.country, verdict: sc.verdict })), orderFacts: orderFacts || null, discount });   // v331: + discount
     // res.json({ draft: …, discount, followUp });   // v336: + followUp
-    // res.json({ draft: text.slice(0, 2000), usedListing: !!itemId, shipChecks: shipChecks.map(sc => ({ country: sc.country, verdict: sc.verdict })), orderFacts: orderFacts || null, discount, followUp, english, discountSkipped });   // v339: + english, v355: + discountSkipped
     const nextDay = ms.availability ? nextAvailableDay(ms.availability, new Date(), ms.timezone) : null;   // v376: shown under the draft
     res.json({ draft: text.slice(0, 2000), usedListing: !!itemId, shipChecks: shipChecks.map(sc => ({ country: sc.country, verdict: sc.verdict })), orderFacts: orderFacts || null, discount, followUp, english, discountSkipped,
       lateInfo, nextDay: nextDay ? nextDay.label : null, availability: ms.availability || null });   // v376
@@ -4442,17 +4427,6 @@ app.post('/api/threads/:id/draft', requireUser, express.json(), draftHandler);  
 
 // ─── v338: ADMIN — DOWNLOAD MESSAGES (development) ──────────────────────────
 // (v338 redactMsg — replaced in v339)
-// function redactMsg(text, names) {
-//   let t = String(text || '');
-//   names.forEach(n => { if (n.name) t = t.replace(new RegExp(n.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), n.as); });
-//   t = t.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]');
-//   t = t.replace(/(\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g, '[phone]');
-//   t = t.replace(/\b(p\.?\s?o\.?\s?box)\s*\d+/gi, '[address]');
-//   t = t.replace(/\b\d{1,6}\s+(?:[A-Za-z0-9.'-]+\s+){0,4}(?:st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|ln|lane|ct|court|way|pl|place|cir|circle|pkwy|parkway|hwy|highway|ter|terrace|trl|trail)\b\.?(?:,?\s*(?:apt|unit|suite|ste|#)\s*[\w-]+)?/gi, '[address]');
-//   t = t.replace(/\b[A-Z]{2}\s+\d{5}(?:-\d{4})?\b/g, '[state zip]');
-//   t = t.replace(/\b(my name is|name's)\s+[A-Z][a-z]+(\s+[A-Z][a-z]+)?/gi, '$1 [name]');
-//   return t;
-// }
 function redactMsg(text, names) {   // v339
   let t = String(text || '');
   names.forEach(n => { if (n.name) t = t.replace(new RegExp(n.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), n.as); });
@@ -4578,63 +4552,9 @@ async function exportFactsLine(userId, itemId, buyer) {
 }
 
 // (v346 runMsgExport — replaced in v347)
-// async function runMsgExport(job, user, days, count, draftsOnly) {
 //   try {
-//     const conn = await getConnection(user.id);
-//     if (threadsBlocked(conn)) throw new Error('Connect eBay (with message permission) first.');
-//     const me = await myEbayUser(user.id);
-//     const signoff = msgSettingsOf(await getUserSettings(user.id)).signoff;   // used to spot your AI drafts
-//     if (draftsOnly && !signoff) throw new Error('"AI drafts only" finds your drafts by your sign-off — set one in Settings → Messages first.');
-//     const cutoff = Date.now() - days * 86400000;
-//     const convs = [];
-//     for (let offset = 0; offset < 2000; offset += 50) {
-//       const q = new URLSearchParams({ conversation_type: 'FROM_MEMBERS', limit: '50', offset: String(offset) });
-//       const { data } = await restCall(user.id, 'GET', '/commerce/message/v1/conversation?' + q);
-//       const list = (data && data.conversations) || [];
-//       list.forEach(c => {
-//         const lm = c.latestMessage || {};
-//         const when = Date.parse(lm.createdDate || c.createdDate || '') || 0;
-//         if (when >= cutoff) convs.push({ id: c.conversationId, title: c.conversationTitle || '', itemId: c.referenceType === 'LISTING' ? (c.referenceId || '') : '', when });
-//       });
-//       if (!data || !data.next || list.length < 50) break;
-//     }
-//     convs.sort((a, b) => b.when - a.when);
-//     job.candidates = convs.length;
-//     job.target = draftsOnly ? count : Math.min(count, convs.length);
-//     const picked = [];   // { i, text }
-//     let next = 0;
-//     async function worker() {
-//       while (next < convs.length && picked.length < count) {
-//         const i = next++, c = convs[i];
-//         try {
-//           const q = new URLSearchParams({ conversation_type: 'FROM_MEMBERS', limit: '50', offset: '0' });
-//           const { data } = await restCall(user.id, 'GET', '/commerce/message/v1/conversation/' + encodeURIComponent(c.id) + '?' + q);
-//           const msgs = ((data && data.messages) || []).slice().sort((x, y) => String(x.createdDate).localeCompare(String(y.createdDate)));
-//           job.checked++;
-//           const isDraft = (m) => !!signoff && m.senderUsername === me && String(m.messageBody || '').trim().endsWith(signoff);
-//           if (draftsOnly && !msgs.some(isDraft)) continue;
-//           if (picked.length >= count) break;
-//           const others = [...new Set(msgs.map(m => m.senderUsername).filter(u => u && u !== me))];
-//           const names = [{ name: me, as: 'Seller' }].concat(others.map((u, k) => ({ name: u, as: others.length > 1 ? 'Buyer' + (k + 1) : 'Buyer' })));
-//           const facts = c.itemId ? await exportFactsLine(user.id, c.itemId, others[0] || '') : 'Facts now: no listing attached';
-//           const lines = msgs.map(m => {
-//             const who = m.senderUsername === me ? (isDraft(m) ? 'Seller (AI draft)' : 'Seller') : 'Buyer' + (others.length > 1 ? (others.indexOf(m.senderUsername) + 1) : '');
-//             const media = (m.messageMedia || []).length ? ' [' + (m.messageMedia || []).length + ' photo/attachment]' : '';
-//             return '[' + String(m.createdDate || '').slice(0, 16).replace('T', ' ') + '] ' + who + ': ' + redactMsg(m.messageBody || '', names).replace(/\r?\n+/g, ' / ') + media;
-//           });
-//           picked.push({ i, text: (c.itemId ? ' · item ' + c.itemId : '') + (c.title ? ' · ' + redactMsg(c.title, names) : '') + ' ===\n' + facts + '\n' + (lines.join('\n') || '(no messages)') });
-//           job.found = picked.length;
-//         } catch (e) { job.checked++; }
-//       }
-//     }
-//     await Promise.all([1, 2, 3, 4].map(worker));
-//     picked.sort((a, b) => a.i - b.i);
-//     job.text = 'QPUD Lister — buyer messages with listing & order facts, last ' + days + ' days — ' + picked.length + ' conversation' + (picked.length === 1 ? '' : 's') + (draftsOnly ? ' answered with an AI draft' : '') + '\n'
 //       + 'Downloaded ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC. "Facts now" is the listing and this buyer\'s order as of the download (not when the message was sent). Usernames, emails, phone numbers, addresses and VINs are removed.\n\n'
-//       + picked.map((p, k) => '=== Conversation ' + (k + 1) + p.text).join('\n\n') + '\n';
 //   } catch (e) { job.error = e.message; }
-//   job.finished = Date.now();
-// }
 // v347: + sandbox AI replies (written into the file only — never sent)
 async function runMsgExport(job, user, days, count, sandbox) {
   try {
@@ -4733,7 +4653,6 @@ app.post('/api/admin/messages-export2', requireUser, requireAdmin, express.json(
   const id = crypto.randomBytes(8).toString('hex');
   const job = { userId: req.user.id, days, target: count, candidates: null, checked: 0, found: 0, started: Date.now(), finished: null, error: null, text: '' };
   msgExports.set(id, job);
-  // runMsgExport(job, req.user, days, count, !!b.draftsOnly);
   runMsgExport(job, req.user, days, count, !!b.sandbox);   // v347
   res.json({ id });
 });
@@ -4913,7 +4832,6 @@ app.post('/api/late-returns/:id/:action', requireUser, async (req, res) => {
 });
 
 // ─── v386: YARD TICKETS ──────────────────────────────────────────────────────
-// const TICKET_TEMPLATE = '{yard}\nENTRY TICKET\nADMIT ONE\n…Date: {date}\nTime: {time}…';   (v386)
 // v389: {date} {time} = when the ticket was really sold; {valid} = the day it's good for; {number} = its own
 //       ticket number; {barcode} = a barcode of that number; {logo} = your logo; {big} = this line large
 const TICKET_TEMPLATE = '{logo}\n{big}{yard}\nENTRY TICKET\nADMIT ONE\n--------------------------------\nValid: {valid}\nSold: {date} {time}\nPrice: {price}\n--------------------------------\nTicket #{number}\n{barcode}\nThank you!';
@@ -4936,10 +4854,8 @@ function cleanRow(r) {
 function cleanDesign(d) {
   d = (d && typeof d === 'object') ? d : {};
   const rows = Array.isArray(d.rows) ? d.rows.slice(0, 60).map(cleanRow) : null;
-  // return { rows: rows && rows.length ? rows : null };   // null = not redesigned yet (the page builds rows from the old ticket text)   (v399)
   let seen = false; (rows || []).forEach(r => { if (r.type === 'text' && r.hasDate) { if (seen) r.hasDate = false; seen = true; } });   // v400: only one row has the date
   const printTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(d.printTime || '')) ? String(d.printTime) : '';   // v400: 'HH:MM' or '' (= the real time sold)
-  // return { rows: rows && rows.length ? rows : null, printTime, randomize: !!d.randomize };   // rows null = not redesigned yet (the page builds rows from the old ticket text)   (v400)
   const tl = (d.textLook && typeof d.textLook === 'object') ? d.textLook : {}, tn = (v) => { v = parseInt(v, 10); return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0; };
   const textLook = { bold: tn(tl.bold), lighter: tn(tl.lighter), weather: tn(tl.weather), gravel: tn(tl.gravel), fuzzy: tn(tl.fuzzy), fade: tn(tl.fade), spots: tn(tl.spots) };   // v405: 0–100 each
   // return { rows: rows && rows.length ? rows : null, printTime, randomize: !!d.randomize, textLook };   (v405–v408)
@@ -4958,7 +4874,6 @@ function pickTicketTime(printTime, randomize, rand = Math.random) {
   return ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM');
 }
 async function ticketSettings(userId) {
-  // const r = await pool.query('SELECT time, width, randomize FROM ticket_settings …');   (v388)
   const r = await pool.query('SELECT width FROM ticket_settings WHERE user_id = $1', [userId]);   // v389: paper width only
   return { width: r.rows[0] ? r.rows[0].width : 80 };
 }
@@ -5000,8 +4915,6 @@ app.post('/api/tickets/yards', requireUser, express.json({ limit: '3mb' }), asyn
   if (!name) return res.status(400).json({ error: 'Give the yard a name.' });
   try {
     const id = parseInt(b.id, 10);
-    // if (id > 0) await pool.query('UPDATE yards SET name = $3, price = $4, template = $5 WHERE id = $1 AND user_id = $2', [id, req.user.id, name, price, template]);
-    // else await pool.query('INSERT INTO yards (user_id, name, price, template, sort) VALUES (…)', [req.user.id, name, price, template]);
     if (id > 0) {
       await pool.query('UPDATE yards SET name = $3, price = $4, template = $5, logo_size = $6, design = $7::jsonb WHERE id = $1 AND user_id = $2', [id, req.user.id, name, price, template, logoSize, design]);
       if (logo !== undefined) await pool.query('UPDATE yards SET logo = $3 WHERE id = $1 AND user_id = $2', [id, req.user.id, logo]);
@@ -5033,7 +4946,6 @@ app.post('/api/tickets/settings', requireUser, express.json(), async (req, res) 
 // ─── v422: LISTING DRAFTS ────────────────────────────────────────────────────
 // Save a half-finished listing and come back to it from any device. The Listing Tool shrinks each photo (about 1600 px, ~300 KB) and sends
 // it one at a time; a draft is the fields (snap) plus its photos. At most DRAFT_MAX drafts per account, DRAFT_PHOTOS photos each.
-// const DRAFT_MAX = 50, DRAFT_PHOTOS = 30;   // v423
 const DRAFT_MAX = 50, DRAFT_PHOTOS = 24;   // v423: 24 = eBay's photo limit; photos are kept at full quality (eBay allows up to 12 MB each)
 // v426: YOLO listings — save the regular price when a listing goes out at the YOLO price, and list them
 app.post('/api/yolo', requireUser, express.json(), async (req, res) => {
@@ -5238,7 +5150,7 @@ app.post('/api/more-like-this', requireUser, express.json({ limit: '20kb' }), as
     const settings = await getUserSettings(req.user.id);
     const apiKey = String(settings.apiKey || '').trim();
     if (!apiKey) return res.status(400).json({ error: 'Add your Anthropic API key in Settings first.' });
-    const model = String(settings.claudeModel || '').trim() || 'claude-sonnet-4-5';
+    const model = String(settings.claudeModel || '').trim() || 'claude-sonnet-5-5';
     const system = 'You turn an eBay title of a used car part into a short eBay SEARCH that finds more listings of the same part. ' +
       'Reply with ONLY a JSON object: {"year":"the first 4-digit model year or empty","make":"vehicle make","model":"vehicle model (e.g. Grand Cherokee)","part":"2 to 4 words"}. ' +
       'Rules for "part": name exactly which part it is, keeping the words that make it specific (e.g. ignition, climate control, washer reservoir, fuse box). ' +
@@ -5271,7 +5183,7 @@ app.post('/api/parse-title', requireUser, express.json({ limit: '20kb' }), async
     const settings = await getUserSettings(req.user.id);
     const apiKey = String(settings.apiKey || '').trim();
     if (!apiKey) return res.status(400).json({ error: 'Add your Anthropic API key in Settings first.' });
-    const model = String(settings.claudeModel || '').trim() || 'claude-sonnet-4-5';
+    const model = String(settings.claudeModel || '').trim() || 'claude-sonnet-5-5';
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
@@ -5699,7 +5611,6 @@ app.post('/api/tickets/yards/:id/print', requireUser, express.json(), async (req
       [req.user.id, y.id, y.name, y.price, now, validKey])).rows[0];
     let number = String(row.id).padStart(6, '0'); if (number.length % 2) number = '0' + number;   // unique per ticket, even length so the barcode (Code 128-C) encodes it exactly
     const date = new Intl.DateTimeFormat('en-US', { timeZone: tz, month: '2-digit', day: '2-digit', year: 'numeric' }).format(now);
-    // const time = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(now);   (v399)
     let time = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(now);
     { const dz = cleanDesign(y.design); const picked = pickTicketTime(dz.printTime, dz.randomize); if (picked) time = picked; }   // v400: the yard's print time (+ randomizer)
     const valid = String(validDay.getUTCMonth() + 1).padStart(2, '0') + '/' + String(validDay.getUTCDate()).padStart(2, '0') + '/' + validDay.getUTCFullYear() + (advance ? ' (advance)' : '');
@@ -5964,7 +5875,7 @@ const OFFER_DEFAULTS = { mode: 'manual', minDays: 30, percent: 10, minWatchers: 
 async function getOfferRules(userId) {
   const r = (await pool.query('SELECT * FROM offer_rules WHERE user_id = $1', [userId])).rows[0];
   if (!r) return Object.assign({}, OFFER_DEFAULTS, { lastAutoRun: null });
-  return { mode: r.mode === 'auto' ? 'auto' : 'manual', minDays: r.min_days, percent: Number(r.percent), minWatchers: r.min_watchers, floor: Number(r.floor_price), repeatDays: r.repeat_days, maxPerRun: r.max_per_run, lastAutoRun: r.last_auto_run };
+  return { mode: r.mode === 'auto' ? 'auto' : 'manual', minDays: r.min_days, percent: Number(r.percent), minWatchers: r.min_watchers, floor: Number(r.floor_price), repeatDays: r.repeat_days, maxPerRun: r.max_per_run, lastAutoRun: r.last_auto_run, autoDoneAt: r.auto_done_at || null, autoNote: r.auto_note || null };
 }
 async function offerCandidates(userId, rules) {
   const conn = await getConnection(userId);
@@ -6003,6 +5914,7 @@ async function offerCandidates(userId, rules) {
 async function sendOfferList(userId, rules, list, source) {
   const results = []; let fails = 0;
   for (const c of list) {
+    if (shuttingDown) break;   // v521: a deploy is under way — the rest are sent when the run is picked up again
     let status = 'sent', note = '';
     try {
       await restCall(userId, 'POST', '/sell/negotiation/v1/send_offer_to_interested_buyers', {
@@ -6024,7 +5936,9 @@ app.get('/api/offers-auto/rules', requireUser, async (req, res) => {
   try {
     const conn = await getConnection(req.user.id);
     const rules = await getOfferRules(req.user.id);
-    const log = (await pool.query('SELECT item_id, title, price, offer_price, percent, status, note, source, sent_at FROM offer_log WHERE user_id = $1 ORDER BY sent_at DESC LIMIT 25', [req.user.id])).rows;
+    // v521: the whole last automatic run is listed (at least the latest 25)
+    const sinceRun = rules.lastAutoRun ? (await pool.query('SELECT COUNT(*)::int AS n FROM offer_log WHERE user_id = $1 AND sent_at >= $2', [req.user.id, rules.lastAutoRun])).rows[0].n : 0;
+    const log = (await pool.query('SELECT item_id, title, price, offer_price, percent, status, note, source, sent_at FROM offer_log WHERE user_id = $1 ORDER BY sent_at DESC LIMIT $2', [req.user.id, Math.min(500, Math.max(25, sinceRun))])).rows;
     res.json({ connected: !!(conn && conn.refresh_enc), needScope: !!(conn && conn.refresh_enc) && !hasScope(conn, INV_SCOPE), rules, log });
   } catch (e) { console.error('[offers rules]', e.message); res.status(500).json({ error: 'Could not load the offer rules' }); }
 });
@@ -6045,10 +5959,11 @@ app.post('/api/offers-auto/rules', requireUser, express.json(), async (req, res)
     };
     // switching to Automatic starts the clock now, so the first automatic run is a day later (never right as you flip it)
     const startClock = mode === 'auto' && cur.mode !== 'auto';
-    await pool.query(`INSERT INTO offer_rules (user_id, mode, min_days, percent, min_watchers, floor_price, repeat_days, max_per_run, last_auto_run)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8, $9)
+    await pool.query(`INSERT INTO offer_rules (user_id, mode, min_days, percent, min_watchers, floor_price, repeat_days, max_per_run, last_auto_run, auto_done_at)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8, $9, $9)
       ON CONFLICT (user_id) DO UPDATE SET mode = $2, min_days = $3, percent = $4, min_watchers = $5, floor_price = $6, repeat_days = $7, max_per_run = $8,
-        last_auto_run = CASE WHEN $10::boolean THEN now() ELSE offer_rules.last_auto_run END`,
+        last_auto_run = CASE WHEN $10::boolean THEN now() ELSE offer_rules.last_auto_run END,
+        auto_done_at = CASE WHEN $10::boolean THEN now() ELSE offer_rules.auto_done_at END`,
       [req.user.id, rules.mode, rules.minDays, rules.percent, rules.minWatchers, rules.floor, rules.repeatDays, rules.maxPerRun, startClock ? new Date() : null, startClock]);
     res.json({ ok: true, rules: await getOfferRules(req.user.id) });
   } catch (e) { console.error('[offers rules save]', e.message); res.status(500).json({ error: 'Could not save the rules' }); }
@@ -6074,22 +5989,46 @@ app.post('/api/offers-auto/send', requireUser, express.json(), async (req, res) 
     res.json({ ok: true, sent: results.filter(r => r.status === 'sent').length, failed: results.filter(r => r.status === 'failed').length, results });
   } catch (e) { console.error('[offers send]', e.message); res.status(502).json({ error: 'Could not send: ' + e.message }); }
 });
-// Automatic: checked hourly, runs at most once a day per account, only for accounts switched to Automatic
+// Automatic: checked hourly, runs at most once a day per account, only for accounts switched to Automatic.
+// v521: the day is only marked finished when the run finishes. A run cut short (deploy, eBay error) is picked up again
+// at the next hourly check (20+ minutes later) and sends only what's left: offers already sent are skipped, and the
+// ones sent earlier in the same run count toward the max per run. What the run did is saved for Settings.
+let offersBusy = false;
 async function autoOffersTick() {
+  if (offersBusy || shuttingDown) return;
+  offersBusy = true;
   try {
-    const due = (await pool.query("SELECT user_id FROM offer_rules WHERE mode = 'auto' AND (last_auto_run IS NULL OR last_auto_run < now() - interval '23 hours')")).rows;
+    const due = (await pool.query(`SELECT user_id, (last_auto_run IS NULL OR last_auto_run < now() - interval '23 hours') AS fresh FROM offer_rules
+      WHERE mode = 'auto' AND (last_auto_run IS NULL OR last_auto_run < now() - interval '23 hours'
+        OR (last_auto_run < now() - interval '20 minutes' AND (auto_done_at IS NULL OR auto_done_at < last_auto_run)))`)).rows;
     for (const d of due) {
-      const claim = await pool.query("UPDATE offer_rules SET last_auto_run = now() WHERE user_id = $1 AND mode = 'auto' AND (last_auto_run IS NULL OR last_auto_run < now() - interval '23 hours') RETURNING user_id", [d.user_id]);
-      if (!claim.rows.length) continue;
+      if (shuttingDown) break;
+      if (d.fresh) {
+        const claim = await pool.query("UPDATE offer_rules SET last_auto_run = now() WHERE user_id = $1 AND mode = 'auto' AND (last_auto_run IS NULL OR last_auto_run < now() - interval '23 hours') RETURNING user_id", [d.user_id]);
+        if (!claim.rows.length) continue;
+      }
       try {
         const rules = await getOfferRules(d.user_id);
+        const already = (await pool.query("SELECT COUNT(*)::int AS n FROM offer_log WHERE user_id = $1 AND source = 'auto' AND status = 'sent' AND sent_at >= $2", [d.user_id, rules.lastAutoRun])).rows[0].n;
         const c = await offerCandidates(d.user_id, rules);
-        if (!c.candidates || !c.candidates.length) continue;
-        const results = await sendOfferList(d.user_id, rules, c.candidates.slice(0, rules.maxPerRun), 'auto');
-        console.log('[offers auto] user ' + d.user_id + ': ' + results.filter(r => r.status === 'sent').length + ' sent');
-      } catch (e) { console.error('[offers auto]', d.user_id, e.message); }
+        if (!c.connected) throw new Error('eBay is not connected');
+        if (c.needScope) throw new Error('eBay needs one more permission (Reconnect eBay)');
+        const cands = c.candidates || [], list = cands.slice(0, Math.max(0, rules.maxPerRun - already));
+        const results = list.length ? await sendOfferList(d.user_id, rules, list, 'auto') : [];
+        const sentNow = results.filter(r => r.status === 'sent').length, failed = results.filter(r => r.status === 'failed').length;
+        if (results.some(r => r.status === 'stopped')) throw new Error((already + sentNow) + ' sent, then stopped after 3 eBay failures in a row');
+        if (shuttingDown && results.length < list.length) throw new Error((already + sentNow) + ' sent, then the server restarted');
+        const left = cands.length - list.length;
+        const note = (already + sentNow) + ' sent' + (failed ? ', ' + failed + ' failed' : '') + (left > 0 ? ' · ' + left + ' more qualified (over the max per run)' : '');
+        await pool.query('UPDATE offer_rules SET auto_done_at = now(), auto_note = $2 WHERE user_id = $1', [d.user_id, note]);
+        console.log('[offers auto] user ' + d.user_id + ': ' + note);
+      } catch (e) {
+        console.error('[offers auto]', d.user_id, e.message);
+        await pool.query('UPDATE offer_rules SET auto_note = $2 WHERE user_id = $1', [d.user_id, 'Not finished: ' + String(e.message || e).slice(0, 200) + ' — trying again within the hour']).catch(() => {});
+      }
     }
   } catch (e) { console.error('[offers auto tick]', e.message); }
+  finally { offersBusy = false; }
 }
 setTimeout(() => { autoOffersTick(); setInterval(autoOffersTick, 60 * 60000).unref(); }, 5 * 60000).unref();
 
@@ -6116,7 +6055,7 @@ async function trafficSync(uid) {
   if (through >= lastDay) return { upToDate: true };
   const live = await fetchLiveList(uid, false);
   let windows = 0, lastErr = null;
-  while (through < lastDay) {
+  while (through < lastDay && !shuttingDown) {
     const from = new Date(through.getTime() + DAY);
     const to = new Date(Math.min(lastDay.getTime(), from.getTime() + 89 * DAY));
     const ids = live.filter(l => !l.start || new Date(l.start).getTime() < to.getTime() + DAY).map(l => String(l.itemId)).filter(Boolean);
@@ -6157,7 +6096,7 @@ async function trafficSync(uid) {
 }
 let trafficBusy = false;
 async function trafficTick() {
-  if (trafficBusy) return; trafficBusy = true;
+  if (trafficBusy || shuttingDown) return; trafficBusy = true;
   try {
     const rows = (await pool.query('SELECT user_id FROM ebay_connections WHERE refresh_enc IS NOT NULL')).rows;
     for (const r of rows) { try { await trafficSync(r.user_id); } catch (e) { console.error('[traffic]', r.user_id, e.message); } }
@@ -6338,8 +6277,6 @@ app.get('/api/returns', requireUser, async (req, res) => {
   try {
     const conn = await getConnection(req.user.id);
     if (!conn || !conn.refresh_enc) return res.json({ connected: false });
-    // const { items, errors } = await loadReturns(req.user.id, req.query.view === 'closed' ? 'closed' : 'open');
-    // res.json({ connected: true, items, errors });
     const { items, errors, disputesNeedScope } = await loadReturns(req.user.id, req.query.view === 'closed' ? 'closed' : 'open');
     const sl = await swapLookup(req.user.id);   // v485
     res.json({ connected: true, items: (items || []).map(x => { const sw = x.itemId ? sl.find(x.orderId, x.itemId) : null; return sw ? Object.assign({}, x, { swap: sw }) : x; }), errors, disputesNeedScope });   // v373
@@ -6369,7 +6306,6 @@ app.get('/api/returns/summary', requireUser, async (req, res) => {
     const c = returnCounts.get(req.user.id);
     if (c && Date.now() - c.at < 300000) return res.json(c.data);
     const { items, errors } = await loadReturns(req.user.id, 'open');
-    // const data = { connected: true, open: items.length, needMe: items.filter(x => x.kind !== 'return' || /SELLER/i.test(x.todo || '') || (x.options || []).length).length, errors };
     const needs = (x) => x.kind === 'return' ? retOnYou(x)   // v500: same rule as the Returns page
       : x.kind === 'cancel' ? !!x.needsMe : x.kind === 'dispute' ? /ACTION_NEEDED/i.test(x.status) : true;   // v373
     const data = { connected: true, open: items.length, needMe: items.filter(needs).length, errors };
@@ -6453,12 +6389,10 @@ function buildTypeStats({ sold, returns, active, starts }) {
   }
   for (const x of returns || []) {
     if (!x.title) returnsNoTitle++;
-    // const r = rows.get((x.title ? partTypeOf(x.title) : null) || 'Unmatched'); r.returned++;
     const rt = (x.title ? partTypeOf(x.title) : null) || 'Unmatched', r = rows.get(rt); r.returned++;
     lists.returned.push({ type: rt, title: x.title || '', reason: x.reason || '', date: x.created || null, orderId: x.orderId || null, itemId: x.itemId || null, id: x.id, amount: x.amount === undefined ? null : x.amount, status: x.status || '' });   // v402
     const why = String(x.reason || 'UNKNOWN'); r.reasons.set(why, (r.reasons.get(why) || 0) + 1);
   }
-  // for (const a of active || []) rows.get(partTypeOf(a.title) || 'Unmatched').listed++;
   for (const a of active || []) { const at = partTypeOf(a.title) || 'Unmatched'; rows.get(at).listed++; lists.listed.push({ type: at, title: a.title || '', itemId: a.itemId || null }); }   // v402
   const r4 = (v) => v === null ? null : Math.round(v * 10000) / 10000;
   const fin = (r) => ({
@@ -6536,13 +6470,9 @@ async function computeTypeStats(userId) {
     returns = r.list.map(x => ({ id: x.id, reason: x.reason, created: x.created, amount: x.amount, status: x.status, orderId: x.orderId, itemId: x.itemId, title: byBoth.get(x.orderId + '|' + x.itemId) || byItem.get(x.itemId) || byOrder.get(x.orderId) || null }));   // v402: + the details the lists show
     if (r.truncated) errors.push('Returns: eBay gave 200 in one list, so there may be more than shown.');
   } catch (e) { errors.push('Returns: ' + e.message); }
-  // let active = null, starts = null;   // v401: one pull for both
-  // try { const s = await listingSnapshot(userId); active = s.active; starts = s.starts; }
-  // catch (e) { errors.push('Listings: ' + e.message); }
   let active = null, starts = null;
   try {
     const act = await myEbayList(userId, 'ActiveList', '');
-    // active = act.map(x => ({ title: x.title })); starts
     active = act.map(x => ({ title: x.title, itemId: x.id })); starts = new Map(); act.forEach(x => { if (x.id && x.start) starts.set(String(x.id), x.start); });
   } catch (e) { errors.push('Listings: ' + e.message); }
   try {   // days to sell: the sold items' listing start (eBay keeps 60 days of sold items here)
@@ -6552,26 +6482,6 @@ async function computeTypeStats(userId) {
   } catch (e) { errors.push('Days to sell: ' + e.message); }
   return Object.assign({ days: 90, generatedAt: new Date().toISOString(), errors, activeCount: active ? active.length : null }, buildTypeStats({ sold, returns, active, starts }));
 }
-// const typeStatsCache = new Map();   // userId → { at, data } | { at, promise } | { at, error }
-// app.get('/api/returns/types', requireUser, async (req, res) => {
-//   try {
-//     const conn = await getConnection(req.user.id);
-//     if (!conn || !conn.refresh_enc) return res.json({ connected: false });
-//     let c = typeStatsCache.get(req.user.id);
-//     if (!c || (req.query.refresh === '1' && !c.promise) || (c.data && Date.now() - c.at > 30 * 60000) || (c.error && Date.now() - c.at > 60000)) {
-//       const promise = computeTypeStats(req.user.id);
-//       c = { at: Date.now(), promise };
-//       typeStatsCache.set(req.user.id, c);
-//       promise.then(data => typeStatsCache.set(req.user.id, { at: Date.now(), data }), e => typeStatsCache.set(req.user.id, { at: Date.now(), error: e.message }));
-//     }
-//     if (c.promise) return res.json({ connected: true, loading: true });   // still asking eBay — the page checks back
-//     if (c.error) { typeStatsCache.delete(req.user.id); throw new Error(c.error); }
-//     res.json(Object.assign({ connected: true }, c.data));
-//   } catch (e) {
-//     console.error('[returns types]', e.message);
-//     res.json({ connected: true, error: 'Couldn’t work out the part types: ' + e.message });
-//   }
-// });
 
 
 // v402: the result is saved in part_type_stats. The page gets the saved copy at once (with its age); a fresh pull runs quietly in the background
@@ -6753,8 +6663,6 @@ app.get('/api/returns/return/:id', requireUser, async (req, res) => {
     const history = (det.responseHistory || []).map(h => ({
       when: dval(h.creationDate), who: h.author || '', what: h.activity || '', note: (h.notes && (h.notes.content || h.notes)) || ''
     }));
-    // res.json({ summary: d && d.summary ? mapReturn(d.summary) : null, history });
-    // res.json({ summary: d && d.summary ? mapReturn(d.summary) : null, history, estimate: returnEstimate(d) });   // v369: + eBay's refund breakdown
     const summary = d && d.summary ? mapReturn(d.summary) : null;
     let fees = null;   // v370: what eBay charged / credited back for this order
     if (summary && summary.orderId) {
@@ -6814,11 +6722,8 @@ app.post('/api/returns/return/:id/decide', requireUser, express.json(), async (r
 app.post('/api/returns/return/:id/refund', requireUser, express.json(), async (req, res) => {
   const amount = parseFloat((req.body || {}).amount);
   const comment = String((req.body || {}).comment || '').trim().slice(0, 1000);
-  // if (!poId(req.params.id) || !(amount > 0)) return res.status(400).json({ error: 'Enter the refund amount.' });
   if (!poId(req.params.id)) return res.status(400).json({ error: 'Bad return number' });   // v369: the amount comes from eBay's estimate
   try {
-    // const money = { value: amount.toFixed(2), currency: 'USD' };
-    // const body = { refundDetail: { itemizedRefundDetail: [{ refundAmount: money, refundFeeType: 'PURCHASE_PRICE' }], totalAmount: money } };
     // v369: refund exactly eBay's breakdown for this return (it refused a single full-amount line)
     const full = await poCall(req.user.id, 'GET', '/return/' + req.params.id + '?fieldgroups=FULL');
     const est = returnEstimate(full);
@@ -7074,7 +6979,7 @@ app.get('/api/diag', requireUser, requireAdmin, async (req, res) => {
         orders: c.orders || 0, newestOrder: c.newest || null, feeLines: c.fee_lines || 0, itemsSaved: c.items_saved || 0
       } : { connected: false },
       keys: {
-        anthropic: !!String(settings.apiKey || '').trim(), model: settings.claudeModel || 'claude-sonnet-4-5',
+        anthropic: !!String(settings.apiKey || '').trim(), model: settings.claudeModel || 'claude-sonnet-5-5',
         ebayApp: !!(String(settings.ebayClientId || '').trim() && String(settings.ebayClientSecret || '').trim()),
         listingToken: !!String(settings.ebayUserToken || '').trim(), listingTokenDaysLeft: daysUntil(settings.ebayTokenExpiry),
         cloudinary: !!(settings.cloudinaryCloudName && settings.cloudinaryApiKey && settings.cloudinaryApiSecret),
@@ -7115,7 +7020,6 @@ app.post('/api/diag/run', requireUser, requireAdmin, async (req, res) => {
   await check('Database', 'Your saved settings, orders and fees', async () => { await pool.query('SELECT 1'); });
   await check('eBay sign-in', 'Everything eBay', async () => {
     if (!ebayOn) return { skip: 'eBay isn\u2019t connected — ⚙ Settings → Admin' };
-    // await getAccessToken(uid);
     accessTokens.delete(uid);   // v328: don't trust the saved copy — ask eBay for a fresh one
     await getAccessToken(uid);
     const d = daysUntil(conn.refresh_expires);
@@ -7134,7 +7038,6 @@ app.post('/api/diag/run', requireUser, requireAdmin, async (req, res) => {
   });
   await check('eBay listings', 'Active page, photos, classic messages, offers', async () => {
     if (!ebayOn) return { skip: 'eBay isn\u2019t connected' };
-    // const id = await myEbayUser(uid);
     // v328: ask eBay every time (myEbayUser remembers the answer, so it couldn't catch a new problem)
     const xml = await tradingCall(uid, 'GetUser', '<DetailLevel>ReturnSummary</DetailLevel>');
     const id = xmlDecode(xmlTag(xmlTag(xml, 'User') || '', 'UserID')) || null;
@@ -7161,10 +7064,9 @@ app.post('/api/diag/run', requireUser, requireAdmin, async (req, res) => {
   await check('Anthropic (AI)', 'Photo scans, titles, Identify Part, AI drafts', async () => {
     const key = String(settings.apiKey || '').trim();
     if (!key) return { skip: 'No key saved — ⚙ Settings → Account' };
-    // await get('https://api.anthropic.com/v1/models?limit=1', { 'x-api-key': key, 'anthropic-version': '2023-06-01' });
     // v328: listing the models only proved the key exists. Send a 1-word test with your model instead —
     // that also catches "credit balance too low" and a retired model name. Costs a tiny fraction of a cent.
-    const model = String(settings.claudeModel || '').trim() || 'claude-sonnet-4-5';
+    const model = String(settings.claudeModel || '').trim() || 'claude-sonnet-5-5';
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
@@ -7238,7 +7140,6 @@ app.post('/api/diag/run', requireUser, requireAdmin, async (req, res) => {
 // Checked at most once an hour unless you press Refresh.
 const ACTIVE_MAX_AGE_MIN = 60;
 const activeChecking = new Set();
-// const xmlTag = (xml, tag) => { const m = new RegExp('<' + tag + '[^>]*>([\\s\\S]*?)</' + tag + '>').exec(xml); return m ? m[1] : null; };
 // v320: the tag name must end there, so <Item> doesn't also match <ItemID>
 const xmlTag = (xml, tag) => { const m = new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>').exec(xml); return m ? m[1] : null; };
 
@@ -7346,7 +7247,6 @@ app.get('/api/listings/daily', requireUser, async (req, res) => {
                    e => listedCache.set(req.user.id, { at: Date.now(), error: e.message }));
     }
     let starts;
-    // if (c.promise) starts = await c.promise.catch(e => { throw e; });
     if (c.promise) return res.json({ connected: true, loading: true });   // v375: still asking eBay — the page checks back
     else if (c.error) { listedCache.delete(req.user.id); throw new Error(c.error); }
     else starts = c.data;
@@ -7432,7 +7332,6 @@ app.get('/api/listings/summary', requireUser, async (req, res) => {
 const DASHBOARD = path.join(__dirname, 'dashboard.html');
 const LISTING = path.join(__dirname, 'index.html');
 const HOME = path.join(__dirname, 'home.html');            // v316
-// const LISTINGS = path.join(__dirname, 'listings.html');    // v316
 const ACTIVE = path.join(__dirname, 'active.html');        // v318: was listings.html
 const ORDERS = path.join(__dirname, 'orders.html');        // v319
 const MESSAGES = path.join(__dirname, 'messages.html');    // v321
@@ -7442,71 +7341,58 @@ const DRAFTS_PAGE = path.join(__dirname, 'drafts.html');      // v422
 const DIAGNOSTICS = path.join(__dirname, 'diagnostics.html');   // v327
 const PERFORMANCE = path.join(__dirname, 'performance.html');   // v511
 
-// app.get('/', (req, res) => res.sendFile(DASHBOARD));
 // v316: Home is the landing page; the sales dashboard is /sales
-app.get('/', (req, res) => res.sendFile(HOME));
-app.get(['/sales', '/sales/'], (req, res) => res.sendFile(DASHBOARD));
-// app.get(['/listings', '/listings/'], (req, res) => res.sendFile(LISTINGS));
-app.get(['/active', '/active/'], (req, res) => res.sendFile(ACTIVE));                     // v318
-app.get(['/orders', '/orders/'], (req, res) => res.sendFile(ORDERS));                     // v319
-app.get(['/messages', '/messages/'], (req, res) => res.sendFile(MESSAGES));               // v321
-app.get(['/messages/classic'], (req, res) => res.sendFile(MESSAGES_CLASSIC));             // v322
-app.get(['/drafts', '/drafts/'], (req, res) => res.sendFile(DRAFTS_PAGE));                   // v422
-app.get(['/performance', '/performance/'], (req, res) => res.sendFile(PERFORMANCE));          // v511
-app.get(['/returns', '/returns/'], (req, res) => res.sendFile(RETURNS));                  // v324
+app.get('/', sendPage(HOME));
+app.get(['/sales', '/sales/'], sendPage(DASHBOARD));
+app.get(['/active', '/active/'], sendPage(ACTIVE));                     // v318
+app.get(['/orders', '/orders/'], sendPage(ORDERS));                     // v319
+app.get(['/messages', '/messages/'], sendPage(MESSAGES));               // v321
+app.get(['/messages/classic'], sendPage(MESSAGES_CLASSIC));             // v322
+app.get(['/drafts', '/drafts/'], sendPage(DRAFTS_PAGE));                   // v422
+app.get(['/performance', '/performance/'], sendPage(PERFORMANCE));          // v511
+app.get(['/returns', '/returns/'], sendPage(RETURNS));                  // v324
 app.get(['/returns.html'], (req, res) => res.redirect(301, '/returns'));                  // v324
-app.get(['/diagnostics', '/diagnostics/'], (req, res) => res.sendFile(DIAGNOSTICS));      // v327 (the page itself checks you're the admin)
+app.get(['/diagnostics', '/diagnostics/'], sendPage(DIAGNOSTICS));      // v327 (the page itself checks you're the admin)
 app.get(['/diagnostics.html'], (req, res) => res.redirect(301, '/diagnostics'));          // v327
 app.get(['/listings', '/listings/'], (req, res) => res.redirect(301, '/active'));         // v318: old address
-app.get(['/list', '/list/'], (req, res) => res.sendFile(LISTING));
+app.get(['/list', '/list/'], sendPage(LISTING));
 // Old links and bookmarks to the file names still work
 app.get(['/index.html'], (req, res) => res.redirect(301, '/list'));
-// app.get(['/dashboard', '/dashboard.html'], (req, res) => res.redirect(301, '/'));
 app.get(['/dashboard', '/dashboard.html'], (req, res) => res.redirect(301, '/sales'));   // v316
 app.get(['/home.html'], (req, res) => res.redirect(301, '/'));                           // v316
-// app.get(['/listings.html'], (req, res) => res.redirect(301, '/listings'));               // v316
 app.get(['/listings.html', '/active.html'], (req, res) => res.redirect(301, '/active'));  // v318
 app.get(['/orders.html'], (req, res) => res.redirect(301, '/orders'));                    // v319
 app.get(['/messages.html'], (req, res) => res.redirect(301, '/messages'));                // v321
 
 // v301 sent every unknown address to the listing tool:
-// const INDEX = path.join(__dirname, 'index.html');
-// app.get('*', (req, res) => {
-//   if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Not found' });
-//   res.sendFile(INDEX);
-// });
 app.get('*', (req, res) => {
   if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Not found' });
   res.redirect('/');   // anything else goes to the dashboard
 });
 
+// v521: last stop for any error in a request: log it and answer, never crash
+app.use((err, req, res, next) => {   // eslint-disable-line no-unused-vars
+  console.error('[request]', req.method, req.path, (err && err.message) || err);
+  if (res.headersSent) return;
+  if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'That was too big to send' });
+  if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Could not read that request' });
+  res.status(500).json({ error: 'Server error: ' + String((err && err.message) || err).slice(0, 200) });
+});
+// v521: on a deploy Railway sends SIGTERM: stop taking requests, let a running offers/views job finish (up to 20 s), then exit
+let httpServer = null;
+function shutDown(sig) {
+  if (shuttingDown) return; shuttingDown = true;
+  console.log('[shutdown] ' + sig + ' — finishing up');
+  try { if (httpServer) httpServer.close(); } catch (e) { /* already closed */ }
+  const t0 = Date.now();
+  const wait = () => {
+    if ((!offersBusy && !trafficBusy) || Date.now() - t0 > 20000) pool.end().catch(() => {}).finally(() => process.exit(0));
+    else setTimeout(wait, 250);
+  };
+  wait();
+}
+process.on('SIGTERM', () => shutDown('SIGTERM'));
+process.on('SIGINT', () => shutDown('SIGINT'));
 setupDatabase()
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v389 listening on ' + PORT)))   // v399: version in the startup log updated
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v399 listening on ' + PORT)))   // v400: version in the startup log
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v400 listening on ' + PORT)))   // v401: version in the startup log
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v401 listening on ' + PORT)))   // v402: version in the startup log
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v402 listening on ' + PORT)))   // v404: version in the startup log
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v404 listening on ' + PORT)))   // v405: version in the startup log
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v405 listening on ' + PORT)))   // v406: version in the startup log
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v406 listening on ' + PORT)))   // v408: version in the startup log
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v408 listening on ' + PORT)))   // v409: version in the startup log
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v409 listening on ' + PORT)))   // v410
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v410 listening on ' + PORT)))   // v411
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v411 listening on ' + PORT)))   // v412
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v412 listening on ' + PORT)))   // v413
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v413 listening on ' + PORT)))   // v414
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v414 listening on ' + PORT)))   // v415
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v415 listening on ' + PORT)))   // v416
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v416 listening on ' + PORT)))   // v417
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v417 listening on ' + PORT)))   // v418
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v418 listening on ' + PORT)))   // v419
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v419 listening on ' + PORT)))   // v420
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v420 listening on ' + PORT)))   // v421
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v421 listening on ' + PORT)))   // v422
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v422 listening on ' + PORT)))   // v425
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v425 listening on ' + PORT)))   // v426
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v426 listening on ' + PORT)))   // v427
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v427 listening on ' + PORT)))   // v428
-  // .then(() => app.listen(PORT, () => console.log('PartsLister Pro v428 listening on ' + PORT)))   // v429
-  .then(() => app.listen(PORT, () => console.log('QPUD Lister v519 listening on ' + PORT)))
+  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v523 listening on ' + PORT)); })
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });
