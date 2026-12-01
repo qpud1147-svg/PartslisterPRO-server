@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v513</title>
+<title>QPUD Lister v514</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -981,7 +981,7 @@
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v513</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v514</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1899,6 +1899,12 @@
           <button type="button" onclick="pigSpotAdd('')" style="margin-top:4px;background:none;border:1px solid var(--border);border-radius:4px;color:var(--muted);font-size:11px;padding:3px 10px;cursor:pointer;">+ Add</button>
           <div style="font-size:10px;color:var(--muted);margin-top:4px;">For old listings titled differently. Each one is an exact phrase — whole words, upper or lower case doesn't matter. "Pigtail" doesn't catch "Pigtails"; add both if you want both.</div>
         </div>
+        <div class="field" style="margin-top:8px;">   <!-- v514 -->
+          <label>Pigtail description</label>
+          <textarea id="pigtail-desc-input" rows="3" style="width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:8px;font-family:inherit;font-size:13px;resize:vertical;"></textarea>
+          <div style="font-size:10px;color:var(--muted);margin-top:4px;">List Pigtail puts this in the description. Leave it empty to keep your normal description.</div>
+          <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;text-transform:none;letter-spacing:0;cursor:pointer;"><input type="checkbox" id="pigtail-photo-input"> Add the part's photo as the 2nd photo, marked "PLUGS FIT THIS PART / PART NOT INCLUDED"</label>
+        </div>
         <div class="field" style="margin-top:8px;">
           <label>Pigtail filler keywords</label>
           <textarea id="pigtail-keywords-input" rows="2" placeholder="OEM, plug, plugs, pigtail, connector, harness, wire, wires, wiring" style="width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:6px 8px;font-size:12px;resize:vertical;"></textarea>
@@ -2504,6 +2510,7 @@ function _handlePhotosNow(files) {
   const newFiles = Array.from(files).filter(f => !existingNames.has(f.name + '|' + f.size));
   if (newFiles.length === 0) return;
   uploadedFiles = uploadedFiles.concat(newFiles);
+  _pigExampleKeepSecond();   // v514
   if (document.activeElement) document.activeElement.blur();
   lockScroll(window.scrollY);
   renderPhotoStrip();
@@ -3149,7 +3156,7 @@ function rerunOCR() {
 // ─── SMART OCR - Scan all photos and identify sticker types ──────────────────
 async function runOCR() {
   if (!settings.apiKey) { showNotif('⚠ Add your API key in Settings first', true); return; }
-  if (uploadedFiles.length === 0) return;
+  if (!uploadedFiles.some(f => !f._pigExample)) return;   // v514: the pigtail example photo isn't scanned
 
   const box = document.getElementById('ai-result-box');
   // v428: progress bar — real progress while the photos are prepared, then a steady creep while the AI reads them (it gives no progress report)
@@ -3163,7 +3170,7 @@ async function runOCR() {
   if (_gst) _gst.textContent = 'Scanning Photos';
 
   try {
-    const filesToScan = uploadedFiles;
+    const filesToScan = uploadedFiles.filter(f => !f._pigExample);   // v514
     const imageContents = [];
     const examples = settings.stickerExamples || {};
     const answers  = settings.stickerAnswers  || {};
@@ -3267,18 +3274,19 @@ async function runOCR() {
       // Only fires if a part number was actually found AND Claude returned a valid index
       try {
         const idx = parsed.partNumberPhotoIndex;
-        if (cleanPN && typeof idx === 'number' && idx >= 0 && idx < uploadedFiles.length) {
+        const _scanned = uploadedFiles.filter(f => !f._pigExample);   /* v514: idx counts the scanned photos */
+        if (cleanPN && typeof idx === 'number' && idx >= 0 && idx < _scanned.length) {
           const reader = new FileReader();
           reader.onload = e => {
             // v265: remember the part-number photo so it can be re-opened if an
             // eBay search returns nothing, instead of hunting for it again.
             window._pnPhotoDataUrl = e.target.result;
-            window._pnPhotoIdx = idx;
-            window._pnPhotoFile = uploadedFiles[idx];   // v270: survives reordering
+            window._pnPhotoIdx = uploadedFiles.indexOf(_scanned[idx]);
+            window._pnPhotoFile = _scanned[idx];   // v270: survives reordering
             renderPhotoStrip();                          // repaint with the highlight
             openLightbox(e.target.result);
           };
-          reader.readAsDataURL(uploadedFiles[idx]);
+          reader.readAsDataURL(_scanned[idx]);
         }
       } catch(e) { /* non-critical */ }
     }
@@ -5609,7 +5617,7 @@ async function launchToEbay() {
       _relaunchEndOld(itemIdMatch[1]);   // v432: the old listing ends only after this one is live (v519: and the new one remembers it)
       // v281: success popup removed — the item ID already shows on the
       // status line right under the progress bar.
-      savePigtailHistory(); saveOtherSideHistory(); _countListing();   // v301
+      savePigtailHistory(photoUrls[0]); saveOtherSideHistory(); _countListing();   // v301, v514
       const _launchedDraft = window._draftId;   // v396: the draft this listing came from
       // Give the bar time to visibly fill to 100% and turn green, and the
       // "Live on eBay" line time to register, before the form is cleared.
@@ -5810,7 +5818,7 @@ async function saveToDraft() {
       _launchProgressEnd(true);   // v399
       if (_yoloPriceVal > 0) yoloSave(itemIdMatch[1], title, skuBin, _normalPrice, price);   // v429
       _relaunchEndOld(itemIdMatch[1]);   // v437: scheduled listings end the old one right away
-      savePigtailHistory(); saveOtherSideHistory(); _countListing();   // v301
+      savePigtailHistory(photoUrls[0]); saveOtherSideHistory(); _countListing();   // v301, v514
       const _scheduledDraft = window._draftId;   // v396
       await new Promise(r => setTimeout(r, 1100));   // v399: let the bar fill and turn green, like Launch
       resetForm();
@@ -6141,6 +6149,8 @@ function openSettings() {
   if (document.getElementById('pigtail-spot-list')) { document.getElementById('pigtail-spot-list').textContent = ''; (settings.pigtailSpotWords || []).forEach(w => pigSpotAdd(w)); }
   if (document.getElementById('pigtail-shipping-input')) document.getElementById('pigtail-shipping-input').value = settings.pigtailShippingPolicyId || '';
   if (document.getElementById('exact-exclude-input')) document.getElementById('exact-exclude-input').value = settings.exactExcludeWords === undefined ? DEFAULT_EXACT_EXCLUDE : settings.exactExcludeWords;   // v470
+  if (document.getElementById('pigtail-desc-input')) document.getElementById('pigtail-desc-input').value = settings.pigtailDescription === undefined ? DEFAULT_PIGTAIL_DESC : settings.pigtailDescription;   // v514
+  if (document.getElementById('pigtail-photo-input')) document.getElementById('pigtail-photo-input').checked = settings.pigtailExamplePhoto !== false;   // v514
   if (document.getElementById('pigtail-keywords-input')) document.getElementById('pigtail-keywords-input').value = settings.pigtailKeywords === undefined ? DEFAULT_PIGTAIL_FILLERS : settings.pigtailKeywords;   // v468
   if (document.getElementById('dim-padding-input')) {
     const pad = settings.dimPadding !== undefined ? settings.dimPadding : 20;
@@ -6214,6 +6224,8 @@ function saveSettings() {
   settings.pigtailShippingPolicyId = document.getElementById('pigtail-shipping-input') ? document.getElementById('pigtail-shipping-input').value.trim() : '';
   if (document.getElementById('exact-exclude-input')) settings.exactExcludeWords = document.getElementById('exact-exclude-input').value.trim();   // v470
   if (document.getElementById('pigtail-keywords-input')) settings.pigtailKeywords = document.getElementById('pigtail-keywords-input').value.trim();
+  if (document.getElementById('pigtail-desc-input')) settings.pigtailDescription = document.getElementById('pigtail-desc-input').value.trim();   // v514
+  if (document.getElementById('pigtail-photo-input')) settings.pigtailExamplePhoto = document.getElementById('pigtail-photo-input').checked;   // v514
   settings.dimPadding       = document.getElementById('dim-padding-input') ? parseInt(document.getElementById('dim-padding-input').value) : 20;
   const _selRound = document.querySelector('input[name="dim-rounding"]:checked');
   settings.dimRounding = _selRound ? _selRound.value : 'none';
@@ -6692,7 +6704,7 @@ function _attachThumb(entry, file) {
 function _histThumbHtml(e) {
   return e && e.thumb ? `<img src="${e.thumb}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:4px;flex-shrink:0;border:1px solid var(--border);">` : `<div style="width:36px;height:36px;border-radius:4px;flex-shrink:0;background:var(--surface);border:1px solid var(--border);"></div>`;
 }
-function savePigtailHistory() {
+function savePigtailHistory(firstPhotoUrl) {
   const title = document.getElementById('listing-title').value.trim();
   const yearRange = document.getElementById('year-range').value.trim();
   const make  = document.getElementById('make').value.trim();
@@ -6708,7 +6720,7 @@ function savePigtailHistory() {
   const inputs = Array.from(document.querySelectorAll('.interchange-input')).map(i => i.value.trim());   // v468: keep each box's slot
   if (!title && !pn) return; // nothing worth saving
   const label = pn || title.slice(0, 40);
-  const entry = { label, title, yearRange, make, model, pn, pnDisplay, price, categoryId, categoryName, keywords: inputs };
+  const entry = { label, title, yearRange, make, model, pn, pnDisplay, price, categoryId, categoryName, keywords: inputs, photo: firstPhotoUrl || '' };   // v514: + the main photo, for the pigtail's 2nd photo
   // Keep last 3, most recent first, dedupe by label
   const idx = pigtailHistory.findIndex(e => e.label === label);
   if (idx >= 0) pigtailHistory.splice(idx, 1);
@@ -6737,6 +6749,56 @@ function togglePigtailMenu() {
   menu.style.display = 'block';
 }
 
+// v514: List Pigtail's 2nd photo — the part's main photo with a dark strip top and bottom:
+// "PLUGS FIT THIS PART" (white) and "PART NOT INCLUDED" (red). It stays 2nd when you add your pigtail photos,
+// and the scan skips it.
+const DEFAULT_PIGTAIL_DESC = 'Plugs only. The part in the second photo is NOT included, it is only shown so you can see what these plugs fit. Please match the plugs to your part before buying.';
+async function _pigStamp(source) {
+  let blob = source;
+  if (typeof source === 'string') { const r = await fetch(source); if (!r.ok) throw new Error('photo ' + r.status); blob = await r.blob(); }
+  const bmp = await createImageBitmap(blob);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const W = Math.round(bmp.width * k), H = Math.round(bmp.height * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.drawImage(bmp, 0, 0, W, H); if (bmp.close) bmp.close();
+  try { await document.fonts.load('800 80px Inter'); } catch (e) { /* falls back to Arial */ }
+  const font = (px) => '800 ' + px + 'px Inter, "Arial Black", Arial, sans-serif';
+  const fit = (text, maxW, px) => { g.font = font(px); while (px > 8 && g.measureText(text).width > maxW) { px -= 2; g.font = font(px); } return px; };
+  const RED = '#ff3b30', line = Math.max(3, Math.round(H * 0.0055));
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const th = Math.round(H * 0.13);
+  g.fillStyle = 'rgba(0,0,0,0.84)'; g.fillRect(0, 0, W, th);
+  g.fillStyle = RED; g.fillRect(0, th - line, W, line);
+  fit('PLUGS FIT THIS PART', W * 0.9, Math.round(th * 0.58)); g.fillStyle = '#fff'; g.fillText('PLUGS FIT THIS PART', W / 2, (th - line) / 2);
+  const bh = Math.round(H * 0.17), y0 = H - bh;
+  g.fillStyle = 'rgba(0,0,0,0.84)'; g.fillRect(0, y0, W, bh);
+  g.fillStyle = RED; g.fillRect(0, y0, W, line);
+  fit('PART NOT INCLUDED', W * 0.92, Math.round(bh * 0.62)); g.fillStyle = RED; g.fillText('PART NOT INCLUDED', W / 2, y0 + line + (bh - line) / 2);
+  const out = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
+  const f = new File([out], 'pigtail-example.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+  f._pigExample = true;
+  return f;
+}
+function _pigExampleKeepSecond() {
+  const i = uploadedFiles.findIndex(f => f && f._pigExample);
+  if (i < 0) return;
+  const want = uploadedFiles.length > 1 ? 1 : 0;
+  if (i !== want) { const [f] = uploadedFiles.splice(i, 1); uploadedFiles.splice(want, 0, f); }
+}
+async function _pigAddExample(source) {
+  try {
+    showNotif('Making the example photo…');
+    const f = await _pigStamp(source);
+    uploadedFiles = uploadedFiles.filter(x => !x._pigExample);
+    uploadedFiles.push(f); _pigExampleKeepSecond();
+    renderPhotoStrip();
+    showNotif('✓ Pigtail listing ready — example photo added as #2. Add your pigtail photos and launch');
+  } catch (e) {
+    console.warn('pigtail example photo', e);
+    showNotif('Couldn’t make the example photo (' + e.message + ') — add photos and launch', true);
+  }
+}
 function applyPigtail(historyIndex) {
   document.getElementById('pigtail-menu').style.display = 'none';
 
@@ -6762,6 +6824,10 @@ function applyPigtail(historyIndex) {
     };
   }
 
+  // v514: the part's main photo for the 2nd photo — the saved link from the launched listing, or the first photo in the form
+  const _pigPhotoSrc = settings.pigtailExamplePhoto === false ? null
+    : (historyIndex !== null && pigtailHistory[historyIndex]) ? (pigtailHistory[historyIndex].photo || null)
+    : (uploadedFiles.find(f => !f._pigExample) || null);
   // Build pigtail title in order: [emoji] [firstYr] [lastYr] Plugs for [body]
   // Max 78 chars total.
   const pigYrRangeForTitle = (src.yearRange || '').match(/(\d{4})[^\d]*(\d{4})/);
@@ -6884,6 +6950,10 @@ function applyPigtail(historyIndex) {
     topUpInterchangeFromList(settings.pigtailKeywords === undefined ? DEFAULT_PIGTAIL_FILLERS : settings.pigtailKeywords, pigtailTitle);
 
     showNotif('✓ Pigtail listing ready — add photos and launch');
+    // v514: pigtail description, and the marked photo of the part as #2
+    { const _pd = settings.pigtailDescription === undefined ? DEFAULT_PIGTAIL_DESC : settings.pigtailDescription; const _db = document.getElementById('description-box'); if (_pd && _db) _db.value = _pd; }
+    if (_pigPhotoSrc) _pigAddExample(_pigPhotoSrc);
+    else if (settings.pigtailExamplePhoto !== false && historyIndex !== null) showNotif('✓ Pigtail listing ready — no saved photo for this one (listed before the example photo was added)');
 
     // Apply pigtail price and shipping presets if configured
     if (settings.pigtailPrice) {
