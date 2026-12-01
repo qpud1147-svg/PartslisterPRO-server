@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v517</title>
+<title>QPUD Lister v519</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -981,7 +981,7 @@
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v517</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v519</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1908,10 +1908,11 @@
         <hr>
         <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;">Description Presets</div>
         <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">Save up to 5 description templates with a short name. Check ✓ to set one as the default loaded automatically on each listing.</p>
-        <div style="display:grid;grid-template-columns:130px 1fr 48px auto;gap:4px;margin-bottom:4px;">
+        <div style="display:grid;grid-template-columns:130px 1fr 48px 40px auto;gap:4px;margin-bottom:4px;">
           <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Name</span>
           <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Description Text</span>
           <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Emoji</span>
+          <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;" title="Put the name at the start of the title (after the emoji), e.g. Cracked, Broken Tab">Title</span>
           <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Default</span>
         </div>
         <div id="description-presets-list" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -4346,6 +4347,7 @@ function populateFields(d) {
     }
     document.getElementById('listing-title').value = title;
     updateTitleCount();
+    window._titleFlawApplied = ''; window._flawSpill = null; if (window._activeDescFlaw) _applyEmojiToTitle();   // v519: the preset's name at the start
     // Use scraped eBay category as primary source of truth
     // suggestCategoryFromTitle is preserved below but disabled for this version (testing scraped categories)
     if (d.categoryId) {
@@ -5333,7 +5335,7 @@ async function regenListing() {
     if (!m) throw new Error('No JSON in response');
     const parsed = JSON.parse(m[0]);
 
-    if (parsed.title) { document.getElementById('listing-title').value = fitTitle(parsed.title.replace(/\s{2,}/g, ' ').trim(), getActiveEmoji() ? 78 : 80); updateTitleCount(); }   // v500: never over the limit, whole words only
+    if (parsed.title) { document.getElementById('listing-title').value = fitTitle(parsed.title.replace(/\s{2,}/g, ' ').trim(), getActiveEmoji() ? 78 : 80); updateTitleCount(); if (window._activeDescFlaw) _applyEmojiToTitle(); }   // v500: never over the limit, whole words only; v519: + the preset's name
     if (parsed.partType && document.getElementById('part-type')) document.getElementById('part-type').value = parsed.partType;
     if (parsed.make && document.getElementById('make')) document.getElementById('make').value = parsed.make;
     if (parsed.model && document.getElementById('model')) document.getElementById('model').value = parsed.model;
@@ -6563,11 +6565,12 @@ function renderDescriptionPresetsList() {
   list.innerHTML = '';
   presets.slice(0, 5).forEach((p, i) => {
     const row = document.createElement('div');
-    row.style.cssText = 'display:grid;grid-template-columns:130px 1fr 48px auto;gap:6px;align-items:start;';
+    row.style.cssText = 'display:grid;grid-template-columns:130px 1fr 48px 40px auto;gap:6px;align-items:start;';
     row.innerHTML = `
       <input type="text" class="desc-preset-name" placeholder="e.g. Standard" value="${(p.name||'').replace(/"/g,'&quot;')}" style="font-size:12px;align-self:start;margin-top:2px;">
       <textarea class="desc-preset-text" rows="3" placeholder="Description text..." style="font-size:12px;resize:vertical;line-height:1.4;">${p.text||''}</textarea>
       <input type="text" class="desc-preset-emoji" placeholder="" value="${(p.emoji||'').replace(/"/g,'&quot;')}" style="font-size:16px;text-align:center;padding:4px;width:100%;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);align-self:start;margin-top:2px;" maxlength="4" title="Emoji to prefix title (overrides Settings emoji)">
+      <input type="checkbox" class="desc-preset-intitle" ${p.inTitle ? 'checked' : ''} title="Put the name at the start of the title (first ${FLAW_MAX} characters)" style="accent-color:var(--accent);width:16px;height:16px;cursor:pointer;margin:6px auto 0;">
       <input type="radio" name="desc-default" id="dd-${i}" ${p.isDefault ? 'checked' : ''} onchange="setDescriptionDefault(${i})" style="accent-color:var(--accent);width:16px;height:16px;cursor:pointer;margin-top:6px;">
     `;
     list.appendChild(row);
@@ -6586,10 +6589,12 @@ function readDescriptionPresetsList() {
   const texts  = document.querySelectorAll('.desc-preset-text');
   const emojis = document.querySelectorAll('.desc-preset-emoji');
   const radios = document.querySelectorAll('input[name="desc-default"]');
+  const inTitle = document.querySelectorAll('.desc-preset-intitle');   // v519
   return Array.from(names).map((inp, i) => ({
     name:      inp.value.trim(),
     text:      texts[i] ? texts[i].value : '',
     emoji:     emojis[i] ? emojis[i].value.trim() : '',
+    inTitle:   inTitle[i] ? inTitle[i].checked : false,
     isDefault: radios[i] ? radios[i].checked : false
   }));
 }
@@ -6617,15 +6622,52 @@ function populateDescriptionDropdown() {
   if (defIdx >= 0) sel.value = defIdx;
 }
 
+// v519: a description preset with "Title" ticked puts its name at the start of the title, after the emoji
+// ("🏆 Cracked 2014-2016 Jeep …"). The name is cut to FLAW_MAX characters. Title words that no longer fit
+// move to the 3rd Interchange box, so buyers still find the listing by them.
+const FLAW_MAX = 15;
+function _flawWord(p) {
+  if (!p || !p.inTitle) return '';
+  let n = String(p.name || '').replace(/\s+/g, ' ').trim();
+  if (n.length > FLAW_MAX) n = (n.slice(0, FLAW_MAX + 1).replace(/\s\S*$/, '') || n.slice(0, FLAW_MAX)).trim();
+  return n;
+}
 function _applyEmojiToTitle() {
   const titleEl = document.getElementById('listing-title');
   if (!titleEl || !titleEl.value.trim()) return;
   const emoji = getActiveEmoji();
   // Strip any leading emoji block regardless of which specific emoji was applied before
-  const title = titleEl.value
+  let title = titleEl.value
     .replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}]+\s*/gu, '')
     .trim();
-  titleEl.value = (emoji ? fitTitle(emoji + ' ' + title, 78) : fitTitle(title, 80));
+  // v519: take off the name a preset put in front before (or the one about to go in), then put the current one in
+  const flaw = window._activeDescFlaw || '';
+  [window._titleFlawApplied, flaw].forEach(w => { if (w && title.toLowerCase().startsWith(w.toLowerCase() + ' ')) title = title.slice(w.length).trim(); });
+  window._titleFlawApplied = flaw;
+  // words an earlier name pushed out go back on the end of the title (and out of box 3) before fitting again
+  const box3 = document.querySelectorAll('.interchange-input')[2], sp = window._flawSpill;
+  if (sp && sp.words.length) {
+    title = (title + ' ' + sp.words.join(' ')).trim();
+    if (box3 && sp.added.length) { let bw = box3.value.split(/\s+/).filter(Boolean); sp.added.forEach(w => { const k = bw.lastIndexOf(w); if (k >= 0) bw.splice(k, 1); }); box3.value = bw.join(' '); if (typeof updateInterchangeCount === 'function') updateInterchangeCount(box3); }
+  }
+  window._flawSpill = null;
+  const max = emoji ? 78 : 80, head = (emoji ? emoji + ' ' : '') + (flaw ? flaw + ' ' : '');
+  if (flaw && (head + title).length > max) {
+    const words = title.split(/\s+/), spill = [];
+    while (words.length && (head + words.join(' ')).length > max) spill.unshift(words.pop());
+    title = words.join(' ');
+    const box = box3, added = [];
+    if (box && spill.length) {
+      const have = new Set((box.value + ' ' + head + title).toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, '')).filter(Boolean));
+      let v = box.value.trim();
+      spill.forEach(w => { const k = w.toLowerCase().replace(/[^a-z0-9]/g, ''); if (k && !have.has(k) && (v + ' ' + w).trim().length <= 65) { v = (v + ' ' + w).trim(); have.add(k); added.push(w); } });
+      box.value = v; if (typeof updateInterchangeCount === 'function') updateInterchangeCount(box);
+    }
+    window._flawSpill = { words: spill, added };
+    titleEl.value = (head + title).trim();
+  } else {
+    titleEl.value = flaw ? fitTitle(head + title, max) : (emoji ? fitTitle(emoji + ' ' + title, 78) : fitTitle(title, 80));
+  }
   updateTitleCount();
 }
 
@@ -6645,6 +6687,7 @@ function applyDescriptionPreset(idx) {
   document.getElementById('description-box').value = p.text;
   // Override title emoji if this preset has one
   window._activeDescEmoji = p.emoji || '';
+  window._activeDescFlaw = _flawWord(p);   // v519
   // Live-update the title prefix emoji
   _applyEmojiToTitle();
 }
@@ -6655,7 +6698,8 @@ function applyDefaultDescription() {
   if (def) {
     document.getElementById('description-box').value = def.text;
     window._activeDescEmoji = def.emoji || '';
-  }
+    window._activeDescFlaw = _flawWord(def);   // v519
+  } else window._activeDescFlaw = '';
 }
 
 // Close shipping dropdown when clicking outside
@@ -6777,7 +6821,7 @@ async function _pigStamp(source) {
   const bh = Math.round(H * 0.17), y0 = H - bh;
   g.fillStyle = 'rgba(0,0,0,0.84)'; g.fillRect(0, y0, W, bh);
   g.fillStyle = RED; g.fillRect(0, y0, W, line);
-  fit('PART NOT INCLUDED', sq * 0.86, Math.round(bh * 0.62)); g.fillStyle = RED; g.fillText('PART NOT INCLUDED', W / 2 - sq * 0.05, y0 + line + (bh - line) / 2);
+  fit('PART NOT INCLUDED', (W * 0.81 + sq * 0.86) / 2, Math.round(bh * 0.62)); g.fillStyle = RED; g.fillText('PART NOT INCLUDED', W / 2 - W * 0.025, y0 + line + (bh - line) / 2);   /* v518: halfway between the first size and the smaller one */
   const out = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
   const f = new File([out], 'pigtail-example.jpg', { type: 'image/jpeg', lastModified: Date.now() });
   f._pigExample = true;
