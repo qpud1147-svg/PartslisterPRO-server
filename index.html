@@ -282,8 +282,8 @@
     grid-template-rows: repeat(2, auto);
     gap: 5px;
     margin-top: 8px;
-    padding: 5px 5px 0;   /* v526: room for the corner ✕ so the right-most one isn't cut off */
   }
+  .card:has(#photo-strip) { overflow: visible; }   /* v526: the right-most photo's ✕ can poke out over the edge instead of being cut off */
   .photo-thumb-wrap { min-width: 0; }
   .photo-thumb {
     width: 56px;
