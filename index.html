@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v527</title>
+<title>QPUD Lister v528</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -996,7 +996,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v527</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v528</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -2268,7 +2268,7 @@ function fitTitle(t, max) {
 // v522: developer mode — an i next to the Listing Tool's buttons explains what each one does behind the scenes
 const DEV_INFO = {
   'photo-count-label': 'The line under each photo shows which model looked at it last: teal = Haiku only sorted it, orange = Sonnet read it, violet = Opus read it. A photo with no line wasn\'t scanned (the Pigtail example photo is never scanned).',
-  'scan-btn': 'Reads the photos for the part number, SKU, bin, vehicle sticker, part name and a box size guess. With more than 4 photos, the simple model (Haiku) first looks at small copies of every photo and picks the overview photo and the ones with labels or stickers. Your main model (Sonnet) then reads only those, at full size. If it finds no part number, it reads the rest too. The instructions and sticker examples are cached by Anthropic for 5 minutes, so scans close together cost less. Each step\'s model and tokens are logged in the browser console (F12). After a scan, a purple line shows under the button: pressing Scan again on the same photos reads the photos the last scan read with Opus 5.5 instead (about twice Sonnet\'s price). Add or remove a photo and it goes back to a normal scan.',
+  'scan-btn': 'Reads the photos for the part number, SKU, bin, vehicle sticker, part name and a box size guess. With more than 4 photos, the simple model (Haiku) first looks at small copies of every photo and picks the overview photo and the ones with labels or stickers. Your main model (Sonnet) then reads only those, at full size. The instructions and sticker examples are cached by Anthropic for 5 minutes, so scans close together cost less. Each step\'s model and tokens are logged in the browser console (F12). After a scan, a purple line shows under the button: pressing Scan again on the same photos reads the photos the last scan read with Opus 5.5 instead (about twice Sonnet\'s price). Add or remove a photo and it goes back to a normal scan.',
   'identify-part-btn': 'Uploads the first photo to Cloudinary so Google Lens (through SerpApi) can look it up. Your main model then looks at the photo and the Lens results and suggests up to 3 year / make / model fits. Nothing is filled in until you click one.',
   'mode-np-btn': 'Has Part Number: the searches use the part number. No Part Number: they use the vehicle, the part name and the location instead.',
   'amend-vehicle-btn': 'The simple model (Haiku) fixes the spelling of the year, make and model you typed. Text only, no photos.',
@@ -3388,20 +3388,7 @@ async function runOCR(opts) {
     try { parsed = await _ask(imageContents, 600, _use, _model, _pick.map(i => filesToScan[i])); } finally { clearInterval(_scanTimer); }
     window._lastReadFiles = _pick.map(i => filesToScan[i]);   // v522: what Rescan with Opus reads
 
-    // v521: safety net — no part number in the chosen photos: read the rest too
-    if (!parsed.partNumber && _pick.length < _n && !opts.opus) {
-      const rest = _all.filter(i => !_pick.includes(i));
-      _scanSet(40, 'No part number yet, checking the other ' + rest.length + ' photo' + (rest.length === 1 ? '' : 's') + '...');
-      const more = await _readBlocks(rest, 40, 50);
-      _scanTimer = _startCreep(50, 'Reading ' + rest.length + ' more photo' + (rest.length === 1 ? '' : 's') + '...');
-      try {
-        const p2 = await _ask(more, 600, undefined, null, rest.map(i => filesToScan[i]));
-        window._lastReadFiles = window._lastReadFiles.concat(rest.map(i => filesToScan[i]));
-        if (p2.partNumber) ['partNumber', 'partNumberAlt', 'partNumberAlt2', 'partNumberPhotoIndex'].forEach(k => { parsed[k] = p2[k]; });
-        ['sku', 'bin', 'year', 'make', 'model', 'partDesc'].forEach(k => { if (!parsed[k] && p2[k]) parsed[k] = p2[k]; });
-      } catch (e) { console.warn('[scan] second look failed', e); }
-      finally { clearInterval(_scanTimer); }
-    }
+    // v528: no second look — if the photos Haiku picked show no part number, the part has none
     _scanSet(100);   // v428
     window._lastScanAll = filesToScan.slice(); _scanBtnState();   // v523: the next Scan of these same photos uses Opus
 
