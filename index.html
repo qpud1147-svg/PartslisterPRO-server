@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v522</title>
+<title>QPUD Lister v523</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -957,7 +957,11 @@ body.dev-mode .card-header:has(#scan-btn){gap:5px;padding-left:12px;padding-righ
 body.dev-mode #identify-part-btn{padding:0 8px!important}
 body.dev-mode #scan-btn{padding:0 10px!important}
 .card-header .dev-i{margin-left:0}
-.ai-line{position:absolute;left:0;right:0;bottom:0;height:4px;pointer-events:none}
+.photo-thumb-wrap{padding-bottom:6px;box-sizing:border-box}   /* v523: room for the model line under the photo */
+.ai-line{position:absolute;left:2px;right:2px;bottom:0;height:4px;border-radius:2px;pointer-events:none}
+#scan-btn{position:relative;overflow:visible}
+#scan-btn .opus-tag{display:none;position:absolute;top:-8px;right:-4px;background:#8b5cf6;color:#fff;font:700 8px/1 Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase;padding:2px 4px;border-radius:6px;box-shadow:0 0 0 2px var(--surface)}
+#scan-btn.opus .opus-tag{display:block}
 </style>
 </head>
 <body>
@@ -992,7 +996,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v522</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v523</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1088,10 +1092,9 @@ body.dev-mode #scan-btn{padding:0 10px!important}
           Auto
         </label>
         <button id="identify-part-btn" onclick="identifyPart()" style="flex:none;white-space:nowrap;height:28px;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:0 12px;font-size:12px;font-weight:600;color:var(--accent);cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:0.5px;">Identify Part</button>
-        <button class="btn btn-primary btn-sm" id="scan-btn" onclick="rerunOCR()" style="flex:none;width:auto;white-space:nowrap;height:28px;box-sizing:border-box;font-size:12px;padding:0 14px;" title="Scan photos for part number and stickers">⟳ Scan</button>
+        <button class="btn btn-primary btn-sm" id="scan-btn" onclick="rerunOCR()" style="flex:none;width:auto;white-space:nowrap;height:28px;box-sizing:border-box;font-size:12px;padding:0 14px;" title="Scan photos for part number and stickers">⟳ Scan<span class="opus-tag">Opus</span></button>
       </div>
       <div class="card-body">
-        <div id="opus-rescan-wrap" style="display:none;justify-content:flex-end;align-items:center;margin:-4px 0 8px;"><button id="opus-rescan-btn" onclick="rescanWithOpus()" style="flex:none;white-space:nowrap;height:26px;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:0 10px;font-size:12px;font-weight:600;color:var(--text);cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:0.5px;" title="Read the same photos again with Opus 5.5 (about twice Sonnet's price)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#8b5cf6;margin-right:5px;vertical-align:1px"></span>Rescan with Opus</button></div>   <!-- v522 -->
 
         <!-- Mode Toggle -->
         <div style="display:flex;gap:8px;margin-bottom:14px;">
@@ -1651,8 +1654,8 @@ body.dev-mode #scan-btn{padding:0 10px!important}
       <!-- TAB: SCANNING -->
       <div id="spanel-scanning" class="settings-panel" style="display:none;">
         <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:6px;">Developer mode</div>   <!-- v522 -->
-        <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-bottom:4px;"><input type="checkbox" id="dev-mode-input"> Show which model read each photo, and an <span class="dev-i" style="display:inline-flex;margin:0 2px">i</span> next to the Listing Tool's buttons that explains what each one does</label>
-        <div style="font-size:11px;color:var(--muted);margin-bottom:16px;">Line under each photo after a scan: <b style="color:#14b8a6">teal</b> Haiku only sorted it, <b style="color:#f97316">orange</b> Sonnet read it, <b style="color:#8b5cf6">violet</b> Opus read it.</div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-bottom:4px;"><input type="checkbox" id="dev-mode-input"> Show an <span class="dev-i" style="display:inline-flex;margin:0 2px">i</span> next to the Listing Tool's buttons that explains what each one does</label>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:16px;">The line under each photo after a scan (always shown): <b style="color:#14b8a6">teal</b> Haiku only sorted it, <b style="color:#f97316">orange</b> Sonnet read it, <b style="color:#8b5cf6">violet</b> Opus read it.</div>
         <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;">Package Size Padding</div>
       <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">Adds a percentage to Claude's estimated dimensions and weight to account for packaging. 0% = use raw estimate. 20% = add 20% to all values.</p>
       <div class="field" style="max-width:200px;">
@@ -2264,9 +2267,8 @@ function fitTitle(t, max) {
 }
 // v522: developer mode — an i next to the Listing Tool's buttons explains what each one does behind the scenes
 const DEV_INFO = {
-  'photo-count-label': 'After a scan, the line under each photo shows which model looked at it last: teal = Haiku only sorted it, orange = Sonnet read it, violet = Opus read it. A photo with no line wasn\'t scanned (the Pigtail example photo is never scanned).',
-  'scan-btn': 'Reads the photos for the part number, SKU, bin, vehicle sticker, part name and a box size guess. With more than 4 photos, the simple model (Haiku) first looks at small copies of every photo and picks the overview photo and the ones with labels or stickers. Your main model (Sonnet) then reads only those, at full size. If it finds no part number, it reads the rest too. The instructions and sticker examples are cached by Anthropic for 5 minutes, so scans close together cost less. Each step\'s model and tokens are logged in the browser console (F12).',
-  'opus-rescan-btn': 'Reads the same photos the last scan read, with Opus 5.5 instead of your main model. Opus costs about twice as much as Sonnet and is slower. Its answer replaces the part number, SKU, bin and vehicle from the last scan.',
+  'photo-count-label': 'The line under each photo shows which model looked at it last: teal = Haiku only sorted it, orange = Sonnet read it, violet = Opus read it. A photo with no line wasn\'t scanned (the Pigtail example photo is never scanned).',
+  'scan-btn': 'Reads the photos for the part number, SKU, bin, vehicle sticker, part name and a box size guess. With more than 4 photos, the simple model (Haiku) first looks at small copies of every photo and picks the overview photo and the ones with labels or stickers. Your main model (Sonnet) then reads only those, at full size. If it finds no part number, it reads the rest too. The instructions and sticker examples are cached by Anthropic for 5 minutes, so scans close together cost less. Each step\'s model and tokens are logged in the browser console (F12). After a scan, the button gets a purple Opus tag: pressing Scan again on the same photos reads the photos the last scan read with Opus 5.5 instead (about twice Sonnet\'s price). Add or remove a photo and it goes back to a normal scan.',
   'identify-part-btn': 'Uploads the first photo to Cloudinary so Google Lens (through SerpApi) can look it up. Your main model then looks at the photo and the Lens results and suggests up to 3 year / make / model fits. Nothing is filled in until you click one.',
   'mode-np-btn': 'Has Part Number: the searches use the part number. No Part Number: they use the vehicle, the part name and the location instead.',
   'amend-vehicle-btn': 'The simple model (Haiku) fixes the spelling of the year, make and model you typed. Text only, no photos.',
@@ -2638,6 +2640,7 @@ function renderPhotoStrip() {
   if (countWarn) countWarn.style.display = uploadedFiles.length > 24 ? 'block' : 'none';
   const trashWrap = document.getElementById('trash-all-wrap');
   if (trashWrap) trashWrap.style.display = uploadedFiles.length > 0 ? 'block' : 'none';
+  try { _scanBtnState(); } catch (e) { /* not needed */ }   // v523
   { const pc = document.getElementById('photo-count-label'); if (pc) { pc.textContent = uploadedFiles.length + (uploadedFiles.length === 1 ? ' photo' : ' photos'); pc.style.color = uploadedFiles.length > 24 ? '#e05252' : 'var(--muted)'; } }   // v402
 
   uploadedFiles.forEach((f, i) => {
@@ -2645,7 +2648,7 @@ function renderPhotoStrip() {
     const wrap = document.createElement('div');
     wrap.className = 'photo-thumb-wrap';
     if (window._pnPhotoFile && f === window._pnPhotoFile) wrap.classList.add('pn-photo');
-    if (settings.devMode && f._scanBy && AI_COLORS[f._scanBy]) { const ln = document.createElement('div'); ln.className = 'ai-line'; ln.style.background = AI_COLORS[f._scanBy]; ln.title = { haiku: 'Haiku sorted this photo', sonnet: 'Sonnet read this photo', opus: 'Opus read this photo' }[f._scanBy]; wrap.appendChild(ln); }   // v522
+    if (f._scanBy && AI_COLORS[f._scanBy]) {   /* v523: always shown */ const ln = document.createElement('div'); ln.className = 'ai-line'; ln.style.background = AI_COLORS[f._scanBy]; ln.title = { haiku: 'Haiku sorted this photo', sonnet: 'Sonnet read this photo', opus: 'Opus read this photo' }[f._scanBy]; wrap.appendChild(ln); }   // v522
     if (window._rotateMode && window._selectedPhotos.indexOf(i) !== -1) wrap.classList.add('selected');   // v296
     wrap.draggable = true;
     wrap.dataset.index = i;
@@ -3204,6 +3207,7 @@ function closeLightbox() {
 }
 
 function rerunOCR(opts) {
+  if (!opts && _opusNext()) opts = { opus: true };   // v523
   if (uploadedFiles.length === 0) { showNotif('⚠ No photos to scan', true); return; }
   // Clear previously extracted values so re-scan starts fresh
   document.getElementById('part-number').value = '';
@@ -3225,16 +3229,21 @@ function rerunOCR(opts) {
 // v522: model colours (Settings and developer mode), and Rescan with Opus — reads the photos the last scan read
 const AI_COLORS = { haiku: '#14b8a6', sonnet: '#f97316', opus: '#8b5cf6' };
 const _aiFamily = m => /haiku/i.test(m || '') ? 'haiku' : /opus/i.test(m || '') ? 'opus' : /sonnet/i.test(m || '') ? 'sonnet' : '';
-function rescanWithOpus() {
-  const files = (window._lastReadFiles || []).filter(f => uploadedFiles.includes(f));
-  if (!files.length) { showNotif('⚠ Scan the photos first', true); return; }
-  rerunOCR({ opus: true });
+// v523: Scan on the same photos as the last scan reads them again with Opus (the Scan button shows an Opus tag)
+function _opusNext() {
+  const now = uploadedFiles.filter(f => !_isPigEx(f)), last = window._lastScanAll || [];
+  return !!last.length && now.length === last.length && now.every(f => last.includes(f)) && (window._lastReadFiles || []).some(f => now.includes(f));
+}
+function _scanBtnState() {
+  const b = document.getElementById('scan-btn'); if (!b) return;
+  const on = _opusNext(); b.classList.toggle('opus', on);
+  b.title = on ? 'Scan these photos again with Opus 5.5 (about twice Sonnet\'s price)' : 'Scan photos for part number and stickers';
 }
 // ─── SMART OCR - Scan all photos and identify sticker types ──────────────────
 async function runOCR(opts) {
   opts = opts || {};
   if (!settings.apiKey) { showNotif('⚠ Add your API key in Settings first', true); return; }
-  if (!uploadedFiles.some(f => !f._pigExample)) return;   // v514: the pigtail example photo isn't scanned
+  if (!uploadedFiles.some(f => !_isPigEx(f))) return;   // v514: the pigtail example photo isn't scanned
 
   const box = document.getElementById('ai-result-box');
   // v428: progress bar — real progress while the photos are prepared, then a steady creep while the AI reads them (it gives no progress report)
@@ -3246,10 +3255,9 @@ async function runOCR(opts) {
   if (_scanBtn) _scanBtn.disabled = true;
   if (_gs) { _gs.style.display = 'flex'; _gs.className = 'platform-badge scanning'; }
   if (_gst) _gst.textContent = opts.opus ? 'Rescanning with Opus' : 'Scanning Photos';
-  { const ob = document.getElementById('opus-rescan-wrap'); if (ob) ob.style.display = 'none'; }   // v522
 
   try {
-    const filesToScan = uploadedFiles.filter(f => !f._pigExample);   // v514
+    const filesToScan = uploadedFiles.filter(f => !_isPigEx(f));   // v514
     const examples = settings.stickerExamples || {};
     const answers  = settings.stickerAnswers  || {};
     const exampleTypes = ['sku','bin','vehicle'].filter(t => examples[t]);
@@ -3309,7 +3317,7 @@ async function runOCR(opts) {
         body: JSON.stringify({ model: model || settings.claudeModel || 'claude-sonnet-5-5', max_tokens: maxTokens, messages: [{ role: 'user', content }] }) });
       const d = await r.json();
       if (d.error) throw new Error(d.error.message);
-      { const fam = _aiFamily(r.headers.get('X-AI-Model') || model || settings.claudeModel); if (fam && files) { files.forEach(f => { f._scanBy = fam; }); if (settings.devMode) renderPhotoStrip(); } }   // v522
+      { const fam = _aiFamily(r.headers.get('X-AI-Model') || model || settings.claudeModel); if (fam && files) { files.forEach(f => { f._scanBy = fam; }); renderPhotoStrip(); } }   // v522
       if (d.usage) console.log('[scan] ' + (r.headers.get('X-AI-Model') || '') + ' tokens:', d.usage.input_tokens, 'new,', d.usage.cache_read_input_tokens || 0, 'from cache,', d.usage.cache_creation_input_tokens || 0, 'cached now,', d.usage.output_tokens, 'out');
       const t = ((d.content || []).find(c => c && c.type === 'text') || {}).text || '';
       const mm = t.replace(/```json|```/g, '').match(/\{[\s\S]*\}/);
@@ -3338,7 +3346,7 @@ async function runOCR(opts) {
       if (p.length) _pick = p;
     } else if (_n > 4 && settings.claudeModelSimple !== '') {
       try {
-        filesToScan.forEach(f => { f._scanBy = 'haiku'; }); if (settings.devMode) renderPhotoStrip();   // v522
+        filesToScan.forEach(f => { f._scanBy = 'haiku'; }); renderPhotoStrip();   // v522
         const thumbs = await _photoBlocks(_all, 512, 0.7, 0, 20, 'Preparing photo');
         _scanSet(22, 'Sorting ' + _n + ' photos...');
         const SORT = 'These are photos of one used auto part, each labelled [PHOTO i — index i]. Do NOT read any text or numbers. Only sort the photos:\n' +
@@ -3395,7 +3403,7 @@ async function runOCR(opts) {
       finally { clearInterval(_scanTimer); }
     }
     _scanSet(100);   // v428
-    { const ob = document.getElementById('opus-rescan-wrap'); if (ob) ob.style.display = 'flex'; }   // v522
+    window._lastScanAll = filesToScan.slice(); _scanBtnState();   // v523: the next Scan of these same photos uses Opus
 
     // Populate part number — strip leading P/PN/P-N/P# prefix (abbreviation for "part number")
     if (parsed.partNumber) {
@@ -3414,7 +3422,7 @@ async function runOCR(opts) {
       // Only fires if a part number was actually found AND Claude returned a valid index
       try {
         const idx = parsed.partNumberPhotoIndex;
-        const _scanned = uploadedFiles.filter(f => !f._pigExample);   /* v514: idx counts the scanned photos */
+        const _scanned = uploadedFiles.filter(f => !_isPigEx(f));   /* v514: idx counts the scanned photos */
         if (cleanPN && typeof idx === 'number' && idx >= 0 && idx < _scanned.length) {
           const reader = new FileReader();
           reader.onload = e => {
@@ -3846,7 +3854,7 @@ async function openVisualMatch(items, searchQuery) {
   let mainPhotoB64 = null;
   if (uploadedFiles.length > 0) {
     const _vmRes = settings.visualMatchRes || 600;
-    try { mainPhotoB64 = await resizeImageForOCR(uploadedFiles[0], _vmRes, 0.80); } catch(e) { mainPhotoB64 = null; }
+    try { mainPhotoB64 = await resizeImageForOCR(uploadedFiles.find(f => !_isPigEx(f)) || uploadedFiles[0], _vmRes, 0.80); } catch(e) { mainPhotoB64 = null; }
   }
 
   // Build cards first (all start unmatched/flagged tier "pending")
@@ -6918,7 +6926,7 @@ function savePigtailHistory(itemId) {
   pigtailHistory.unshift(entry);
   _attachThumb(entry, uploadedFiles[0]);   // v401
   if (pigtailHistory.length > 3) pigtailHistory.pop();
-  _pigKeepPhoto(entry.photoKey, uploadedFiles.find(f => !f._pigExample));   // v516: a 1600px copy of the first photo, for the last 3 only
+  _pigKeepPhoto(entry.photoKey, uploadedFiles.find(f => !_isPigEx(f)));   // v516: a 1600px copy of the first photo, for the last 3 only
 }
 
 function togglePigtailMenu() {
@@ -7019,8 +7027,9 @@ async function _pigPhotoFor(entry) {
   }
   return null;
 }
+function _isPigEx(f) { return !!f && (f._pigExample || f.name === 'pigtail-example.jpg'); }   // v523: also by name, so a rotate or a draft reload doesn't lose it
 function _pigExampleKeepSecond() {
-  const i = uploadedFiles.findIndex(f => f && f._pigExample);
+  const i = uploadedFiles.findIndex(f => _isPigEx(f));
   if (i < 0) return;
   const want = uploadedFiles.length > 1 ? 1 : 0;
   if (i !== want) { const [f] = uploadedFiles.splice(i, 1); uploadedFiles.splice(want, 0, f); }
@@ -7031,7 +7040,7 @@ async function _pigAddExample(source) {
     if (source && !(source instanceof Blob)) source = await _pigPhotoFor(source);   // v516: a saved listing — this browser's copy, or eBay's
     if (!source) { showNotif('✓ Pigtail listing ready — no photo of the part to add'); return; }
     const f = await _pigStamp(source);
-    uploadedFiles = uploadedFiles.filter(x => !x._pigExample);
+    uploadedFiles = uploadedFiles.filter(x => !_isPigEx(x));
     uploadedFiles.push(f); _pigExampleKeepSecond();
     renderPhotoStrip();
     showNotif('✓ Pigtail listing ready — example photo added as #2. Add your pigtail photos and launch');
@@ -7071,7 +7080,7 @@ function applyPigtail(historyIndex, given) {
   const _pigPhotoSrc = settings.pigtailExamplePhoto === false ? null
     : given ? { itemId: given.itemId }
     : (historyIndex !== null && pigtailHistory[historyIndex]) ? pigtailHistory[historyIndex]
-    : (uploadedFiles.find(f => !f._pigExample) || null);   // v516: saved listings → this browser's copy or eBay
+    : (uploadedFiles.find(f => !_isPigEx(f)) || null);   // v516: saved listings → this browser's copy or eBay
   // Build pigtail title in order: [emoji] [firstYr] [lastYr] Plugs for [body]
   // Max 78 chars total.
   const pigYrRangeForTitle = (src.yearRange || '').match(/(\d{4})[^\d]*(\d{4})/);
@@ -7711,7 +7720,7 @@ async function identifyPart() {
 
   try {
     // 1. Upload the main photo to Cloudinary to get a public URL for Google Lens
-    const file = uploadedFiles[0];
+    const file = uploadedFiles.find(f => !_isPigEx(f)) || uploadedFiles[0];   // v523: not the pigtail example
     const timestamp = Math.round(Date.now() / 1000);
     const folder = 'partslister';
     const signature = await window._cloudSign(folder, timestamp);   // v521: signed by the server
@@ -7778,7 +7787,7 @@ async function identifyPart() {
       // are weak — this closes most of the gap vs. using Lens by hand.
       const idContent = [];
       try {
-        const _idB64 = await resizeImageForOCR(uploadedFiles[0]);
+        const _idB64 = await resizeImageForOCR(file);
         idContent.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: _idB64 } });
       } catch(e) { console.warn('[IdentifyPart] photo resize failed, going text-only', e); }
       idContent.push({ type: 'text', text: prompt });
