@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v520</title>
+<title>QPUD Lister v522</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -948,6 +948,17 @@
   .vv-opt { display: block; width: 100%; text-align: left; padding: 6px 14px; background: none; border: none; color: var(--text); font-size: 13px; cursor: pointer; border-radius: 4px; white-space: nowrap; }
   .vv-opt:hover { background: var(--surface2); color: var(--accent); }
 </style>
+<style>/* v522: developer mode */
+.dev-i{display:none;flex:none;align-items:center;justify-content:center;width:15px;height:15px;margin-left:4px;border:1.5px solid var(--muted);border-radius:50%;color:var(--muted);font:700 10px/1 Georgia,serif;font-style:italic;cursor:pointer;vertical-align:middle;user-select:none}
+.dev-i:hover{color:var(--accent);border-color:var(--accent)}
+body.dev-mode .dev-i{display:inline-flex}
+#dev-pop{position:fixed;z-index:100000;max-width:340px;background:var(--surface2,#222);color:var(--text,#eee);border:1px solid var(--border,#444);border-radius:6px;padding:10px 12px;font-size:12px;line-height:1.5;box-shadow:0 6px 24px rgba(0,0,0,.45);display:none}
+body.dev-mode .card-header:has(#scan-btn){gap:5px;padding-left:12px;padding-right:12px}
+body.dev-mode #identify-part-btn{padding:0 8px!important}
+body.dev-mode #scan-btn{padding:0 10px!important}
+.card-header .dev-i{margin-left:0}
+.ai-line{position:absolute;left:0;right:0;bottom:0;height:4px;pointer-events:none}
+</style>
 </head>
 <body>
 
@@ -981,7 +992,7 @@
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v520</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v522</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1080,6 +1091,7 @@
         <button class="btn btn-primary btn-sm" id="scan-btn" onclick="rerunOCR()" style="flex:none;width:auto;white-space:nowrap;height:28px;box-sizing:border-box;font-size:12px;padding:0 14px;" title="Scan photos for part number and stickers">⟳ Scan</button>
       </div>
       <div class="card-body">
+        <div id="opus-rescan-wrap" style="display:none;justify-content:flex-end;align-items:center;margin:-4px 0 8px;"><button id="opus-rescan-btn" onclick="rescanWithOpus()" style="flex:none;white-space:nowrap;height:26px;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:0 10px;font-size:12px;font-weight:600;color:var(--text);cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:0.5px;" title="Read the same photos again with Opus 5.5 (about twice Sonnet's price)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#8b5cf6;margin-right:5px;vertical-align:1px"></span>Rescan with Opus</button></div>   <!-- v522 -->
 
         <!-- Mode Toggle -->
         <div style="display:flex;gap:8px;margin-bottom:14px;">
@@ -1638,6 +1650,9 @@
 
       <!-- TAB: SCANNING -->
       <div id="spanel-scanning" class="settings-panel" style="display:none;">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:6px;">Developer mode</div>   <!-- v522 -->
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-bottom:4px;"><input type="checkbox" id="dev-mode-input"> Show which model read each photo, and an <span class="dev-i" style="display:inline-flex;margin:0 2px">i</span> next to the Listing Tool's buttons that explains what each one does</label>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:16px;">Line under each photo after a scan: <b style="color:#14b8a6">teal</b> Haiku only sorted it, <b style="color:#f97316">orange</b> Sonnet read it, <b style="color:#8b5cf6">violet</b> Opus read it.</div>
         <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;">Package Size Padding</div>
       <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">Adds a percentage to Claude's estimated dimensions and weight to account for packaging. 0% = use raw estimate. 20% = add 20% to all values.</p>
       <div class="field" style="max-width:200px;">
@@ -2247,6 +2262,56 @@ function fitTitle(t, max) {
   if (!/\s/.test(t.charAt(max))) { const i = c.lastIndexOf(' '); if (i > 0) c = c.slice(0, i); }
   return c.replace(/[\s,\-–&\/+]+$/, '').trim();
 }
+// v522: developer mode — an i next to the Listing Tool's buttons explains what each one does behind the scenes
+const DEV_INFO = {
+  'photo-count-label': 'After a scan, the line under each photo shows which model looked at it last: teal = Haiku only sorted it, orange = Sonnet read it, violet = Opus read it. A photo with no line wasn\'t scanned (the Pigtail example photo is never scanned).',
+  'scan-btn': 'Reads the photos for the part number, SKU, bin, vehicle sticker, part name and a box size guess. With more than 4 photos, the simple model (Haiku) first looks at small copies of every photo and picks the overview photo and the ones with labels or stickers. Your main model (Sonnet) then reads only those, at full size. If it finds no part number, it reads the rest too. The instructions and sticker examples are cached by Anthropic for 5 minutes, so scans close together cost less. Each step\'s model and tokens are logged in the browser console (F12).',
+  'opus-rescan-btn': 'Reads the same photos the last scan read, with Opus 5.5 instead of your main model. Opus costs about twice as much as Sonnet and is slower. Its answer replaces the part number, SKU, bin and vehicle from the last scan.',
+  'identify-part-btn': 'Uploads the first photo to Cloudinary so Google Lens (through SerpApi) can look it up. Your main model then looks at the photo and the Lens results and suggests up to 3 year / make / model fits. Nothing is filled in until you click one.',
+  'mode-np-btn': 'Has Part Number: the searches use the part number. No Part Number: they use the vehicle, the part name and the location instead.',
+  'amend-vehicle-btn': 'The simple model (Haiku) fixes the spelling of the year, make and model you typed. Text only, no photos.',
+  'pn-pick-btn': 'Searches eBay\'s live listings for the part number (eBay Browse API, through the server) so you can pick the ones that match yours. Generate then writes your listing from the titles you picked, with the simple model (Haiku).',
+  'search-btn': 'Searches eBay\'s live listings for the part number and has the simple model (Haiku) write the title and item specifics from the real titles it found. The category comes from those real eBay listings, never a guess.',
+  'vm-btn-pn': 'Searches eBay\'s live listings like Pick, then your main model compares each listing\'s photo with your first photo and flags the ones that look like a different part (type, finish, quantity, features).',
+  'np-ss-btn': 'Like Pick, but searches by the vehicle, part name and location, for parts without a part number.',
+  'vm-btn-np': 'Like Visual Match, but searches by the vehicle, part name and location. Your main model compares the listing photos with your first photo.',
+  'clear-cache-btn': 'Forgets the eBay search results remembered since this page was opened, so the next search asks eBay again.',
+  'regen-btn': 'Rewrites the listing with your main model (Sonnet), using your notes. Words in your notes must appear in the title. The category you already have is kept.',
+  'yolo-btn': 'Trial: switch on, then type a lower trial price. Your regular price is remembered and shown next to it, and the listing is marked as a Trial listing (automatic price drops can leave those out).',
+  'launch-btn': 'Uploads the photos to Cloudinary, then sends the listing to eBay through the server with your connected eBay account. After it\'s live it is counted, saved for List Another and Pigtail, and the last 3 launches keep a copy of their first photo in this browser for Pigtail.',
+  'draft-btn': 'The same as Launch, but eBay holds the listing and puts it live on the day you choose. Until then it sits in eBay\'s Scheduled list.',
+  'save-draft-btn': 'Saves everything on the page, photos included, to your account on the server. Open it again from the Drafts page on any device. Nothing goes to eBay.',
+  'pigtail-header-btn': 'Turns one of your last 3 launches (or the listing on screen) into a pigtail listing: the "Plugs for" title, your pigtail price, description and shipping, plus the part\'s photo marked PART NOT INCLUDED as photo 2.',
+  'otherside-header-btn': 'Starts a new listing from one of your last 3. Other Side swaps left and right (driver and passenger) in the title and specifics; Duplicate keeps everything the same.',
+  'rotate-selected-btn': 'Turns the selected photos 90 degrees, here in the browser, before they are uploaded.'
+};
+function _devPop(icon, text) {
+  let p = document.getElementById('dev-pop');
+  if (!p) {
+    p = document.createElement('div'); p.id = 'dev-pop'; document.body.appendChild(p);
+    document.addEventListener('click', e => { if (!e.target.closest('#dev-pop') && !e.target.classList.contains('dev-i')) p.style.display = 'none'; });
+  }
+  if (p.style.display === 'block' && p._for === icon) { p.style.display = 'none'; return; }
+  p._for = icon; p.textContent = text; p.style.display = 'block';
+  const r = icon.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+  p.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+  p.style.top = (r.bottom + 6 + h < window.innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
+}
+function _devApply() {
+  document.body.classList.toggle('dev-mode', !!settings.devMode);
+  if (settings.devMode && !window._devIconsAdded) {
+    window._devIconsAdded = true;
+    Object.keys(DEV_INFO).forEach(id => {
+      const el = document.getElementById(id); if (!el || !el.parentNode) return;
+      const i = document.createElement('span'); i.className = 'dev-i'; i.textContent = 'i'; i.title = 'What this does';
+      i.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); _devPop(i, DEV_INFO[id]); });
+      if (id === 'yolo-btn' && el.parentNode.previousElementSibling) el.parentNode.previousElementSibling.appendChild(i);   // in the Price label
+      else { const at = /header-btn$/.test(id) ? el.parentNode : el; at.parentNode.insertBefore(i, at.nextSibling); }   // menus: after the menu's box
+    });
+  }
+  if (!settings.devMode) { const p = document.getElementById('dev-pop'); if (p) p.style.display = 'none'; }
+  if (typeof uploadedFiles !== 'undefined' && uploadedFiles.length) renderPhotoStrip();
+}
 function toggleInfoTip(icon) {   // v467: little ⓘ next to a setting shows/hides the explanation that follows it
   let n = icon.parentElement; let tip = null;
   while (n && !tip) { tip = (n.nextElementSibling && n.nextElementSibling.classList.contains('info-tip')) ? n.nextElementSibling : (n.querySelector && n.querySelector('.info-tip')); if (!tip) n = n.parentElement; if (n && n.id === 'spanel-prompts') break; }
@@ -2580,6 +2645,7 @@ function renderPhotoStrip() {
     const wrap = document.createElement('div');
     wrap.className = 'photo-thumb-wrap';
     if (window._pnPhotoFile && f === window._pnPhotoFile) wrap.classList.add('pn-photo');
+    if (settings.devMode && f._scanBy && AI_COLORS[f._scanBy]) { const ln = document.createElement('div'); ln.className = 'ai-line'; ln.style.background = AI_COLORS[f._scanBy]; ln.title = { haiku: 'Haiku sorted this photo', sonnet: 'Sonnet read this photo', opus: 'Opus read this photo' }[f._scanBy]; wrap.appendChild(ln); }   // v522
     if (window._rotateMode && window._selectedPhotos.indexOf(i) !== -1) wrap.classList.add('selected');   // v296
     wrap.draggable = true;
     wrap.dataset.index = i;
@@ -3137,7 +3203,7 @@ function closeLightbox() {
   document.getElementById('lightbox-img').src = '';
 }
 
-function rerunOCR() {
+function rerunOCR(opts) {
   if (uploadedFiles.length === 0) { showNotif('⚠ No photos to scan', true); return; }
   // Clear previously extracted values so re-scan starts fresh
   document.getElementById('part-number').value = '';
@@ -3153,11 +3219,20 @@ function rerunOCR() {
   document.getElementById('ai-result-box').innerHTML = '<span style="color:var(--muted)">Re-scanning...</span>';
   _setSearchDisabled(true);
   setEbayBtnsDisabled(true);
-  runOCR();
+  runOCR(opts);
 }
 
+// v522: model colours (Settings and developer mode), and Rescan with Opus — reads the photos the last scan read
+const AI_COLORS = { haiku: '#14b8a6', sonnet: '#f97316', opus: '#8b5cf6' };
+const _aiFamily = m => /haiku/i.test(m || '') ? 'haiku' : /opus/i.test(m || '') ? 'opus' : /sonnet/i.test(m || '') ? 'sonnet' : '';
+function rescanWithOpus() {
+  const files = (window._lastReadFiles || []).filter(f => uploadedFiles.includes(f));
+  if (!files.length) { showNotif('⚠ Scan the photos first', true); return; }
+  rerunOCR({ opus: true });
+}
 // ─── SMART OCR - Scan all photos and identify sticker types ──────────────────
-async function runOCR() {
+async function runOCR(opts) {
+  opts = opts || {};
   if (!settings.apiKey) { showNotif('⚠ Add your API key in Settings first', true); return; }
   if (!uploadedFiles.some(f => !f._pigExample)) return;   // v514: the pigtail example photo isn't scanned
 
@@ -3170,11 +3245,11 @@ async function runOCR() {
   const _gst = document.getElementById('global-status-text');
   if (_scanBtn) _scanBtn.disabled = true;
   if (_gs) { _gs.style.display = 'flex'; _gs.className = 'platform-badge scanning'; }
-  if (_gst) _gst.textContent = 'Scanning Photos';
+  if (_gst) _gst.textContent = opts.opus ? 'Rescanning with Opus' : 'Scanning Photos';
+  { const ob = document.getElementById('opus-rescan-wrap'); if (ob) ob.style.display = 'none'; }   // v522
 
   try {
     const filesToScan = uploadedFiles.filter(f => !f._pigExample);   // v514
-    const imageContents = [];
     const examples = settings.stickerExamples || {};
     const answers  = settings.stickerAnswers  || {};
     const exampleTypes = ['sku','bin','vehicle'].filter(t => examples[t]);
@@ -3199,10 +3274,15 @@ async function runOCR() {
       ? `"vehicle" → if a sticker matching the VEHICLE example is visible`
       : `"vehicle" → if a salvage yard vehicle sticker (year/make/model) is visible`;
 
+    // v521: the instructions and sticker examples are the same on every scan, so they go first and are cached by
+    // Anthropic for 5 minutes (the next scan pays about a tenth for them). The photo count is said after them.
     const _photoScanTemplate = (settings.promptPhotoScan || DEFAULT_PROMPT_PHOTO_SCAN);
     const promptText = _photoScanTemplate
-      .replace(/\{PHOTO_COUNT\}/g, filesToScan.length)
-      .replace(/\{PHOTO_PLURAL\}/g, filesToScan.length > 1 ? 's' : '')
+      .replace(/exactly \{PHOTO_COUNT\} entries/g, 'one entry per photo')
+      .replace(/exactly \{PHOTO_COUNT\} /g, 'all the ')
+      .replace(/\{PHOTO_COUNT\}/g, 'the')
+      .replace(/PHOTO\{PHOTO_PLURAL\}/g, 'PHOTOS')
+      .replace(/\{PHOTO_PLURAL\}/g, 's')
       .replace(/\{EXAMPLES_NOTE\}/g, hasExamples ? '\nREFERENCE STICKER EXAMPLES were provided above. Use them as visual guides to identify the same sticker styles in the part photos below.\n' : '')
       .replace(/\{SKU_DESC\}/g, skuDesc)
       .replace(/\{BIN_DESC\}/g, binDesc)
@@ -3211,54 +3291,111 @@ async function runOCR() {
       .replace(/\{SKU_CLASS_DESC\}/g, skuClassDesc)
       .replace(/\{VEHICLE_CLASS_DESC\}/g, vehicleClassDesc);
 
-    // Instructions first, then examples, then part photos
-    imageContents.push({ type: 'text', text: promptText });
+    // Instructions first, then examples (cached), then part photos
+    const _cached = (blocks) => { const out = blocks.map(x => Object.assign({}, x)); out[out.length - 1].cache_control = { type: 'ephemeral' }; return out; };
+    const _exampleBlocks = [];
     if (hasExamples) {
       const exampleLabels = { sku: 'SKU sticker example', bin: 'BIN sticker example', vehicle: 'Vehicle sticker example' };
-      imageContents.push({ type: 'text', text: 'REFERENCE EXAMPLES — visual guides only, do not extract data, do not count in photoTypes:' });
+      _exampleBlocks.push({ type: 'text', text: 'REFERENCE EXAMPLES — visual guides only, do not extract data, do not count in photoTypes:' });
       for (const type of exampleTypes) {
-        imageContents.push({ type: 'text', text: `[${exampleLabels[type]}]` });
-        imageContents.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: examples[type] } });
+        _exampleBlocks.push({ type: 'text', text: `[${exampleLabels[type]}]` });
+        _exampleBlocks.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: examples[type] } });
       }
-      imageContents.push({ type: 'text', text: `PART PHOTOS TO SCAN (${filesToScan.length} total):` });
     }
-    for (let i = 0; i < filesToScan.length; i++) {
-      const b64 = await resizeImageForOCR(filesToScan[i]);
-      _scanSet(Math.round((i + 1) / filesToScan.length * 40), 'Preparing photo ' + (i + 1) + ' of ' + filesToScan.length + '...');   // v428
-      imageContents.push({ type: 'text', text: `[PHOTO ${i} — index ${i}]` });
-      imageContents.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } });
+    const _ask = async (content, maxTokens, use, model, files) => {
+      const h = { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
+      if (use) h['X-AI-Use'] = use;
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: h,
+        body: JSON.stringify({ model: model || settings.claudeModel || 'claude-sonnet-5-5', max_tokens: maxTokens, messages: [{ role: 'user', content }] }) });
+      const d = await r.json();
+      if (d.error) throw new Error(d.error.message);
+      { const fam = _aiFamily(r.headers.get('X-AI-Model') || model || settings.claudeModel); if (fam && files) { files.forEach(f => { f._scanBy = fam; }); if (settings.devMode) renderPhotoStrip(); } }   // v522
+      if (d.usage) console.log('[scan] ' + (r.headers.get('X-AI-Model') || '') + ' tokens:', d.usage.input_tokens, 'new,', d.usage.cache_read_input_tokens || 0, 'from cache,', d.usage.cache_creation_input_tokens || 0, 'cached now,', d.usage.output_tokens, 'out');
+      const t = ((d.content || []).find(c => c && c.type === 'text') || {}).text || '';
+      const mm = t.replace(/```json|```/g, '').match(/\{[\s\S]*\}/);
+      if (!mm) throw new Error('Could not parse sticker data');
+      return JSON.parse(mm[0]);
+    };
+    const _n = filesToScan.length;
+    const _photoBlocks = async (idxs, maxDim, quality, from, to, label) => {
+      const out = [];
+      for (let k = 0; k < idxs.length; k++) {
+        const i = idxs[k];
+        out.push({ type: 'text', text: `[PHOTO ${i} — index ${i}]` });
+        out.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await resizeImageForOCR(filesToScan[i], maxDim, quality) } });
+        _scanSet(Math.round(from + (k + 1) / idxs.length * (to - from)), label + ' ' + (k + 1) + ' of ' + idxs.length + '...');
+      }
+      return out;
+    };
+
+    // v521: step 1 — the simple model (Haiku) looks at small copies of every photo and only says which ones matter:
+    // the overview photo and any with a part number, SKU, bin or vehicle sticker. It doesn't read them.
+    const _all = filesToScan.map((f, i) => i);
+    let _pick = _all;
+    if (opts.opus) {   // v522: the photos the last scan read
+      const lr = window._lastReadFiles || [];
+      const p = _all.filter(i => lr.includes(filesToScan[i]));
+      if (p.length) _pick = p;
+    } else if (_n > 4 && settings.claudeModelSimple !== '') {
+      try {
+        filesToScan.forEach(f => { f._scanBy = 'haiku'; }); if (settings.devMode) renderPhotoStrip();   // v522
+        const thumbs = await _photoBlocks(_all, 512, 0.7, 0, 20, 'Preparing photo');
+        _scanSet(22, 'Sorting ' + _n + ' photos...');
+        const SORT = 'These are photos of one used auto part, each labelled [PHOTO i — index i]. Do NOT read any text or numbers. Only sort the photos:\n' +
+          '- overview: the one photo that best shows the whole part (usually the first)\n' +
+          '- partNumber: every photo where a part number label, a printed number or a number molded into the part can be seen, even small or blurry\n' +
+          '- sku: every photo showing a ' + (examples.sku ? 'sticker like the SKU example' : 'barcode sticker ("Void If Removed" or similar)') + '\n' +
+          '- bin: every photo showing a ' + (examples.bin ? 'sticker like the BIN example' : 'small sticker with a short location code (like BF2, A12)') + '\n' +
+          '- vehicle: every photo showing a ' + (examples.vehicle ? 'sticker like the VEHICLE example' : 'salvage yard sticker with year, make and model') + '\n' +
+          'A photo can be in more than one list. When unsure whether a photo shows a label or number, include it.\n' +
+          'Return ONLY this JSON (no markdown): {"overview":0,"partNumber":[],"sku":[],"bin":[],"vehicle":[]}';
+        const sorted = await _ask(_cached([{ type: 'text', text: SORT }].concat(_exampleBlocks)).concat([{ type: 'text', text: 'PHOTOS (' + _n + '):' }], thumbs), 200, 'simple', null, filesToScan);
+        const want = new Set();
+        const add = v => { const i = Number(v); if (Number.isInteger(i) && i >= 0 && i < _n) want.add(i); };
+        add(sorted.overview);
+        ['partNumber', 'sku', 'bin', 'vehicle'].forEach(k => (Array.isArray(sorted[k]) ? sorted[k] : [sorted[k]]).forEach(add));
+        if (!want.size) add(0);
+        if (want.size < _n) _pick = Array.from(want).sort((x, y) => x - y);
+      } catch (e) { console.warn('[scan] photo sorting failed, reading all photos', e); _pick = _all; }
     }
 
+    // step 2 — the main model reads the chosen photos at full size
+    const _readBlocks = async (idxs, from, to) => _cached([{ type: 'text', text: promptText }].concat(_exampleBlocks)).concat(
+      [{ type: 'text', text: `PART PHOTOS TO SCAN (${idxs.length} total)${idxs.length < _n ? ' — the photos of this part that show stickers, labels or the whole part' : ''}:` }],
+      await _photoBlocks(idxs, 1600, 0.85, from, to, 'Preparing photo'));
+    const _startCreep = (from, label) => {
+      let pct = from; _scanSet(from, label);
+      const t = setInterval(() => {
+        if (!document.getElementById('scan-bar')) { clearInterval(t); return; }
+        pct += (92 - pct) * 0.05; _scanSet(Math.round(pct));
+      }, 300);
+      window._scanTimer = t; return t;
+    };
+    const _p0 = _pick === _all ? 0 : 25;
+    const imageContents = await _readBlocks(_pick, _p0, 40);
     // v428: the AI read is one wait with no progress report, so the bar creeps toward 92% and jumps to 100% when the answer arrives
-    let _scanPct = 40; _scanSet(40, 'Reading ' + filesToScan.length + ' photo' + (filesToScan.length === 1 ? '' : 's') + '...');
-    const _scanTimer = setInterval(() => {
-      if (!document.getElementById('scan-bar')) { clearInterval(_scanTimer); return; }
-      _scanPct += (92 - _scanPct) * 0.05; _scanSet(Math.round(_scanPct));
-    }, 300);
-    window._scanTimer = _scanTimer;
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': settings.apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
-      body: JSON.stringify({
-        model: settings.claudeModel || 'claude-sonnet-5-5',
-        max_tokens: 600,
-        messages: [{ role: 'user', content: imageContents }]
-      })
-    });
+    let _scanTimer = _startCreep(40, (opts.opus ? 'Opus reading ' : 'Reading ') + (_pick.length < _n ? _pick.length + ' of ' + _n : _n) + ' photo' + (_n === 1 ? '' : 's') + '...');
+    let parsed;
+    const _model = opts.opus ? 'claude-opus-5-5' : null, _use = opts.opus ? 'main' : undefined;
+    try { parsed = await _ask(imageContents, 600, _use, _model, _pick.map(i => filesToScan[i])); } finally { clearInterval(_scanTimer); }
+    window._lastReadFiles = _pick.map(i => filesToScan[i]);   // v522: what Rescan with Opus reads
 
-    const data = await response.json();
-    clearInterval(_scanTimer); _scanSet(100);   // v428
-    if (data.error) throw new Error(data.error.message);
-
-    const text = data.content[0].text.trim();
-    const m = text.replace(/```json|```/g,'').match(/\{[\s\S]*\}/);
-    if (!m) throw new Error('Could not parse sticker data');
-    const parsed = JSON.parse(m[0]);
+    // v521: safety net — no part number in the chosen photos: read the rest too
+    if (!parsed.partNumber && _pick.length < _n && !opts.opus) {
+      const rest = _all.filter(i => !_pick.includes(i));
+      _scanSet(40, 'No part number yet, checking the other ' + rest.length + ' photo' + (rest.length === 1 ? '' : 's') + '...');
+      const more = await _readBlocks(rest, 40, 50);
+      _scanTimer = _startCreep(50, 'Reading ' + rest.length + ' more photo' + (rest.length === 1 ? '' : 's') + '...');
+      try {
+        const p2 = await _ask(more, 600, undefined, null, rest.map(i => filesToScan[i]));
+        window._lastReadFiles = window._lastReadFiles.concat(rest.map(i => filesToScan[i]));
+        if (p2.partNumber) ['partNumber', 'partNumberAlt', 'partNumberAlt2', 'partNumberPhotoIndex'].forEach(k => { parsed[k] = p2[k]; });
+        ['sku', 'bin', 'year', 'make', 'model', 'partDesc'].forEach(k => { if (!parsed[k] && p2[k]) parsed[k] = p2[k]; });
+      } catch (e) { console.warn('[scan] second look failed', e); }
+      finally { clearInterval(_scanTimer); }
+    }
+    _scanSet(100);   // v428
+    { const ob = document.getElementById('opus-rescan-wrap'); if (ob) ob.style.display = 'flex'; }   // v522
 
     // Populate part number — strip leading P/PN/P-N/P# prefix (abbreviation for "part number")
     if (parsed.partNumber) {
@@ -6154,6 +6291,7 @@ function openSettings() {
   if (document.getElementById('pigtail-shipping-input')) document.getElementById('pigtail-shipping-input').value = settings.pigtailShippingPolicyId || '';
   if (document.getElementById('exact-exclude-input')) document.getElementById('exact-exclude-input').value = settings.exactExcludeWords === undefined ? DEFAULT_EXACT_EXCLUDE : settings.exactExcludeWords;   // v470
   if (document.getElementById('pigtail-desc-input')) document.getElementById('pigtail-desc-input').value = settings.pigtailDescription === undefined ? DEFAULT_PIGTAIL_DESC : settings.pigtailDescription;   // v514
+  if (document.getElementById('dev-mode-input')) document.getElementById('dev-mode-input').checked = !!settings.devMode;   // v522
   if (document.getElementById('pigtail-photo-input')) document.getElementById('pigtail-photo-input').checked = settings.pigtailExamplePhoto !== false;   // v514
   if (document.getElementById('pigtail-keywords-input')) document.getElementById('pigtail-keywords-input').value = settings.pigtailKeywords === undefined ? DEFAULT_PIGTAIL_FILLERS : settings.pigtailKeywords;   // v468
   if (document.getElementById('dim-padding-input')) {
@@ -6229,6 +6367,7 @@ function saveSettings() {
   if (document.getElementById('exact-exclude-input')) settings.exactExcludeWords = document.getElementById('exact-exclude-input').value.trim();   // v470
   if (document.getElementById('pigtail-keywords-input')) settings.pigtailKeywords = document.getElementById('pigtail-keywords-input').value.trim();
   if (document.getElementById('pigtail-desc-input')) settings.pigtailDescription = document.getElementById('pigtail-desc-input').value.trim();   // v514
+  if (document.getElementById('dev-mode-input')) { settings.devMode = document.getElementById('dev-mode-input').checked; _devApply(); }   // v522
   if (document.getElementById('pigtail-photo-input')) settings.pigtailExamplePhoto = document.getElementById('pigtail-photo-input').checked;   // v514
   settings.dimPadding       = document.getElementById('dim-padding-input') ? parseInt(document.getElementById('dim-padding-input').value) : 20;
   const _selRound = document.querySelector('input[name="dim-rounding"]:checked');
@@ -9912,6 +10051,7 @@ async function _bootstrap() {
   (h.pigtail || []).slice(0, 3).forEach(e => pigtailHistory.push(e));
   (h.otherside || []).slice(0, 3).forEach(e => othersideHistory.push(e));
   init();
+  try { _devApply(); } catch (e) { /* not needed to work */ }   // v522
   window._account = d.account;   // set after init so loading doesn't trigger a save
   const emailEl = document.getElementById('account-email');
   if (emailEl) emailEl.textContent = d.account.email + (d.account.isAdmin ? '  (admin)' : '');

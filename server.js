@@ -1,4 +1,5 @@
-// QPUD Lister server — v528
+// QPUD Lister server — v529
+// v529: X-AI-Use: simple — the photo scan's sorting step (small copies of the photos) uses the simple tasks model.
 // v528: price drops show the dollars taken off — per run, and in total since they were turned on.
 // v527: Automatic price drops — every week … year (your choice) the server lowers the price of listings older
 //       than your minimum age by your percent, never below your dollar minimum; Trial listings can be left out.
@@ -1190,7 +1191,8 @@ app.post('/api/ai/messages', requireUser, express.json({ limit: '40mb' }), async
   if (!body.model) body.model = st.claudeModel;
   // v523: text-only jobs (no photo in the request) use the simple tasks model, when one is set
   const simple = simpleModelOf(st);
-  if (simple && req.get('x-ai-use') !== 'main' && !/"type"\s*:\s*"(image|document)"/.test(JSON.stringify(body.messages || []))) body.model = simple;
+  const use = req.get('x-ai-use');
+  if (simple && (use === 'simple' || (use !== 'main' && !/"type"\s*:\s*"(image|document)"/.test(JSON.stringify(body.messages || []))))) body.model = simple;   // v529: + simple on request
   res.set('X-AI-Model', String(global.__fixAiModel(body.model)));
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -7552,5 +7554,5 @@ function shutDown(sig) {
 process.on('SIGTERM', () => shutDown('SIGTERM'));
 process.on('SIGINT', () => shutDown('SIGINT'));
 setupDatabase()
-  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v528 listening on ' + PORT)); })
+  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v529 listening on ' + PORT)); })
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });
