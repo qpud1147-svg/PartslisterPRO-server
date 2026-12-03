@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v533</title>
+<title>QPUD Lister v534</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -997,7 +997,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v533</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v534</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -5757,7 +5757,7 @@ async function launchToEbay() {
       _relaunchEndOld(itemIdMatch[1]);   // v432: the old listing ends only after this one is live (v519: and the new one remembers it)
       // v281: success popup removed — the item ID already shows on the
       // status line right under the progress bar.
-      savePigtailHistory(itemIdMatch[1]); saveOtherSideHistory(); _countListing();   // v301, v516: + the eBay item number
+      window._lastLaunchedId = itemIdMatch[1]; savePigtailHistory(itemIdMatch[1]); saveOtherSideHistory(); _countListing();   // v301, v516: + the eBay item number
       const _launchedDraft = window._draftId;   // v396: the draft this listing came from
       // Give the bar time to visibly fill to 100% and turn green, and the
       // "Live on eBay" line time to register, before the form is cleared.
@@ -5960,7 +5960,7 @@ async function saveToDraft() {
       _launchProgressEnd(true);   // v399
       if (_yoloPriceVal > 0) yoloSave(itemIdMatch[1], title, skuBin, _normalPrice, price);   // v429
       _relaunchEndOld(itemIdMatch[1]);   // v437: scheduled listings end the old one right away
-      savePigtailHistory(itemIdMatch[1]); saveOtherSideHistory(); _countListing();   // v301, v516
+      window._lastLaunchedId = itemIdMatch[1]; savePigtailHistory(itemIdMatch[1]); saveOtherSideHistory(); _countListing();   // v301, v516
       const _scheduledDraft = window._draftId;   // v396
       await new Promise(r => setTimeout(r, 1100));   // v399: let the bar fill and turn green, like Launch
       resetForm();
@@ -6914,7 +6914,7 @@ function savePigtailHistory(itemId) {
   const inputs = Array.from(document.querySelectorAll('.interchange-input')).map(i => i.value.trim());   // v468: keep each box's slot
   if (!title && !pn) return; // nothing worth saving
   const label = pn || title.slice(0, 40);
-  const entry = { label, title, yearRange, make, model, pn, pnDisplay, price, categoryId, categoryName, keywords: inputs, itemId: String(itemId || ''), photoKey: String(itemId || ('k' + Date.now())) };   // v516: the eBay item + where its photo is kept in this browser
+  const entry = { label, title, yearRange, make, model, pn, pnDisplay, price, categoryId, categoryName, keywords: inputs, fitment: window._fitment || null, itemId: String(itemId || ''), photoKey: String(itemId || ('k' + Date.now())) };   // v516: the eBay item + where its photo is kept in this browser
   // Keep last 3, most recent first, dedupe by label
   const idx = pigtailHistory.findIndex(e => e.label === label);
   if (idx >= 0) pigtailHistory.splice(idx, 1);
@@ -7067,7 +7067,8 @@ function applyPigtail(historyIndex, given) {
       price: document.getElementById('your-price') ? document.getElementById('your-price').value.trim() : '',
       categoryId: document.getElementById('ebay-category-id') ? document.getElementById('ebay-category-id').value.trim() : '',
       categoryName: document.getElementById('ebay-category') ? document.getElementById('ebay-category').value.trim() : '',
-      keywords: inputs
+      keywords: inputs,
+      fitment: window._fitment || null   // v534
     };
   }
 
@@ -7164,6 +7165,7 @@ function applyPigtail(historyIndex, given) {
     // Title
     const tEl = document.getElementById('listing-title');
     if (tEl) { tEl.value = pigtailTitle; updateTitleCount(); if (typeof autoResizeTitle === 'function') autoResizeTitle(tEl); }
+    _fitCarry(src);   // v534: plugs fit the same vehicles
 
     // Year / Make / Model
     if (src.yearRange) document.getElementById('year-range').value = src.yearRange;
@@ -7303,6 +7305,8 @@ function saveOtherSideHistory() {
     location:  document.getElementById('location') ? document.getElementById('location').value.trim() : '',
     keywords:  Array.from(document.querySelectorAll('.interchange-input')).map(i => i.value.trim()),   // v461: keep each box's slot
     shippingPolicyId: document.getElementById('shipping-policy-select') ? document.getElementById('shipping-policy-select').value : '',
+    fitment: window._fitment || null,   // v534
+    itemId: String(window._lastLaunchedId || ''),
   };
   const idx = othersideHistory.findIndex(e => e.label === entry.label);
   if (idx >= 0) othersideHistory.splice(idx, 1);
@@ -7428,6 +7432,7 @@ function applyOtherSide(historyIndex, flip) {
       location:     document.getElementById('location') ? document.getElementById('location').value.trim() : '',
       keywords:     Array.from(document.querySelectorAll('.interchange-input')).map(i => i.value.trim()),   // v461
       shippingPolicyId: document.getElementById('shipping-policy-select') ? document.getElementById('shipping-policy-select').value : '',
+      fitment: window._fitment || null,   // v534
     };
   }
 
@@ -7468,6 +7473,7 @@ function applyOtherSide(historyIndex, flip) {
       applyShippingPolicy(src.shippingPolicyId);
     }
 
+    _fitCarry(src);   // v534: the same vehicles
     showNotif(flip === false ? '⧉ Duplicate listing ready — add photos and launch' : '↔ Other side listing ready — add photos and launch');
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, 50);
@@ -9817,10 +9823,22 @@ function _fitRender() {   // v533: the Fitment badge opens/closes the vehicle li
   const open = !!settings.fitmentOpen;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   box.innerHTML = '<span class="fit-badge" style="cursor:pointer' + (open ? ';box-shadow:inset 0 2px 3px rgba(0,0,0,.35)' : '') + '" title="' + (open ? 'Hide' : 'Show') + ' the vehicles" onclick="settings.fitmentOpen=!settings.fitmentOpen;_saveUserData();_fitRender()">Fitment</span> ' +
-    f.rows.length + ' vehicle' + (f.rows.length === 1 ? '' : 's') + ', agreed by ' + f.sources + ' matching listings' +
+    f.rows.length + ' vehicle' + (f.rows.length === 1 ? '' : 's') + (f.own ? ', from the original listing' : ', agreed by ' + f.sources + ' matching listings') +
     (open ? ' · <a href="#" style="color:var(--muted);text-decoration:underline" onclick="event.preventDefault();window._fitment=null;_fitRender();showNotif(\'Fitment removed from this listing\')">Remove</a>' +
       '<div id="fitment-list">' + _fitSummary(f.rows).map(esc).join('<br>') + '</div>' : '');
   box.style.display = 'block';
+}
+// v534: Pigtail, Other Side and Duplicate keep the fitment — the saved one, else the original listing's own chart from eBay
+async function _fitCarry(src) {
+  if (!src) return;
+  if (src.fitment && src.fitment.rows && src.fitment.rows.length) { window._fitment = src.fitment; _fitRender(); return; }
+  window._fitment = null; _fitRender();
+  const id = String(src.itemId || '').replace(/\D/g, ''); if (!id) return;
+  try {
+    const r = await fetch('/api/fitment/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [id] }) });
+    const j = r.ok ? await r.json() : null; const rows = j && j.fit && j.fit[id];
+    if (rows && rows.length && !window._fitment) { window._fitment = { rows, sources: 1, own: true }; _fitRender(); }
+  } catch (e) { console.warn('[fitment carry]', e); }
 }
 function _fitXml() {
   const f = window._fitment; if (!f || !f.rows || !f.rows.length) return '';
@@ -10423,7 +10441,7 @@ async function resumeAnotherFromUrl() {
           .join(' ').concat(' ', d.title || '').match(/\b(19|20)\d{2}\b/g) || [];   /* every year in the Year item specific, else the title */
         if (!/\d{4}\D+\d{4}/.test(src.yearRange || '') && ys.length) { const n = ys.map(Number); src.yearRange = Math.min(...n) + '-' + Math.max(...n); } }
       applyPigtail(null, Object.assign(src, { pn: mpn, pnDisplay: mpn, itemId: id }));
-    } else applyOtherSide(src, flip);
+    } else applyOtherSide(Object.assign(src, { itemId: id }), flip);   // v534: + the item, for its fitment
   } catch (e) { showNotif('⚠ Could not load that listing — ' + (e && e.message ? e.message : 'try again'), true); }
 }
 async function resumeRelaunchFromUrl() {
