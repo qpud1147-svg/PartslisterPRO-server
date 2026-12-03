@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Orders v457</title>
+<title>QPUD Lister Orders v459</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v382: switching views is instant; browser reload / Refresh really reloads. v381: no sign-in flash; the other pages load in the background. v380: comes back instantly — shows what this page loaded last time, then quietly updates from eBay (kept in this browser tab only). -->
@@ -146,6 +146,7 @@
   .ebl-price { font-size: 20px; font-weight: 700; }
   .ebl-price small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 6px; }
   .yo-g { color: #3fa65b; font-weight: 700; }
+  .ebl-value { font-size: 12px; color: var(--muted); margin-top: 1px; }   /* v458 */
   .ebl-ship { font-size: 14px; color: var(--text); font-weight: 600; margin-top: -2px; }   /* v434: shipping under the price, like eBay; v435: stands out more */
   .shipbtn-corner { position: absolute; right: 12px; bottom: 10px; margin: 0 !important; z-index: 1; }   /* v434: Ship sits in the corner, no row of its own */
   .shipbtn-top { position: absolute; right: 40px; top: 34px; margin: 0 !important; z-index: 1; }   /* v436: right under the Paid badge */
@@ -181,6 +182,12 @@
   .sw2-tr { position: absolute; top: 8px; right: 12px; display: flex; gap: 6px; align-items: center; }
   .sw2-tr a.btn { margin: 0 !important; padding: 3px 14px !important; font-size: 11px !important; line-height: 1.4; }
   .swapcard2 .ebl-body { padding-right: 190px; }
+  /* v459: one buyer, several items in one order — each item its own row, inside one frame */
+  .multicard { position: relative; border: 2px solid var(--accent); border-radius: 8px; background: rgba(255,170,0,0.05); padding: 8px; display: flex; flex-direction: column; gap: 8px; margin: 6px 0; cursor: pointer; }
+  .multicard .mc-head { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--accent); text-transform: uppercase; padding: 0 4px; min-height: 22px; }
+  .multicard .ebl { margin: 0; }
+  .multicard .ebl-body { padding-right: 20px; }
+  .multicard .mc-foot { padding: 0 6px 2px; }
   @media (max-width: 640px) { .swapcard2 .ebl > .sw-badge { position: static; align-self: flex-start; } .swapcard2 .ebl { flex-wrap: wrap; } .swapcard2 .ebl-body { padding-right: 0; } }
   .sw-badge { align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .04em; border-radius: 10px; padding: 2px 9px; border: 1px solid var(--border); color: var(--muted); }
   .sw-badge.ok { color: var(--success, #3c9); border-color: var(--success, #3c9); background: rgba(60,200,140,0.1); }
@@ -318,7 +325,7 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v457</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v459</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
     <a href="/">Home</a>
@@ -557,7 +564,7 @@ function render() {
         const sk = document.createElement('div'); sk.className = 'ebl-sku-l'; const sks = document.createElement('small'); sks.textContent = 'SKU'; sk.append(sks, document.createTextNode(sku || '(none)')); bd.append(sk);
         r2.append(ib, bd); return { r2, bd };
       };
-      const shipA = Math.max(0, Math.round((o.total - (Number(it.price) || 0)) * 100) / 100);
+      const shipA = Math.max(0, Math.round(((o.sales != null ? o.sales : o.total) - (Number(it.price) || 0)) * 100) / 100);   // v458: before tax
       const A = mkRow('sw2-orig', 'Original sold', it.itemId, it.title, money2.format(Number(it.price) || o.total), '', soldTxt, it.sku, () => openOrder(o.id), shipA > 0 ? '+' + money2.format(shipA) + ' shipping' : 'Free shipping');
       { const sv = svcBadge(o); if (sv) A.bd.append(sv); }   // v442
       { const rb = buyerBadge(o); if (rb) A.bd.append(rb); }   // v452
@@ -585,6 +592,41 @@ function render() {
       row.append(A.r2, B.r2);
       box.append(row); return;
     }
+    if (o.items.length > 1 && !o.items.some(i => i.swap)) {   // v459: several items in one order — all of them, in one frame
+      row.className = 'multicard' + (k === 'refunded' || k === 'cancelled' ? ' off' : '');
+      const n = o.items.reduce((a, i) => a + (i.qty || 1), 0);
+      const head = document.createElement('div'); head.className = 'mc-head'; head.textContent = n + ' items · one order' + (o.buyer ? ' · ' + o.buyer : '');
+      const num = document.createElement('span'); num.className = 'ebl-n'; num.textContent = ix + 1;
+      row.append(head, num);
+      { const sb0 = document.createElement('span'); sb0.innerHTML = shipBadgeHTML(o, retByOrder[o.id], k === 'toship' || k === 'partial'); if (sb0.firstChild) row.append(sb0.firstChild); }
+      if (k === 'toship' || k === 'partial') { const sb2 = shipBtn(o); sb2.textContent = (o.ship === 'IN_PROGRESS' ? 'Partly shipped' : 'Paid') + ' · Ship'; topRight(row).prepend(sb2); }
+      o.items.forEach(i => {
+        const r2 = document.createElement('div'); r2.className = 'ebl';
+        const ib = document.createElement('div'); ib.className = 'ebl-img';
+        const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.className = 'o-thumb';
+        if (i.itemId) { im.dataset.item = i.itemId; if (thumbs[i.itemId]) setPhoto(im, thumbs[i.itemId]); } else im.style.visibility = 'hidden';
+        ib.append(im);
+        const bd = document.createElement('div'); bd.className = 'ebl-body';
+        bd.append(Object.assign(document.createElement('div'), { className: 'ebl-title', textContent: (i.qty > 1 ? i.qty + '× ' : '') + (i.title || '(no title)') }));
+        const pr = document.createElement('div'); pr.className = 'ebl-price'; pr.append(Object.assign(document.createElement('span'), { className: 'yo-g', textContent: money2.format(Number(i.price) || 0) })); bd.append(pr);
+        if (i.sku) { const s2 = document.createElement('div'); s2.className = 'ebl-sku-l'; const sm = document.createElement('small'); sm.textContent = 'SKU'; s2.append(sm, document.createTextNode(i.sku)); bd.append(s2); }
+        else bd.append(Object.assign(document.createElement('div'), { className: 'ebl-sub', textContent: 'No SKU', style: 'opacity:.55' }));
+        { const sb = swapBox(o, i); if (sb) bd.append(sb); }
+        r2.append(ib, bd); row.append(r2);
+      });
+      const foot = document.createElement('div'); foot.className = 'mc-foot';
+      const itemsSum = o.items.reduce((s2, i) => s2 + (Number(i.price) || 0), 0);
+      const shipAmt = Math.max(0, Math.round(((o.sales != null ? o.sales : o.total) - itemsSum) * 100) / 100);
+      foot.append(Object.assign(document.createElement('div'), { className: 'ebl-ship', textContent: (shipAmt > 0 ? '+' + money2.format(shipAmt) + ' shipping' : 'Free shipping') + ' · ' + money2.format(itemsSum) + ' for the items' }));
+      if (o.sales != null && o.tax != null) foot.append(Object.assign(document.createElement('div'), { className: 'ebl-value', textContent: money2.format(Math.round((o.sales + o.tax) * 100) / 100) + ' order value' + (o.tax > 0 ? ', with ' + money2.format(o.tax) + ' tax' : '') }));
+      const [d1, t1] = o.sold.split(' ');
+      foot.append(Object.assign(document.createElement('div'), { className: 'ebl-sub', textContent: 'Sold ' + new Date(d1 + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' + t1 }));
+      { const sv = svcBadge(o); if (sv) foot.append(sv); }
+      { const rb = buyerBadge(o); if (rb) foot.append(rb); }
+      if (o.note) foot.append(noteBox(o));
+      row.append(foot);
+      box.append(row); return;
+    }
     const first = o.items.find(i => i.itemId) || o.items[0];
     const imgBox = document.createElement('div'); imgBox.className = 'ebl-img';
     const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.className = 'o-thumb';
@@ -601,12 +643,13 @@ function render() {
     else body.append(titleEl(o.items[0]));
     // v434: item price in green, shipping on its own line under it (same as Active → Sold and eBay)
     const itemsSum = o.items.reduce((s2, i) => s2 + (Number(i.price) || 0), 0);
-    const shipAmt = o.items.length ? Math.max(0, Math.round((o.total - itemsSum) * 100) / 100) : null;
+    const shipAmt = o.items.length ? Math.max(0, Math.round(((o.sales != null ? o.sales : o.total) - itemsSum) * 100) / 100) : null;   // v458: o.total includes sales tax, so shipping came out too high
     const price = document.createElement('div'); price.className = 'ebl-price';
     const pv = document.createElement('span'); pv.className = 'yo-g'; pv.textContent = money2.format(o.items.length ? itemsSum : o.total); price.append(pv);
     // v435: no status text by the price — the badges at the top right say it
     body.append(price);
     if (shipAmt != null) body.append(Object.assign(document.createElement('div'), { className: 'ebl-ship', textContent: shipAmt > 0 ? '+' + money2.format(shipAmt) + ' shipping' : 'Free shipping' }));
+    if (o.sales != null && o.tax != null) body.append(Object.assign(document.createElement('div'), { className: 'ebl-value', textContent: money2.format(Math.round((o.sales + o.tax) * 100) / 100) + ' order value' + (o.tax > 0 ? ', with ' + money2.format(o.tax) + ' tax' : '') }));   // v458: what the buyer paid in all
     const [d, t] = o.sold.split(' ');
     const dt = new Date(d + 'T12:00:00');
     const sub = document.createElement('div'); sub.className = 'ebl-sub';

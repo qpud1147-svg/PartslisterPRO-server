@@ -1,4 +1,6 @@
-// QPUD Lister server — v530
+// QPUD Lister server — v532
+// v532: /api/category/suggest — eBay's own category suggestions for a title (Taxonomy API), for the Get button.
+// v531: the Orders list also sends each order's sales before tax and the tax, so shipping doesn't include tax and the order value can be shown.
 // v530: /api/fitment/check — the compatibility (fitment) list of eBay listings found by Pick. Nothing is remembered.
 // v529: X-AI-Use: simple — the photo scan's sorting step (small copies of the photos) uses the simple tasks model.
 // v528: price drops show the dollars taken off — per run, and in total since they were turned on.
@@ -1254,6 +1256,30 @@ async function browseKeysFor(userId, b) {
   if (k.mode === 'own') { const id = String(b.clientId || '') || k.clientId, sec = (isMarker(String(b.clientSecret || '')) ? '' : String(b.clientSecret || '')) || k.clientSecret; return { clientId: id, clientSecret: sec, msg: missingKeysMsg(k) }; }
   return { clientId: k.clientId, clientSecret: k.clientSecret, msg: missingKeysMsg(k) };
 }
+// v532: eBay's category suggestions for a title (Taxonomy API). eBay Motors tree (100) first, where the parts
+// categories are; the main US tree (0) if Motors has nothing.
+app.post('/api/category/suggest', requireUser, express.json(), wrapAsync(async (req, res) => {
+  const b = req.body || {};
+  const q = String(b.q || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!q) return res.status(400).json({ error: 'Type a title first', suggestions: [] });
+  const bk = await browseKeysFor(req.user.id, b);
+  if (!bk.clientId || !bk.clientSecret) return res.status(400).json({ error: bk.msg || 'eBay keys missing', suggestions: [] });
+  let token;
+  try { token = await getAppToken(bk.clientId, bk.clientSecret); }
+  catch (e) { return res.status(401).json({ error: e.message, suggestions: [] }); }
+  for (const tree of ['100', '0']) {
+    const r = await fetch('https://api.ebay.com/commerce/taxonomy/v1/category_tree/' + tree + '/get_category_suggestions?q=' + encodeURIComponent(q), {
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' }, signal: AbortSignal.timeout(10000) }).catch(() => null);
+    if (!r || !r.ok) continue;
+    const d = await r.json().catch(() => ({}));
+    const list = (d.categorySuggestions || []).map(s => ({
+      id: String((s.category || {}).categoryId || ''), name: String((s.category || {}).categoryName || ''),
+      path: (s.categoryTreeNodeAncestors || []).slice().sort((x, y) => (x.categoryTreeNodeLevel || 0) - (y.categoryTreeNodeLevel || 0)).map(a => a.categoryName).filter(Boolean).slice(-2).join(' › ')
+    })).filter(s => s.id && s.name).slice(0, 6);
+    if (list.length) return res.json({ suggestions: list, tree });
+  }
+  res.json({ suggestions: [] });
+}));
 // v425: all the photos of one listing, fetched only when the user opens a photo in the Pick list
 app.post('/api/ebayitemphotos', requireUser, express.json(), async (req, res) => {
   const b = req.body || {};
@@ -2444,6 +2470,8 @@ app.get('/api/orders/list', requireUser, async (req, res) => {
         id: x.order_id, sold: x.sold_local, counted: x.counted, status: x.status || '', ship: x.ship_status || null,
         total: x.counted ? Math.round((x.total + x.tax - x.refunded - x.refunded_tax) * 100) / 100 : 0,
         refunded: Math.round((x.refunded + x.refunded_tax) * 100) / 100,
+        sales: Math.round(x.total * 100) / 100,   // v531: item price + shipping charged, no tax, before refunds
+        tax: Math.round(x.tax * 100) / 100,   // v531: sales tax eBay collected
         items: x.items,
         note: x.buyer_note || null,   // v487
         serviceCode: x.ship_service || null,   // v494
@@ -7567,5 +7595,5 @@ function shutDown(sig) {
 process.on('SIGTERM', () => shutDown('SIGTERM'));
 process.on('SIGINT', () => shutDown('SIGINT'));
 setupDatabase()
-  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v530 listening on ' + PORT)); })
+  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v532 listening on ' + PORT)); })
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });

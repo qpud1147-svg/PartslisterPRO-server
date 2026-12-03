@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v539</title>
+<title>QPUD Lister v540</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -998,7 +998,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v539</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v540</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1425,6 +1425,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
             <input type="text" id="ebay-category" placeholder="" oninput="filterCategories(this.value); syncCategoryIdFromDisplay();" onfocus="showCategoryDropdown()" autocomplete="off" style="font-family:monospace;font-size:12px;">
             <button type="button" class="cat-chevron-btn" onclick="toggleCategorySuggestions()" title="Show related categories">▾ More</button>
             <button type="button" class="cat-chevron-btn" onclick="openDataPool()" title="View data pool listings" style="border-left:none;">Pool</button>
+            <button type="button" class="cat-chevron-btn" id="cat-get-btn" onclick="getEbayCategory()" title="Ask eBay which category fits this title" style="border-left:none;">Get</button>
             <div class="cat-dropdown" id="cat-dropdown"></div>
             <div class="cat-suggestions" id="cat-suggestions">
               <div class="cat-suggestions-title">Related categories — click to switch</div>
@@ -8518,12 +8519,13 @@ function toggleCategorySuggestions() {
 
   document.getElementById('cat-dropdown').classList.remove('open');
 
-  if (isOpen) {
+  if (isOpen && panel.dataset.mode !== 'get') {
     panel.classList.remove('open');
     btn.textContent = '▾ More';
     return;
   }
 
+  panel.dataset.mode = 'more'; { const h = panel.querySelector('.cat-suggestions-title'); if (h) h.textContent = 'Related categories — click to switch'; }   // v540
   const currentId = document.getElementById('ebay-category-id').value;
   const currentName = document.getElementById('ebay-category').value.replace(/^\d+\s*[\u2013\-]\s*/, '').trim();
   const list = document.getElementById('cat-suggestions-list');
@@ -8555,6 +8557,32 @@ function toggleCategorySuggestions() {
 
   panel.classList.add('open');
   btn.textContent = '▴ More';
+}
+// v540: Get — eBay's own category suggestions for the title (Taxonomy API). Click one to use it.
+async function getEbayCategory() {
+  const panel = document.getElementById('cat-suggestions'), list = document.getElementById('cat-suggestions-list'), head = panel.querySelector('.cat-suggestions-title');
+  if (panel.classList.contains('open') && panel.dataset.mode === 'get') { panel.classList.remove('open'); return; }
+  document.getElementById('cat-dropdown').classList.remove('open');
+  const strip = t => String(t || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, ' ').replace(/\s+/g, ' ').trim();
+  let q = strip(document.getElementById('listing-title').value);
+  if (!q) q = strip([document.getElementById('np-desc') && document.getElementById('np-desc').value].join(' '));
+  if (!q) { showNotif('⚠ Type or generate a title first', true); return; }
+  panel.dataset.mode = 'get'; head.textContent = 'eBay’s suggestions for your title — click one';
+  list.innerHTML = '<div style="padding:8px 4px;color:var(--muted);font-size:12px;">Asking eBay…</div>';
+  panel.classList.add('open');
+  try {
+    const r = await fetch('/api/category/suggest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, clientId: settings.ebayClientId, clientSecret: settings.ebayClientSecret }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ('server ' + r.status + (r.status === 404 ? ' (upload the new server.js)' : '')));
+    const sug = d.suggestions || [];
+    const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const cur = document.getElementById('ebay-category-id').value;
+    list.innerHTML = sug.length ? sug.map(c => `<div class="cat-option" data-id="${esc(c.id)}" data-name="${esc(c.name)}"${c.id === cur ? ' style="border:1px solid var(--accent);"' : ''}><span>${c.id === cur ? '✓ ' : ''}${esc(c.name)}${c.path ? '<span style="display:block;font-size:10px;color:var(--muted);">' + esc(c.path) + '</span>' : ''}</span><span class="cat-id">${esc(c.id)}</span></div>`).join('')
+      : '<div style="padding:8px 4px;color:var(--muted);font-size:12px;">eBay had no suggestion for this title.</div>';
+    list.querySelectorAll('.cat-option[data-id]').forEach(el => el.addEventListener('click', () => {
+      setCategoryField(el.dataset.id, el.dataset.name); panel.classList.remove('open'); showNotif('✓ Category set to ' + el.dataset.name);
+    }));
+  } catch (e) { list.innerHTML = '<div style="padding:8px 4px;color:var(--danger,#e55);font-size:12px;">Couldn’t get eBay’s suggestions: ' + String(e.message).replace(/</g, '&lt;') + '</div>'; }
 }
 function selectCategorySuggestion(id, name) {
   setCategoryField(id, name);
