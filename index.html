@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v542</title>
+<title>QPUD Lister v544</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -998,7 +998,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v542</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v544</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -5165,7 +5165,9 @@ function openDataPool() {
   const pickedTitle = window._lc.pickedTitle || null;
 
   if (countEl) {
-    if (source === 'picked') {
+    if (source === 'catpick') {   // v544
+      countEl.textContent = '— ' + items.length + ' listing' + (items.length !== 1 ? 's' : '') + ' picked for the category';
+    } else if (source === 'picked') {
       countEl.textContent = '— 1 listing picked manually';
     } else if (source === 'pool-with-picked') {
       countEl.textContent = '— generated from pool (' + items.length + ') with picked listing as reference';
@@ -5191,7 +5193,7 @@ function openDataPool() {
 
   // Sort items so picked listing appears first if present
   let sortedItems = [...items];
-  if (pickedTitle) {
+  if (pickedTitle && source !== 'catpick') {   // v544: category Pick listings stand alone
     const pickedIdx = sortedItems.findIndex(i => i.title === pickedTitle);
     if (pickedIdx > 0) {
       const [picked] = sortedItems.splice(pickedIdx, 1);
@@ -5203,7 +5205,7 @@ function openDataPool() {
   }
 
   list.innerHTML = headerNote + sortedItems.map((item) => {
-    const isPicked = pickedTitle && item.title === pickedTitle;
+    const isPicked = source !== 'catpick' && pickedTitle && item.title === pickedTitle;
     const price = item.price ? '$' + parseFloat(item.price).toFixed(2) : '';
     const shipping = item.shipping === 0 || item.shipping === 'Free' ? 'Free ship' : (item.shipping ? '$' + parseFloat(item.shipping).toFixed(2) + ' ship' : '');
     const cat = item.categoryName || '';
@@ -6134,6 +6136,7 @@ function exportCSV() {
 
 // ─── RESET FORM ───────────────────────────────────────────────────────────────
 function resetForm(shippingOverride) {
+  window._cp = { items: [], sel: new Set() };   // v543: a new listing starts a fresh category Pick
   try { window._fitment = null; _fitRender(); } catch (e) { /* fine */ }   // v531
   window._pnStash = '';   // v442: a cleared page forgets the number kept aside by No Part Number mode
   try { window._relaunch = null; window._relaunchVeh = null; window._relaunchPart = ''; const rb = document.getElementById('relaunch-banner'); if (rb) rb.style.display = 'none'; _rlLabels(); } catch (e) {}   // v432
@@ -10045,6 +10048,8 @@ async function catPickOpen() {
   const title = strip(document.getElementById('listing-title').value) || strip(document.getElementById('np-desc') && document.getElementById('np-desc').value);
   if (!title) { showNotif('⚠ Type or generate a title first', true); return; }
   const o = _cpEl(); _showOnlyPanel('cp-overlay'); o.style.display = 'flex';
+  if (window._cp.forTitle === title && window._cp.items.length) { _cpRender(); return; }   // v543: same title — the same results, your picks still selected
+  window._cp.forTitle = title;
   document.getElementById('cp-results').innerHTML = '<div style="padding:20px;color:var(--muted);font-size:13px;">Making a search from your title…</div>';
   let q = '';
   if (settings.apiKey) {
@@ -10067,7 +10072,7 @@ async function catPickSearch() {
   const q = document.getElementById('cp-query').value.trim(); if (!q) return;
   const res = document.getElementById('cp-results');
   res.innerHTML = '<div style="padding:20px;color:var(--muted);font-size:13px;">Searching eBay for “' + q.replace(/</g, '&lt;') + '”…</div>';
-  window._cp = { items: [], sel: new Set() }; _cpBar();
+  window._cp = { items: [], sel: new Set(), forTitle: window._cp.forTitle }; _cpBar();
   try {
     const r = await fetch('/api/ebaybrowse', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ clientId: settings.ebayClientId, clientSecret: settings.ebayClientSecret, keywords: q, fullData: true, limit: 50, zipCode: '' }) });
@@ -10116,6 +10121,7 @@ function catPickUse() {
   window._lc = window._lc || {};
   const all = v.map(x => ({ id: x.id, name: x.name, count: x.n }));
   window._lc.categoryAll = all; window._lc.catPickAll = all; window._lc.scrapedCategory = all[0];
+  window._lc.dataPool = [...window._cp.sel].map(i => window._cp.items[i]).filter(Boolean); window._lc.source = 'catpick';   // v544: Pool shows the listings that voted (the newest Pick wins)
   setCategoryField(w.id, w.name); catPickClose();
   showNotif('✓ Category set to ' + w.name + ' · ' + w.n + ' vote' + (w.n === 1 ? '' : 's') + (all.length > 1 ? ' (▾ More shows the others)' : ''));
 }
