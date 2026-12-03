@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v540</title>
+<title>QPUD Lister v541</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -998,7 +998,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v540</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v541</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1426,6 +1426,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
             <button type="button" class="cat-chevron-btn" onclick="toggleCategorySuggestions()" title="Show related categories">▾ More</button>
             <button type="button" class="cat-chevron-btn" onclick="openDataPool()" title="View data pool listings" style="border-left:none;">Pool</button>
             <button type="button" class="cat-chevron-btn" id="cat-get-btn" onclick="getEbayCategory()" title="Ask eBay which category fits this title" style="border-left:none;">Get</button>
+            <button type="button" class="cat-chevron-btn" id="cat-pick-btn" onclick="catPickOpen()" title="Pick eBay listings like this part and use their category" style="border-left:none;">Pick</button>
             <div class="cat-dropdown" id="cat-dropdown"></div>
             <div class="cat-suggestions" id="cat-suggestions">
               <div class="cat-suggestions-title">Related categories — click to switch</div>
@@ -2281,6 +2282,8 @@ const DEV_INFO = {
   'vm-btn-pn': 'Searches eBay\'s live listings like Pick, then your main model compares each listing\'s photo with your first photo and flags the ones that look like a different part (type, finish, quantity, features).',
   'np-ss-btn': 'Like Pick, but searches by the vehicle, part name and location, for parts without a part number.',
   'vm-btn-np': 'Like Visual Match, but searches by the vehicle, part name and location. Your main model compares the listing photos with your first photo.',
+  'cat-get-btn': 'Sends your title to eBay (Taxonomy API, category suggestions) and shows the categories eBay thinks fit, best first. It matches words, so it can be fooled, e.g. "blind spot" leaning toward cameras. Click one to use it.',
+  'cat-pick-btn': 'The simple model (Haiku) turns your title into a short eBay search, then shows the listings it finds with each one\'s category. Click the ones that are the same kind of part as yours and press Use category: the category most of them share goes in the box. Nothing else on the page changes.',
   'clear-cache-btn': 'Forgets the eBay search results remembered since this page was opened, so the next search asks eBay again.',
   'regen-btn': 'Rewrites the listing with your main model (Sonnet), using your notes. Words in your notes must appear in the title. The category you already have is kept.',
   'yolo-btn': 'Trial: switch on, then type a lower trial price. Your regular price is remembered and shown next to it, and the listing is marked as a Trial listing (automatic price drops can leave those out).',
@@ -9468,7 +9471,7 @@ function pickMyStoreListing(item) {
 // v505: the result windows (Pick, Pick in No Part Number mode, Visual Match, My Store) all sit in the same spot.
 // Opening one closes the others, so a new search is never hidden behind an old one.
 function _showOnlyPanel(keepId) {
-  ['al-overlay', 'ss-overlay', 'vm-overlay', 'ms-overlay'].forEach(id => { if (id !== keepId) { const el = document.getElementById(id); if (el) el.style.display = 'none'; } });
+  ['al-overlay', 'ss-overlay', 'vm-overlay', 'ms-overlay', 'cp-overlay'].forEach(id => { if (id !== keepId) { const el = document.getElementById(id); if (el) el.style.display = 'none'; } });
 }
 // Pick button: fetch fresh active eBay listings for the current query, then open
 // the picker overlay. Unlike Best Match, this does NOT run the AI listing pipeline —
@@ -10008,6 +10011,105 @@ async function alGenerateFromSelected() {
   await ssGenerateFromSelected();
 }
 
+// v541: CATEGORY PICK — Haiku turns the title into a short eBay search; you pick listings that look like your part;
+// the category most of them share goes in the Category box. Nothing else on the page changes.
+function _cpEl() {
+  let o = document.getElementById('cp-overlay'); if (o) return o;
+  const al = document.getElementById('al-overlay');
+  o = document.createElement('div'); o.id = 'cp-overlay';
+  o.style.cssText = 'display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:var(--bg);z-index:100;border-radius:8px;flex-direction:column;';
+  const btn = 'font-size:12px;font-family:\'Barlow Condensed\',sans-serif;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;padding:6px 14px;border-radius:4px;cursor:pointer;';
+  o.innerHTML = '<div style="flex-shrink:0;position:sticky;top:56px;z-index:10;background:var(--bg);padding:12px 16px 8px;border-bottom:1px solid var(--border);">' +
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">' +
+      '<div style="font-family:\'Barlow Condensed\',sans-serif;font-size:18px;font-weight:900;letter-spacing:1px;color:var(--accent);white-space:nowrap;">PICK CATEGORY</div>' +
+      '<div style="flex:1;min-width:0;display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:24px;padding:7px 14px;gap:8px;">' +
+        '<span style="color:var(--muted);font-size:14px;cursor:pointer;" onclick="catPickSearch()">Search</span>' +
+        '<input type="text" id="cp-query" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;background:none;border:none;outline:none;padding:0;font-size:13px;color:var(--text);" onkeydown="if(event.key===\'Enter\')catPickSearch()"></div>' +
+      '<div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><button id="cp-clear" onclick="catPickClear()" style="font-size:11px;padding:3px 9px;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--muted);cursor:pointer;">Clear</button><span id="cp-count" style="font-size:11px;color:var(--muted);white-space:nowrap;">none selected</span></div>' +
+      '<button id="cp-use" onclick="catPickUse()" style="' + btn + 'background:var(--accent);border:none;color:#000;opacity:.4;pointer-events:none;">Use category</button>' +
+      '<button onclick="catPickClose()" title="Close" style="' + btn + 'background:var(--surface);border:1px solid var(--border);color:var(--text);">✕</button>' +
+    '</div>' +
+    '<div id="cp-note" style="font-size:11px;color:var(--muted);">Click the listings that are the same kind of part as yours. The category most of them use goes in your Category box.</div>' +
+  '</div><div id="cp-results" style="flex:1;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px;"></div>';
+  (al && al.parentNode ? al.parentNode : document.body).appendChild(o);
+  return o;
+}
+window._cp = { items: [], sel: new Set() };
+async function catPickOpen() {
+  if (!_ebayKeysOk()) { showNotif('⚠ Connect eBay first (Settings)', true); return; }
+  const strip = t => String(t || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const title = strip(document.getElementById('listing-title').value) || strip(document.getElementById('np-desc') && document.getElementById('np-desc').value);
+  if (!title) { showNotif('⚠ Type or generate a title first', true); return; }
+  const o = _cpEl(); _showOnlyPanel('cp-overlay'); o.style.display = 'flex';
+  document.getElementById('cp-results').innerHTML = '<div style="padding:20px;color:var(--muted);font-size:13px;">Making a search from your title…</div>';
+  let q = '';
+  if (settings.apiKey) {
+    try {
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 40, messages: [{ role: 'user', content:
+          'Turn this used auto part listing title into a short eBay search (2 to 5 words) that finds the same KIND of part, so its eBay category can be seen. ' +
+          'Keep the part type and the make (and model if it helps). Drop part numbers, years, condition words like OEM or Used, and side or color. ' +
+          'Return ONLY the search words.\n\nTitle: ' + title }] }) });
+      const d = await r.json();
+      q = strip(((d.content || []).find(c => c && c.type === 'text') || {}).text || '').replace(/["'`]/g, '').slice(0, 80);
+    } catch (e) { console.warn('[cat pick] search words', e); }
+  }
+  if (!q) q = title.split(' ').filter(w => !/\d{4,}|^oem$|^used$/i.test(w)).slice(0, 6).join(' ');
+  document.getElementById('cp-query').value = q;
+  catPickSearch();
+}
+async function catPickSearch() {
+  const q = document.getElementById('cp-query').value.trim(); if (!q) return;
+  const res = document.getElementById('cp-results');
+  res.innerHTML = '<div style="padding:20px;color:var(--muted);font-size:13px;">Searching eBay for “' + q.replace(/</g, '&lt;') + '”…</div>';
+  window._cp = { items: [], sel: new Set() }; _cpBar();
+  try {
+    const r = await fetch('/api/ebaybrowse', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clientId: settings.ebayClientId, clientSecret: settings.ebayClientSecret, keywords: q, fullData: true, limit: 50, zipCode: '' }) });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    window._cp.items = (d.items || []).filter(i => i.categoryId);
+  } catch (e) { res.innerHTML = '<div style="padding:20px;color:var(--danger,#e55);font-size:13px;">Couldn’t search eBay: ' + String(e.message).replace(/</g, '&lt;') + '</div>'; return; }
+  _cpRender();
+}
+function _cpRender() {
+  const res = document.getElementById('cp-results'), items = window._cp.items;
+  if (!items.length) { res.innerHTML = '<div style="padding:20px;color:var(--muted);font-size:13px;">No listings found. Change the search words and press Enter.</div>'; return; }
+  res.innerHTML = '';
+  items.forEach((it, i) => {
+    const on = window._cp.sel.has(i);
+    const c = document.createElement('div');
+    c.style.cssText = 'display:flex;gap:12px;align-items:flex-start;padding:10px;background:var(--surface);border:2px solid ' + (on ? 'var(--accent)' : 'var(--border)') + ';border-radius:6px;cursor:pointer;';
+    const im = document.createElement('div'); im.style.cssText = 'flex:none;width:72px;height:72px;border-radius:4px;overflow:hidden;background:var(--surface2);';
+    if (it.image) { const g = document.createElement('img'); g.src = it.image; g.loading = 'lazy'; g.alt = ''; g.style.cssText = 'width:100%;height:100%;object-fit:cover;'; im.append(g); }
+    const tx = document.createElement('div'); tx.style.cssText = 'flex:1;min-width:0;';
+    tx.append(Object.assign(document.createElement('div'), { textContent: it.title || '', style: 'font-size:13px;line-height:1.4;color:var(--text);margin-bottom:4px;' }));
+    tx.append(Object.assign(document.createElement('div'), { textContent: (it.categoryName || 'Category') + ' · ' + it.categoryId, style: 'font-size:11px;color:var(--muted);' }));
+    c.append(im, tx);
+    c.addEventListener('click', () => { if (window._cp.sel.has(i)) window._cp.sel.delete(i); else window._cp.sel.add(i); c.style.borderColor = window._cp.sel.has(i) ? 'var(--accent)' : 'var(--border)'; _cpBar(); });   /* in place, so the list doesn't jump */
+    res.append(c);
+  });
+  _cpBar();
+}
+function _cpWinner() {
+  const counts = new Map();
+  [...window._cp.sel].forEach(i => { const it = window._cp.items[i]; if (!it) return; const k = String(it.categoryId); const e = counts.get(k) || { id: k, name: it.categoryName || '', n: 0 }; e.n++; counts.set(k, e); });
+  return [...counts.values()].sort((a, b) => b.n - a.n)[0] || null;
+}
+function _cpBar() {
+  const n = window._cp.sel.size, w = _cpWinner(), use = document.getElementById('cp-use'), cnt = document.getElementById('cp-count');
+  if (cnt) cnt.textContent = n ? n + ' selected' : 'none selected';
+  if (use) { use.style.opacity = n ? '1' : '.4'; use.style.pointerEvents = n ? 'auto' : 'none'; use.title = w ? 'Use ' + w.name + ' (' + w.id + ')' : ''; }
+  const note = document.getElementById('cp-note');
+  if (note) note.textContent = w ? 'Will use: ' + w.name + ' · ' + w.id + (n > 1 ? ' (' + w.n + ' of ' + n + ' picked)' : '') : 'Click the listings that are the same kind of part as yours. The category most of them use goes in your Category box.';
+}
+function catPickClear() { window._cp.sel = new Set(); _cpRender(); }
+function catPickUse() {
+  const w = _cpWinner(); if (!w) return;
+  setCategoryField(w.id, w.name); catPickClose(); showNotif('✓ Category set to ' + w.name);
+}
+function catPickClose() { const o = document.getElementById('cp-overlay'); if (o) o.style.display = 'none'; }
 function closeActiveListings() {
   const overlay = document.getElementById('al-overlay');
   if (overlay) overlay.style.display = 'none';
