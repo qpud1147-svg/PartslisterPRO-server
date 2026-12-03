@@ -1,4 +1,5 @@
-// QPUD Lister server — v529
+// QPUD Lister server — v530
+// v530: /api/fitment/check — the compatibility (fitment) list of eBay listings found by Pick. Nothing is remembered.
 // v529: X-AI-Use: simple — the photo scan's sorting step (small copies of the photos) uses the simple tasks model.
 // v528: price drops show the dollars taken off — per run, and in total since they were turned on.
 // v527: Automatic price drops — every week … year (your choice) the server lowers the price of listings older
@@ -3365,6 +3366,18 @@ async function getFitmentRows(userId, itemId) {   // v363
     });
   } catch (e) { return []; }
 }
+// v530: Pick asks for the fitment list of up to 50 listings; 5 at a time, nothing kept afterwards
+app.post('/api/fitment/check', requireUser, express.json({ limit: '50kb' }), wrapAsync(async (req, res) => {
+  const ids = [...new Set(((req.body || {}).ids || []).map(String).filter(x => /^\d{6,20}$/.test(x)))].slice(0, 50);
+  const out = {};
+  for (let i = 0; i < ids.length; i += 5) {
+    await Promise.all(ids.slice(i, i + 5).map(async id => {
+      const rows = await getFitmentRows(req.user.id, id);
+      out[id] = rows.map(r => ({ Year: r.Year || '', Make: r.Make || '', Model: r.Model || '', Trim: r.Trim || '', Engine: r.Engine || '' })).filter(r => r.Year && r.Make && r.Model).slice(0, 3000);
+    }));
+  }
+  res.json({ fit: out });
+}));
 async function getFitment(userId, itemId) {
   try {
     const xml = await tradingCall(userId, 'GetItem',
@@ -7554,5 +7567,5 @@ function shutDown(sig) {
 process.on('SIGTERM', () => shutDown('SIGTERM'));
 process.on('SIGINT', () => shutDown('SIGINT'));
 setupDatabase()
-  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v529 listening on ' + PORT)); })
+  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v530 listening on ' + PORT)); })
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });
