@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Returns v436</title>
+<title>QPUD Lister Returns v438</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v382: switching views is instant; browser reload / Refresh really reloads. v381: no sign-in flash; the other pages load in the background. v380: comes back instantly — shows what this page loaded last time, then quietly updates from eBay (kept in this browser tab only). -->
@@ -163,6 +163,17 @@
   .ebl-price small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 6px; }
   .ebl-sub { color: var(--muted); font-size: 12px; }
   .ebl { position: relative; }
+  /* v438: status badges top-right, the same as the Orders page */
+  .shipbadges { position: absolute; top: 8px; right: 40px; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 260px; z-index: 1; align-items: center; }
+  .shipbadge { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-radius: 10px; padding: 2px 10px; }
+  .shipbadge.now { color: #fff; background: #d9303a; }
+  .shipbadge.shp { color: #fff; background: #2f7fe0; }
+  .shipbadge.del { color: #fff; background: #2a9d5c; }
+  .shipbadge.can { color: #fff; background: #6b6b6b; }
+  .shipbadge.ref { color: #000; background: #f08a24; }
+  .shipbadge.retd { color: #fff; background: #5b2aa8; }
+  .shipbadge.retc { color: #e6dbff; background: transparent; border: 1px solid #8a4fd8; }
+  @media (max-width: 640px) { .shipbadges { position: static; justify-content: flex-start; margin-top: 4px; } }
   .ebl-n { position: absolute; right: 12px; top: 8px; font-size: 17px; font-weight: 700; color: var(--muted, #888); }
   .ebl-sku-l { font-size: 17px; font-weight: 700; color: var(--accent); letter-spacing: 0.3px; line-height: 1.2; word-break: break-word; }
   .ebl-sku-l small { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 1px; margin-right: 6px; text-transform: uppercase; }
@@ -350,7 +361,7 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v436</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v438</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
     <a href="/">Home</a>
@@ -393,7 +404,7 @@
       <button type="button" data-kind="dispute">Bank disputes</button>       <!-- v373 -->
     </div>
     <div class="seg" role="group" aria-label="Part types" id="seg-types"><button type="button" id="types-btn" aria-pressed="false">Part types</button></div>   <!-- v401 -->
-    <input type="search" class="search" id="r-search" placeholder="Search buyer, item, reason or number" autocomplete="off">
+    <input type="search" class="search" id="r-search" placeholder="Search buyer, item, SKU, reason or number" autocomplete="off">
   </div>
   <div class="seg" role="group" aria-label="Stage" id="seg-stage"></div>   <!-- v373 -->
   <div class="summary" id="r-summary">&nbsp;</div>
@@ -797,6 +808,7 @@ function render() {
   document.querySelectorAll('#seg-kind button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === kindF ? 'true' : 'false'));
   const q = norm(document.getElementById('r-search').value).trim();
   document.getElementById('seg-kind').style.display = view === 'work' ? 'none' : '';
+  { const rb = document.querySelector('#seg-kind button[data-kind="return"]'); if (rb) rb.dataset.label = rb.textContent = view === 'closed' ? 'Closed returns' : 'Open returns'; }   // v438
   const wb = document.getElementById('work-btn'); const nReady = workList().filter(f => !f.pending).length; wb.textContent = 'Needs work' + (nReady ? ' ' + nReady : '');
   if (view === 'work') {
     const sg0 = document.getElementById('seg-stage'); sg0.classList.remove('on'); sg0.textContent = '';
@@ -830,10 +842,10 @@ function render() {
   // const list = kindF === 'late' ? [] : items.filter(x => (kindF === 'all' || x.kind === kindF) &&   // v372
   const fuSet = fuKeys();
   const list = kindF === 'late' ? [] : items.filter(x => (kindF === 'all' || x.kind === kindF) && stageOk(x) && !fuSet.has(x.kind + ':' + x.id) &&   // v373: + stage; v409: not the Needs work ones
-    (!q || norm([x.buyer, x.id, x.orderId, x.itemId, x.reason, x.status, x.comments, titles[x.itemId]].join(' ')).includes(q)));
+    (!q || norm([x.buyer, x.id, x.orderId, x.itemId, x.reason, x.status, x.comments, titles[x.itemId], skus[x.itemId]].join(' ')).includes(q)));   // + SKU
   // v372: Late returns — open ones under Open, refunded ones under Closed
   const lateView = lateItems.filter(x => view === 'open' ? !x.refunded : !!x.refunded);
-  const lateShown = (kindF === 'all' || kindF === 'late') ? lateView.filter(x => !q || norm([x.orderId, x.itemId, x.title, titles[x.itemId]].join(' ')).includes(q)) : [];
+  const lateShown = (kindF === 'all' || kindF === 'late') ? lateView.filter(x => !q || norm([x.orderId, x.itemId, x.title, titles[x.itemId], skus[x.itemId]].join(' ')).includes(q)) : [];
   const lb = document.getElementById('late-btn');
   lb.style.display = (lateEnabled || lateItems.length) ? '' : 'none';
   lb.textContent = 'Late returns' + (lateView.length ? ' ' + lateView.length : '');
@@ -904,10 +916,21 @@ function render() {
       else if (x.kind === 'return') { chipT = x.needsLabel ? 'Needs label' : needsAttention(x) ? 'Waiting on you' : (STAGE_LABEL[returnStage(x)] || 'Open'); chipC = needsAttention(x) ? 'bad' : 'ship'; }
       else chipT = 'Open', chipC = 'ship';
     }
-    const pc = el('span', 'chip ' + chipC, chipT); pc.style.marginLeft = '8px'; pc.style.verticalAlign = 'middle'; pr.append(pc);
+    // v438: badges top-right like Orders — open: the stage; closed: Closed plus how it ended
+    const bd = [];
+    if (view === 'open') bd.push([chipT, chipC === 'bad' ? 'now' : 'shp']);
+    else {
+      const back = /ITEM_DELIVERED|ITEM_RECEIVED|RETURN_RECEIVED|DELIVERED/i.test(String(x.status || '') + ' ' + String(x.state || ''));
+      bd.push(['Closed', 'retc']);
+      if (x.kind === 'return' && (back || x.refunded > 0)) bd.push(['Returned', 'retd']);
+      if (x.kind === 'cancel') bd.push(['Cancelled', 'can']);
+      if (x.refunded > 0) bd.push(['Refunded', 'ref']);
+      else if (x.kind === 'return') bd.push(['No refund', 'can']);
+    }
+    const bw = el('span', 'shipbadges'); bd.forEach(([t, c]) => bw.append(el('span', 'shipbadge ' + c, t)));
     if (view === 'closed' && x.itemId && x.kind !== 'cancel') mid.append(followBtns(x));
     else if (view === 'open' && planFor(x.kind + ':' + x.id)) { const pl = el('div', 'ebl-sub', planText(planFor(x.kind + ':' + x.id), true)); pl.style.fontWeight = '600'; mid.append(pl); }   // v417
-    row.append(imgBox, mid);
+    row.append(imgBox, mid, bw);
     numTo(row);
     box.append(row);
   });
@@ -953,6 +976,7 @@ async function fillItems() {
         document.querySelectorAll('.o-title[data-title="' + id + '"]').forEach(t => { if (titles[id]) t.textContent = titles[id]; });
       }));
     }
+    if (ids.length && document.getElementById('r-search').value.trim()) setTimeout(render, 0);   // SKUs just arrived: search them too
   } finally { filling = false; }
 }
 
