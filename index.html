@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v561</title>
+<title>QPUD Lister v562</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -999,7 +999,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v561</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v562</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -3018,12 +3018,42 @@ function removePhoto(index) {
   const warn = document.getElementById('low-res-warning');
   if (warn) warn.style.display = lowResFiles.size > 0 ? 'block' : 'none';
   if (uploadedFiles.length === 0) {
+    _scanForget();   // v562: last photo gone — same as Remove all photos
     document.getElementById('ai-result-box').className = 'part-ai-result';
     document.getElementById('ai-result-box').innerHTML = '<span style="color:var(--muted)">Upload photos to extract part number automatically</span>';
   }
 }
 
+// v562: remember what the photo scan filled in, so removing the photos can take back just that.
+// A box only gets cleared if it still holds what the scan put there (a Pick or a hand edit wins).
+function _scanRemember(parsed) {
+  const w = window._scanWrote || (window._scanWrote = {});
+  const put = id => { const el = document.getElementById(id); if (el && el.value) w[id] = el.value; };
+  if (parsed.partNumber) put('part-number');
+  if (parsed.sku || parsed.bin) ['sku-bin', 'sku-field', 'bin-field'].forEach(put);
+  if (parsed.year || parsed.make || parsed.model) ['np-vehicle', 'np-year', 'np-make', 'np-model'].forEach(put);
+  if (parsed.partDesc) put('np-desc');
+  ['Length', 'Width', 'Height', 'Weight'].forEach(k => { if (parsed['pkg' + k]) put('pkg-' + k.toLowerCase()); });
+}
+function _scanForget() {
+  const w = window._scanWrote || {}; window._scanWrote = {};
+  const gone = {};
+  Object.keys(w).forEach(id => { const el = document.getElementById(id); if (el && el.value === w[id]) { el.value = ''; gone[id] = 1; } });
+  if (gone['part-number']) {
+    try { clearPNCandidates(); } catch (e) { /* fine */ }
+    window._pnPhotoDataUrl = null; window._pnPhotoIdx = -1; window._pnPhotoFile = null; window._pnPhotoFiles = [];
+    try { updatePartNumber(); } catch (e) { /* fine */ }
+  }
+  if (gone['sku-bin']) { ['sku-field', 'bin-field'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); try { updateBinWarning(); } catch (e) { /* fine */ } }
+  if (gone['np-vehicle']) ['np-year', 'np-make', 'np-model'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  if (gone['np-desc']) window._ocrDescGuess = '';
+  const npBox = document.getElementById('np-scan-result-box'); if (npBox) { npBox.innerHTML = ''; npBox.style.display = 'none'; }
+  window._lastScanAll = null; window._lastReadFiles = null; try { _scanBtnState(); } catch (e) { /* fine */ }
+  try { updateNoPartSearch(); } catch (e) { /* fine */ }
+}
+
 function trashAllPhotos() {
+  _scanForget();   // v562
   uploadedFiles = [];
   window._selectedPhotos = [];   // v296
   lowResFiles = new Set();
@@ -3603,6 +3633,7 @@ async function runOCR(opts) {
       if (parsed.pkgHeight) { const el = document.getElementById('pkg-height'); if (el) el.value = _applyRound(parsed.pkgHeight); }
       if (parsed.pkgWeight) { const el = document.getElementById('pkg-weight'); if (el) el.value = _applyRound(parsed.pkgWeight); }
     }
+    _scanRemember(parsed);   // v562
 
     if (parsed.year || parsed.make || parsed.model || parsed.partDesc) {
       updateNoPartSearch();
@@ -6247,7 +6278,7 @@ function resetForm(shippingOverride) {
   try { window._relaunch = null; window._relaunchVeh = null; window._relaunchPart = ''; const rb = document.getElementById('relaunch-banner'); if (rb) rb.style.display = 'none'; _rlLabels(); } catch (e) {}   // v432
   window._draftId = null; window._draftSig = null;   // v396: a cleared page is no longer any draft
   try { setMode('partnumber'); } catch (e) { /* fine */ }   // v407: a cleared page starts on Has Part Number again
-  uploadedFiles = [];
+  uploadedFiles = []; window._scanWrote = {};   // v562
   window._lastScanAll = null; window._lastReadFiles = null; try { _scanBtnState(); } catch (e) { /* fine */ }   // v525: a cleared page starts with a normal Scan
   window._selectedPhotos = [];   // v296
   document.getElementById('photo-strip').innerHTML = '';
