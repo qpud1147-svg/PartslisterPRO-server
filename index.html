@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v553</title>
+<title>QPUD Lister v556</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -965,6 +965,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
 </style>
 <style>.fit-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#14b8a6;color:#002;font:700 10px/1.5 Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase;vertical-align:1px}.al-viewed{outline:3px solid #14b8a6;outline-offset:-3px}.fit-badge.none{background:transparent;color:var(--muted);border:1px solid var(--border)}.fit-sw{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:11px;cursor:pointer;text-transform:none;letter-spacing:0;vertical-align:middle}.fit-sw input{display:none}.fit-sw span{position:relative;width:24px;height:13px;border-radius:7px;background:var(--border);transition:background .15s}.fit-sw span::after{content:'';position:absolute;top:2px;left:2px;width:9px;height:9px;border-radius:50%;background:#fff;transition:left .15s}.fit-sw input:checked+span{background:#14b8a6}.fit-sw input:checked+span::after{left:13px}#fitment-list{max-height:180px;overflow:auto;margin-top:6px;padding:6px 8px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;font-size:11px;line-height:1.6;color:var(--text)}</style>
 <style>/* no selecting labels and page text; boxes you type in still select */ body{-webkit-user-select:none;user-select:none} input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text}</style>
+<style>@keyframes amendGlow{0%,100%{box-shadow:0 0 0 0 rgba(20,184,166,0)}50%{box-shadow:0 0 8px 2px rgba(20,184,166,.8)}}#amend-vehicle-btn.amend-glow{border-color:#14b8a6!important;color:#14b8a6!important;animation:amendGlow 1.6s ease-in-out infinite}</style>
 </head>
 <body>
 
@@ -998,7 +999,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v553</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v556</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -2264,6 +2265,26 @@ function ichPrompt(n) {
   return v;
 }
 // v466: a title that is too long loses whole words from the end, never half a word
+// v555: make sure every word of the Regenerate notes is in the title. Missing ones go at the end; then, to fit,
+// words are dropped from the end that aren't notes words — plain words first, part numbers and years last.
+function _keepNotes(title, notes, max) {
+  title = String(title || '').trim(); notes = String(notes || '').trim();
+  if (!notes) return fitTitle(title, max);
+  const rx = w => new RegExp('(^|[^A-Za-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-z0-9])', 'i');
+  const nw = notes.split(/\s+/).filter(Boolean);
+  const missing = nw.filter(w => !rx(w).test(title));
+  let words = title.split(/\s+/).filter(Boolean).concat(missing.map(w => /^[a-z]/.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : w));
+  const keep = new Set(nw.map(w => w.toLowerCase()));
+  const drop = (test) => { for (let i = words.length - 1; i >= 0; i--) if (!keep.has(words[i].toLowerCase()) && test(words[i])) { words.splice(i, 1); return true; } return false; };
+  const FILLER = /^(used|genuine|original|factory|assembly|assy|unit|part|module|new|w\/|with|and|&|-)$/i;
+  while (words.join(' ').length > max) {
+    if (drop(w => FILLER.test(w))) continue;   // filler first
+    if (drop(w => !/\d/.test(w) && !/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(w))) continue;   // plain words first (never the emoji)
+    if (drop(w => !/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(w))) continue;                     // then numbers
+    break;
+  }
+  return fitTitle(words.join(' '), max);
+}
 function fitTitle(t, max) {
   t = String(t || '').trim();
   if (t.length <= max) return t;
@@ -2275,7 +2296,7 @@ function fitTitle(t, max) {
 const DEV_INFO = {
   'photo-count-label': 'The line under each photo shows which model looked at it last: yellow = Haiku only sorted it, orange = Sonnet read it, teal = Opus read it. A photo with no line wasn\'t scanned (the Pigtail example photo is never scanned).',
   'scan-btn': 'Reads the photos for the part number, SKU, bin, vehicle sticker, part name and a box size guess. With more than 4 photos, the simple model (Haiku) first looks at small copies of every photo and picks the overview photo and the ones with labels or stickers. Your main model (Sonnet) then reads only those, at full size. The instructions and sticker examples are cached by Anthropic for 5 minutes, so scans close together cost less. Each step\'s model and tokens are logged in the browser console (F12). After a scan, a teal line shows under the button: pressing Scan again on the same photos reads the photos the last scan read with Opus 5.5 instead (about twice Sonnet\'s price). Add or remove a photo and it goes back to a normal scan.',
-  'identify-part-btn': 'Uploads the first photo to Cloudinary so Google Lens (through SerpApi) can look it up. Your main model then looks at the photo and the Lens results and suggests up to 3 year / make / model fits. Nothing is filled in until you click one.',
+  'identify-part-btn': 'Uploads the first photo to Cloudinary so Google Lens (through SerpApi) can look it up. Opus 5.5, the most capable model, then looks at the photo and the Lens results and suggests up to 3 year / make / model fits. Nothing is filled in until you click one.',
   'mode-np-btn': 'Has Part Number: the searches use the part number. No Part Number: they use the vehicle, the part name and the location instead.',
   'amend-vehicle-btn': 'The simple model (Haiku) fixes the spelling of the year, make and model you typed. Text only, no photos.',
   'pn-pick-btn': 'Searches eBay\'s live listings for the part number (eBay Browse API, through the server) so you can pick the ones that match yours. Generate then writes your listing from the titles you picked, with the simple model (Haiku). Each result is also looked up for its fitment chart (eBay GetItem, one lookup per listing, nothing saved); the ones that have one get a teal Fitment badge. Pick 2 or more with the badge and the vehicles at least 2 of them agree on are added to your listing as its compatibility list.',
@@ -3240,6 +3261,7 @@ function rerunOCR(opts) {
 }
 
 // v522: model colours (Settings and developer mode), and Rescan with Opus — reads the photos the last scan read
+const TOP_MODEL = 'claude-opus-5-5';   // v554: the most capable model (Identify Part, Scan's second press)
 const AI_COLORS = { haiku: '#f5c542', sonnet: '#f97316', opus: '#3ddc97' };   // v553: the same colours as Anthropic's usage chart
 const _aiFamily = m => /haiku/i.test(m || '') ? 'haiku' : /opus/i.test(m || '') ? 'opus' : /sonnet/i.test(m || '') ? 'sonnet' : '';
 // v523: Scan on the same photos as the last scan reads them again with Opus (the Scan button shows an Opus tag)
@@ -3437,7 +3459,7 @@ async function runOCR(opts) {
     // v428: the AI read is one wait with no progress report, so the bar creeps toward 92% and jumps to 100% when the answer arrives
     let _scanTimer = _startCreep(40, (opts.opus ? 'Opus reading ' : 'Reading ') + (_pick.length < _n ? _pick.length + ' of ' + _n : _n) + ' photo' + (_n === 1 ? '' : 's') + '...');
     let parsed;
-    const _model = opts.opus ? 'claude-opus-5-5' : null, _use = opts.opus ? 'main' : undefined;
+    const _model = opts.opus ? TOP_MODEL : null, _use = opts.opus ? 'main' : undefined;
     try { parsed = await _ask(imageContents, 600, _use, _model, _pick.map(i => filesToScan[i])); } finally { clearInterval(_scanTimer); }
     window._lastReadFiles = _pick.map(i => filesToScan[i]);   // v522: what Rescan with Opus reads
 
@@ -5524,7 +5546,8 @@ async function regenListing() {
     if (!m) throw new Error('No JSON in response');
     const parsed = JSON.parse(m[0]);
 
-    if (parsed.title) { document.getElementById('listing-title').value = fitTitle(parsed.title.replace(/\s{2,}/g, ' ').trim(), 80); updateTitleCount(); if (window._activeDescFlaw) _applyEmojiToTitle(); }   // v500: never over the limit, whole words only; v519: + the preset's name
+    if (parsed.title) { document.getElementById('listing-title').value = _keepNotes(parsed.title.replace(/\s{2,}/g, ' ').trim(), notes, 80); updateTitleCount(); if (window._activeDescFlaw) _applyEmojiToTitle();
+      { const _te = document.getElementById('listing-title'); const _k = _keepNotes(_te.value, notes, 80); if (_k !== _te.value) { _te.value = _k; updateTitleCount(); } } }   // v555: the notes words are always in the title   // v500: never over the limit, whole words only; v519: + the preset's name
     if (parsed.partType && document.getElementById('part-type')) document.getElementById('part-type').value = parsed.partType;
     if (parsed.make && document.getElementById('make')) document.getElementById('make').value = parsed.make;
     if (parsed.model && document.getElementById('model')) document.getElementById('model').value = parsed.model;
@@ -7412,12 +7435,25 @@ function toggleViewVehicle(e) {
   if (open) setTimeout(() => document.addEventListener('click', function off(ev) { if (!m.contains(ev.target)) { m.style.display = 'none'; document.removeEventListener('click', off); } }), 0);
 }
 // v484: Amend — Claude fixes the spelling of the year, make and model typed in the box ("2012 hunday sanata" → "2012 Hyundai Sonata")
-async function amendVehicle(btn) {
-  const inp = document.getElementById('np-vehicle'); const typed = (inp && inp.value || '').trim();
-  if (!typed) { showNotif('⚠ Type the year, make and model first', true); return; }
-  if (!settings.apiKey) { showNotif('⚠ Add your Anthropic API key in Settings first', true); return; }
-  const label = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = '…'; }
-  try {
+// v556: while you type the year / make / model, the simple model (Haiku) checks the spelling a moment after you stop;
+// if it would change something, the Amend button glows. Pressing Amend then uses that answer straight away.
+const _amendCache = { typed: '', fixed: '' };
+let _amendTimer = null, _amendSeq = 0;
+function _amendGlow(on) { const b = document.getElementById('amend-vehicle-btn'); if (b) b.classList.toggle('amend-glow', !!on); }
+function _amendWatch() {
+  const inp = document.getElementById('np-vehicle'); if (!inp || inp._amendWatch) return; inp._amendWatch = true;
+  inp.addEventListener('input', () => {
+    _amendGlow(false); clearTimeout(_amendTimer);
+    const typed = inp.value.trim();
+    if (typed.length < 4 || !settings.apiKey) return;
+    _amendTimer = setTimeout(async () => {
+      const my = ++_amendSeq;
+      try { const fixed = await _amendAsk(typed); if (my !== _amendSeq || inp.value.trim() !== typed) return; _amendCache.typed = typed; _amendCache.fixed = fixed; _amendGlow(fixed && fixed !== typed); }
+      catch (e) { /* no glow */ }
+    }, 1200);
+  });
+}
+async function _amendAsk(typed) {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
@@ -7430,6 +7466,16 @@ async function amendVehicle(btn) {
     const txt = ((data.content || []).filter(c => c.type === 'text').map(c => c.text).join('') || '');
     const m = /\{[\s\S]*\}/.exec(txt); const fixed = m ? String((JSON.parse(m[0]) || {}).vehicle || '').replace(/\s+/g, ' ').trim().slice(0, 120) : '';
     if (!fixed) throw new Error('no answer');
+    return fixed;
+}
+async function amendVehicle(btn) {
+  const inp = document.getElementById('np-vehicle'); const typed = (inp && inp.value || '').trim();
+  if (!typed) { showNotif('⚠ Type the year, make and model first', true); return; }
+  if (!settings.apiKey) { showNotif('⚠ Add your Anthropic API key in Settings first', true); return; }
+  const label = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  _amendGlow(false);
+  try {
+    const fixed = _amendCache.typed === typed && _amendCache.fixed ? _amendCache.fixed : await _amendAsk(typed);   // v556: the glow's answer, no second call
     if (fixed === typed) { showNotif('✓ Looks right already'); return; }
     inp.value = fixed;
     try { parseVehicleInput(); updateNoPartSearch(); } catch (e) { /* the box still has the fixed text */ }
@@ -7853,13 +7899,14 @@ async function identifyPart() {
       const response = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
+          'X-AI-Use': 'main',
           'Content-Type': 'application/json',
           'x-api-key': settings.apiKey,
           'anthropic-version': '2023-06-01',
           'anthropic-dangerous-direct-browser-access': 'true'
         },
         body: JSON.stringify({
-          model: settings.claudeModel || 'claude-sonnet-5-5',
+          model: TOP_MODEL,   // v554: Identify Part always uses the most capable model
           max_tokens: 500,
           messages: [{ role: 'user', content: idContent }]
         })
@@ -10380,6 +10427,7 @@ async function _bootstrap() {
   (h.otherside || []).slice(0, 3).forEach(e => othersideHistory.push(e));
   init();
   try { _devApply(); } catch (e) { /* not needed to work */ }   // v522
+  try { _amendWatch(); } catch (e) { /* fine */ }   // v556
   window._account = d.account;   // set after init so loading doesn't trigger a save
   const emailEl = document.getElementById('account-email');
   if (emailEl) emailEl.textContent = d.account.email + (d.account.isAdmin ? '  (admin)' : '');
