@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v551</title>
+<title>QPUD Lister v552</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -961,7 +961,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
 .photo-thumb-wrap{padding-bottom:6px;box-sizing:border-box}   /* v523: room for the model line under the photo */
 .ai-line{position:absolute;left:2px;right:2px;bottom:0;height:4px;border-radius:2px;pointer-events:none}
 #scan-btn{position:relative;overflow:visible}
-#scan-btn.opus::after{content:'';position:absolute;left:2px;right:2px;bottom:-6px;height:4px;border-radius:2px;background:#8b5cf6;pointer-events:none}   /* v525: a purple line under Scan = the next Scan uses Opus */
+#scan-btn.opus::after,#scan-btn.sonnet::after{content:'';position:absolute;left:2px;right:2px;bottom:-6px;height:4px;border-radius:2px;background:#8b5cf6;pointer-events:none}#scan-btn.sonnet::after{background:#f97316}   /* v525: a purple line under Scan = the next Scan uses Opus */
 </style>
 <style>.fit-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#14b8a6;color:#002;font:700 10px/1.5 Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase;vertical-align:1px}.al-viewed{outline:3px solid #14b8a6;outline-offset:-3px}.fit-badge.none{background:transparent;color:var(--muted);border:1px solid var(--border)}.fit-sw{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:11px;cursor:pointer;text-transform:none;letter-spacing:0;vertical-align:middle}.fit-sw input{display:none}.fit-sw span{position:relative;width:24px;height:13px;border-radius:7px;background:var(--border);transition:background .15s}.fit-sw span::after{content:'';position:absolute;top:2px;left:2px;width:9px;height:9px;border-radius:50%;background:#fff;transition:left .15s}.fit-sw input:checked+span{background:#14b8a6}.fit-sw input:checked+span::after{left:13px}#fitment-list{max-height:180px;overflow:auto;margin-top:6px;padding:6px 8px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;font-size:11px;line-height:1.6;color:var(--text)}</style>
 <style>/* no selecting labels and page text; boxes you type in still select */ body{-webkit-user-select:none;user-select:none} input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text}</style>
@@ -998,7 +998,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v551</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v552</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -2596,8 +2596,7 @@ function _handlePhotosNow(files) {
   if (settings.autoScan) {
     // v551: one low-res photo in the batch and the automatic scan waits — press Scan to scan anyway (a normal scan, not Opus)
     _hasLowRes(uploadedFiles.filter(f => !_isPigEx(f))).then(low => {
-      if (low) showNotif('⚠ Low-resolution photo in this batch, so it wasn’t scanned. Press Scan to scan anyway', true);
-      else runOCR();
+      if (!low) runOCR();   // v552: no extra message — the red LOW RES warning already shows
     });
   } else {
     // Show rescan buttons so user can trigger manually
@@ -3251,6 +3250,7 @@ function _opusNext() {
 function _scanBtnState() {
   const b = document.getElementById('scan-btn'); if (!b) return;
   const on = _opusNext(); b.classList.toggle('opus', on);
+  b.classList.toggle('sonnet', !on && uploadedFiles.some(f => !_isPigEx(f)));   // v552: the line shows which model the next Scan uses
   b.title = on ? 'Scan these photos again with Opus 5.5 (about twice Sonnet\'s price)' : 'Scan photos for part number and stickers';
 }
 // v549: LISTING CLOCK — counts up from the first photos dropped in, stops at Launch / Scheduled Listing,
