@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v548</title>
+<title>QPUD Lister v549</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -998,13 +998,14 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v548</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v549</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
 
   <!-- All header buttons — right-aligned, order: View Sold, View Active, List Pigtail, List Other Side, count, My Store, ⚙ -->
   <div style="display:flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0;">
+    <span id="list-timer" title="Time on this listing" style="display:none;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:0.5px;color:var(--muted);font-variant-numeric:tabular-nums;margin-right:4px;align-self:center;"></span>   <!-- v549 -->
     <a href="/active" class="btn btn-secondary btn-sm" title="Your live listings" style="font-size:11px;padding:4px 10px;text-decoration:none;">My Listings</a>   <!-- v432 -->
     <button class="btn btn-secondary btn-sm" id="ebay-open-sold-btn" onclick="openEbaySold()" disabled title="View Sold" style="font-size:11px;padding:4px 10px;">Sold</button>   <!-- v386: was View Sold -->
     <button class="btn btn-secondary btn-sm" id="ebay-open-active-btn" onclick="openEbayActive()" disabled title="View Active" style="font-size:11px;padding:4px 10px;">Active</button>   <!-- v386: was View Active -->
@@ -2587,6 +2588,7 @@ function _handlePhotosNow(files) {
   const newFiles = Array.from(files).filter(f => !existingNames.has(f.name + '|' + f.size));
   if (newFiles.length === 0) return;
   uploadedFiles = uploadedFiles.concat(newFiles);
+  _ltStart();   // v549: the listing clock starts with the first photos
   _pigExampleKeepSecond();   // v514
   if (document.activeElement) document.activeElement.blur();
   lockScroll(window.scrollY);
@@ -3245,6 +3247,36 @@ function _scanBtnState() {
   const b = document.getElementById('scan-btn'); if (!b) return;
   const on = _opusNext(); b.classList.toggle('opus', on);
   b.title = on ? 'Scan these photos again with Opus 5.5 (about twice Sonnet\'s price)' : 'Scan photos for part number and stickers';
+}
+// v549: LISTING CLOCK — counts up from the first photos dropped in, stops at Launch / Scheduled Listing,
+// clears with the page. The last 50 times are kept with your settings for an average.
+const _lt = { start: 0, timer: null, done: false };
+const _ltFmt = ms => { const t = Math.max(0, Math.round(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const _ltAvg = () => { const a = (settings.listTimes || []).filter(n => n > 0); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; };
+function _ltPaint() {
+  const el = document.getElementById('list-timer'); if (!el) return;
+  if (!_lt.start) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  el.textContent = _ltFmt((_lt.doneAt || Date.now()) - _lt.start);
+  el.style.color = _lt.done ? 'var(--accent)' : 'var(--muted)';
+  const avg = _ltAvg(); el.title = (_lt.done ? 'Listed in ' + el.textContent : 'Time on this listing') + (avg ? ' · your average ' + _ltFmt(avg) + ' (last ' + (settings.listTimes || []).length + ')' : '');
+}
+function _ltStart() {
+  if (_lt.start && !_lt.done) return;
+  if (!uploadedFiles.some(f => !_isPigEx(f))) return;
+  _lt.start = Date.now(); _lt.done = false; _lt.doneAt = 0;
+  clearInterval(_lt.timer); _lt.timer = setInterval(_ltPaint, 1000); _ltPaint();
+}
+function _ltDone() {
+  if (!_lt.start || _lt.done) return;
+  _lt.done = true; _lt.doneAt = Date.now(); clearInterval(_lt.timer);
+  const ms = _lt.doneAt - _lt.start;
+  if (ms > 2000 && ms < 3 * 3600000) { settings.listTimes = (settings.listTimes || []).concat(ms).slice(-50); try { _saveUserData(); } catch (e) { /* fine */ } }
+  _ltPaint();
+}
+function _ltReset() {
+  if (_lt.done) return;   // after a launch the final time stays up until the next listing's photos go in
+  clearInterval(_lt.timer); _lt.start = 0; _ltPaint();
 }
 // ─── SMART OCR - Scan all photos and identify sticker types ──────────────────
 async function runOCR(opts) {
@@ -5764,7 +5796,7 @@ async function launchToEbay() {
       _relaunchEndOld(itemIdMatch[1]);   // v432: the old listing ends only after this one is live (v519: and the new one remembers it)
       // v281: success popup removed — the item ID already shows on the
       // status line right under the progress bar.
-      window._lastLaunchedId = itemIdMatch[1]; savePigtailHistory(itemIdMatch[1]); saveOtherSideHistory(); _countListing();   // v301, v516: + the eBay item number
+      window._lastLaunchedId = itemIdMatch[1]; savePigtailHistory(itemIdMatch[1]); saveOtherSideHistory(); _ltDone(); _countListing();   // v301, v516: + the eBay item number
       const _launchedDraft = window._draftId;   // v396: the draft this listing came from
       // Give the bar time to visibly fill to 100% and turn green, and the
       // "Live on eBay" line time to register, before the form is cleared.
@@ -5967,7 +5999,7 @@ async function saveToDraft() {
       _launchProgressEnd(true);   // v399
       if (_yoloPriceVal > 0) yoloSave(itemIdMatch[1], title, skuBin, _normalPrice, price);   // v429
       _relaunchEndOld(itemIdMatch[1]);   // v437: scheduled listings end the old one right away
-      window._lastLaunchedId = itemIdMatch[1]; savePigtailHistory(itemIdMatch[1]); saveOtherSideHistory(); _countListing();   // v301, v516
+      window._lastLaunchedId = itemIdMatch[1]; savePigtailHistory(itemIdMatch[1]); saveOtherSideHistory(); _ltDone(); _countListing();   // v301, v516
       const _scheduledDraft = window._draftId;   // v396
       await new Promise(r => setTimeout(r, 1100));   // v399: let the bar fill and turn green, like Launch
       resetForm();
@@ -6136,6 +6168,7 @@ function exportCSV() {
 
 // ─── RESET FORM ───────────────────────────────────────────────────────────────
 function resetForm(shippingOverride) {
+  _ltReset();   // v549
   window._cp = { items: [], sel: new Set() };   // v543: a new listing starts a fresh category Pick
   try { window._fitment = null; _fitRender(); } catch (e) { /* fine */ }   // v531
   window._pnStash = '';   // v442: a cleared page forgets the number kept aside by No Part Number mode
