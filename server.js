@@ -1,4 +1,5 @@
-// QPUD Lister server — v533
+// QPUD Lister server — v534
+// v534: /api/items/thumbs also sends when each listing started (and days from earlier relaunches), for "listed N days" on Orders.
 // v533: /api/locate — the part finder: one search across active, sold (60 days + every order on record), ended, relisted and returned.
 // v532: /api/category/suggest — eBay's own category suggestions for a title (Taxonomy API), for the Get button.
 // v531: the Orders list also sends each order's sales before tax and the tax, so shipping doesn't include tax and the order value can be shown.
@@ -2928,7 +2929,7 @@ const smallPic = (u) => (u ? u.replace(/\/s-l\d+\.(jpg|jpeg|png|webp)/i, '/s-l22
 app.get('/api/items/thumbs', requireUser, async (req, res) => {
   try {
     const ids = [...new Set(String(req.query.ids || '').split(',').map(s => s.trim()).filter(s => /^\d{6,20}$/.test(s)))].slice(0, 40);
-    const out = {}, skus = {};
+    const out = {}, skus = {}, starts = {}, prior = {};
     let i = 0;
     async function worker() {
       while (i < ids.length) {
@@ -2937,13 +2938,15 @@ app.get('/api/items/thumbs', requireUser, async (req, res) => {
         if (r.data && r.data.sku === undefined) { const f = await fetchItem(req.user.id, id); if (f && f.data) r = f; }   // v441: copies saved before SKUs were kept
         out[id] = r.data && r.data.pictures && r.data.pictures[0] ? smallPic(r.data.pictures[0]) : null;
         if (r.data && r.data.sku) skus[id] = r.data.sku;   // v404: the SKU goes on every listing row
+        if (r.data && r.data.started) starts[id] = r.data.started;   // v534
         if (!skus[id]) {   // v441: else the SKU an order for this item carried
           try { const q = await pool.query("SELECT sku FROM ebay_order_items WHERE user_id = $1 AND item_id = $2 AND sku IS NOT NULL AND sku <> '' LIMIT 1", [req.user.id, id]); if (q.rows[0]) skus[id] = q.rows[0].sku; } catch (e) { /* no order copy */ }
         }
       }
     }
     await Promise.all([worker(), worker(), worker(), worker()]);
-    res.json({ thumbs: out, skus });
+    try { (await pool.query('SELECT item_id, prior_days FROM listing_history WHERE user_id = $1 AND item_id = ANY($2)', [req.user.id, ids])).rows.forEach(r => { if (r.prior_days > 0) prior[r.item_id] = Number(r.prior_days); }); } catch (e) { /* no table yet */ }
+    res.json({ thumbs: out, skus, starts, prior });
   } catch (e) {
     console.error('[thumbs]', e);
     res.status(500).json({ error: 'Could not load photos' });
@@ -7641,5 +7644,5 @@ function shutDown(sig) {
 process.on('SIGTERM', () => shutDown('SIGTERM'));
 process.on('SIGINT', () => shutDown('SIGINT'));
 setupDatabase()
-  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v533 listening on ' + PORT)); })
+  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v534 listening on ' + PORT)); })
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });

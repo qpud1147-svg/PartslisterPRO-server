@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Orders v459</title>
+<title>QPUD Lister Orders v460</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v382: switching views is instant; browser reload / Refresh really reloads. v381: no sign-in flash; the other pages load in the background. v380: comes back instantly — shows what this page loaded last time, then quietly updates from eBay (kept in this browser tab only). -->
@@ -325,7 +325,7 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v459</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v460</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
     <a href="/">Home</a>
@@ -611,6 +611,7 @@ function render() {
         const pr = document.createElement('div'); pr.className = 'ebl-price'; pr.append(Object.assign(document.createElement('span'), { className: 'yo-g', textContent: money2.format(Number(i.price) || 0) })); bd.append(pr);
         if (i.sku) { const s2 = document.createElement('div'); s2.className = 'ebl-sku-l'; const sm = document.createElement('small'); sm.textContent = 'SKU'; s2.append(sm, document.createTextNode(i.sku)); bd.append(s2); }
         else bd.append(Object.assign(document.createElement('div'), { className: 'ebl-sub', textContent: 'No SKU', style: 'opacity:.55' }));
+        if (i.itemId) { const ls = listedSpan(i.itemId, o.sold, true); const ld = Object.assign(document.createElement('div'), { className: 'ebl-sub' }); ld.append(ls); bd.append(ld); }   // v460
         { const sb = swapBox(o, i); if (sb) bd.append(sb); }
         r2.append(ib, bd); row.append(r2);
       });
@@ -654,6 +655,7 @@ function render() {
     const dt = new Date(d + 'T12:00:00');
     const sub = document.createElement('div'); sub.className = 'ebl-sub';
     sub.textContent = 'Sold ' + dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' + t;   // v440: order # only in the details
+    sub.append(listedSpan((o.items.find(i => i.itemId) || {}).itemId, o.sold));   // v460: how long it was listed
     body.append(sub);
     // SKU: same spot as the Active page (right under the date line)
     const skuLine = (i) => { const s2 = document.createElement('div'); s2.className = 'ebl-sku-l'; const sm = document.createElement('small'); sm.textContent = 'SKU'; s2.append(sm, document.createTextNode(i.sku)); return s2; };
@@ -962,7 +964,7 @@ function swapBox(o, i) {
   tag.onclick = (ev) => { ev.stopPropagation(); viewPhotos(c, i, { list, idx: 0, o, canSwap }); };
   const older = c.olderBy != null ? c.olderBy : (c.start ? Date.now() - Date.parse(c.start) : null);
   const span = document.createElement('span'); span.className = 'swp-txt';
-  span.textContent = (older != null ? olderText(older) + ' older' : 'older listing') + (list.length > 1 ? ' · ' + list.length + ' swappable' : '');
+  span.textContent = (older != null ? olderText(older) + ' older' : 'older listing') + (c.price != null ? ' · ' + money2.format(c.price) + ' vs ' + money2.format(Number(i.price) || 0) + ' sold' : '') + (list.length > 1 ? ' · ' + list.length + ' swappable' : '');   // v460: both prices
   const found = c.match === 'title' ? ['found by similar title', 'warn'] : c.from === 'specifics' ? ['found by item specifics', 'warn'] : ['found by title', 'ok'];
   const chip = document.createElement('span'); chip.className = 'swp-chip ' + found[1]; chip.textContent = found[0];
   chip.title = (c.matchedOn ? 'Matched on ' + c.matchedOn + ' — ' : '') + 'older listing: ' + (c.title || '');
@@ -997,6 +999,7 @@ async function viewPhotos(c, sold, ctx) {   // v419: ctx = { list, idx, o, canSw
     h.innerHTML = '<div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:' + color + '">' + label + '</div>'
       + '<div style="font-size:15px;font-weight:700;">' + esc(it.title || '') + '</div>'
       + (it.sku ? '<div><span style="color:#999;font-size:11px;letter-spacing:.06em;">SKU </span><span style="color:var(--accent);font-weight:800;font-size:16px;">' + esc(it.sku) + '</span></div>' : '')
+      + '<div class="sw-price" style="color:#fff;font-weight:700;font-size:15px;">' + (label === 'SOLD' ? (it.price != null ? 'Sold for ' + money2.format(Number(it.price) || 0) : '') : (it.price != null ? 'Price ' + money2.format(Number(it.price) || 0) : '')) + '</div>'   /* v460 */
       + '<div class="sw-cond" style="color:#ccc;"></div><div class="sw-age" style="color:#ccc;"></div>';
     const big = document.createElement('img'); big.style.cssText = 'max-width:100%;flex:1;min-height:0;max-height:' + (innerWidth < 760 ? '45vh' : '68vh') + ';object-fit:contain;border-radius:6px;cursor:pointer;';
     const cnt = document.createElement('div'); cnt.style.cssText = 'color:#ccc;font-size:12px;margin:6px 0;';
@@ -1050,6 +1053,7 @@ async function viewPhotos(c, sold, ctx) {   // v419: ctx = { list, idx, o, canSw
     const r = itemCache.get(id) || await getJSON('/api/items/' + encodeURIComponent(id)); if (r && r.item) itemCache.set(id, r);   // v424: flipping back is instant
     if (orderSet.showCondition && r && r.item && r.item.condition) { /* v418: only when Settings → Orders says so */ const cd = st.h.querySelector('.sw-cond'); if (cd) { cd.textContent = 'Condition: ' + r.item.condition + (r.item.conditionNote ? ' \u2014 ' + r.item.conditionNote : ''); cd.title = cd.textContent; cd.style.cssText += 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'; } }
     if (r && r.item && r.item.started) { starts[st === left ? 'sold' : 'old'] = starts[st === left ? 'sold' : 'old'] || Date.parse(r.item.started); }
+    if (st === right && r && r.item && r.item.price != null) { const pe = st.h.querySelector('.sw-price'); if (pe && !pe.textContent) pe.textContent = 'Price ' + money2.format(r.item.price); }   // v460
     ages();
     st.pics = (r && r.item && r.item.pictures && r.item.pictures.length) ? r.item.pictures : (fallback ? [fallback] : []);
     if (!ov.isConnected) return;
@@ -1132,6 +1136,20 @@ function setPhoto(im, u) {   // bigger picture when eBay has one, else the one w
   im.src = big;
 }
 const thumbs = {};          // itemId → photo URL (or null if eBay had none)
+const itemStarts = {}, itemPrior = {};   // v460: when each listing started, and days from earlier relaunches
+function listedSpan(itemId, sold, solo) {   // " · listed 45 days" — filled in once the start date is known
+  const sp = document.createElement('span'); sp.className = 'o-listed'; if (!itemId) return sp;
+  sp.dataset.item = itemId; sp.dataset.sold = sold; if (solo) sp.dataset.solo = '1'; paintListedOne(sp); return sp;
+}
+function paintListedOne(sp) {
+  const st = itemStarts[sp.dataset.item]; if (!st) return;
+  const soldAt = Date.parse(String(sp.dataset.sold).replace(' ', 'T')) || Date.now();
+  const d = Math.max(0, Math.round((soldAt - Date.parse(st)) / 86400000)) + (itemPrior[sp.dataset.item] || 0);
+  const dd = d === 0 ? 'under a day' : d === 1 ? '1 day' : d + ' days';
+  sp.textContent = sp.dataset.solo ? 'Listed ' + dd + ' before it sold' : ' \u00b7 listed ' + dd;
+  sp.title = 'Listed ' + new Date(st).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + (itemPrior[sp.dataset.item] ? ' (plus ' + itemPrior[sp.dataset.item] + ' days before it was relaunched)' : '');
+}
+const paintListed = () => document.querySelectorAll('.o-listed[data-item]').forEach(paintListedOne);
 let thumbsBusy = false, thumbsAgain = false;
 async function loadThumbs() {
   if (thumbsBusy) { thumbsAgain = true; return; }   // v405: a search/filter that happens mid-load is picked up when this round ends
@@ -1143,7 +1161,7 @@ async function loadThumbs() {
       for (let k = 0; k < need.length; k += 40) {
         const d = await getJSON('/api/items/thumbs?ids=' + need.slice(k, k + 40).join(','));
         if (!d || !d.thumbs) { failed = true; break; }
-        Object.assign(thumbs, d.thumbs);
+        Object.assign(thumbs, d.thumbs); Object.assign(itemStarts, d.starts || {}); Object.assign(itemPrior, d.prior || {}); paintListed();   // v460
         document.querySelectorAll('img.o-thumb[data-item]').forEach(im => { const u = thumbs[im.dataset.item]; if (u && !im.dataset.set) setPhoto(im, u); });
       }
       // rows drawn since (a new search) that already have a known photo
