@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v565</title>
+<title>QPUD Lister v566</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -999,7 +999,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v565</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v566</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -10286,9 +10286,26 @@ function _pnOtherRender() {
   if (!s || !s.listing || _pnNorm(s.listing) === _pnNorm(s.photo)) return hide();
   const usingListing = _pnNorm(cur) === _pnNorm(s.listing), other = usingListing ? s.photo : s.listing;
   if (!other) return hide();
-  el.textContent = (usingListing ? 'From photo: ' : 'From listings: ') + other;
+  el.innerHTML = (usingListing ? 'From photo: ' : 'From listings: ') + _pnDiffHtml(other, cur);   // v566: the characters that differ are marked
   btn.title = 'Use ' + other + ' on this listing';
   el.style.display = 'block'; btn.style.display = '';
+}
+// v566: mark the letters/digits of a that aren't in b (e.g. an O read where the listing has a 0), so a near-identical number shows what's different
+function _pnDiffHtml(a, b) {
+  const A = String(a || ''), B = _pnNorm(b), idx = [], ch = [];
+  for (let i = 0; i < A.length; i++) if (/[A-Z0-9]/i.test(A[i])) { idx.push(i); ch.push(A[i].toUpperCase()); }
+  const n = ch.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = ch[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const keep = new Set(); for (let i = 0, j = 0; i < n && j < m;) { if (ch[i] === B[j]) { keep.add(idx[i]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+  const esc = c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] || c);
+  return A.split('').map((c, i) => /[A-Z0-9]/i.test(c) && !keep.has(i) ? '<b style="color:#14b8a6;text-decoration:underline">' + esc(c) + '</b>' : esc(c)).join('') +
+    (keep.size < m && keep.size === n ? ' <span style="opacity:.8">(no ' + esc(_pnMissing(ch, B)) + ')</span>' : '');
+}
+function _pnMissing(ch, B) {   // the characters of B that a doesn't have, in order
+  const n = ch.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = ch[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let out = ''; for (let i = 0, j = 0; j < m;) { if (i < n && ch[i] === B[j]) { i++; j++; } else if (i < n && L[i + 1][j] >= L[i][j + 1]) i++; else { out += B[j]; j++; } }
+  return out;
 }
 function pnUseOther() {
   const s = window._pnSwap; if (!s) return;
