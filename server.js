@@ -1,4 +1,5 @@
-// QPUD Lister server — v534
+// QPUD Lister server — v535
+// v535: /api/fitment/check also sends each listing's Manufacturer Part Number (same eBay call, nothing extra), for the listing part number under Part Number.
 // v534: /api/items/thumbs also sends when each listing started (and days from earlier relaunches), for "listed N days" on Orders.
 // v533: /api/locate — the part finder: one search across active, sold (60 days + every order on record), ended, relisted and returned.
 // v532: /api/category/suggest — eBay's own category suggestions for a title (Taxonomy API), for the Get button.
@@ -3401,15 +3402,31 @@ async function getFitmentRows(userId, itemId) {   // v363
 // v530: Pick asks for the fitment list of up to 50 listings; 5 at a time, nothing kept afterwards
 app.post('/api/fitment/check', requireUser, express.json({ limit: '50kb' }), wrapAsync(async (req, res) => {
   const ids = [...new Set(((req.body || {}).ids || []).map(String).filter(x => /^\d{6,20}$/.test(x)))].slice(0, 50);
-  const out = {};
+  const out = {}, mpn = {};
   for (let i = 0; i < ids.length; i += 5) {
     await Promise.all(ids.slice(i, i + 5).map(async id => {
-      const rows = await getFitmentRows(req.user.id, id);
+      const { rows, mpnVal } = await getFitmentAndMpn(req.user.id, id);
+      if (mpnVal) mpn[id] = mpnVal;
       out[id] = rows.map(r => ({ Year: r.Year || '', Make: r.Make || '', Model: r.Model || '', Trim: r.Trim || '', Engine: r.Engine || '' })).filter(r => r.Year && r.Make && r.Model).slice(0, 3000);
     }));
   }
-  res.json({ fit: out });
+  res.json({ fit: out, mpn });
 }));
+// v535: one GetItem for both the fitment list and the Manufacturer Part Number
+async function getFitmentAndMpn(userId, itemId) {
+  try {
+    const xml = await tradingCall(userId, 'GetItem',
+      `<ItemID>${itemId}</ItemID><IncludeItemCompatibilityList>true</IncludeItemCompatibilityList><IncludeItemSpecifics>true</IncludeItemSpecifics><OutputSelector>ItemCompatibilityList</OutputSelector><OutputSelector>ItemSpecifics</OutputSelector>`);
+    const rows = xmlAll(xmlTag(xml, 'ItemCompatibilityList') || '', 'Compatibility').map(c => {
+      const o = {}; xmlAll(c, 'NameValueList').forEach(nv => { const n = xmlDecode(xmlTag(nv, 'Name')); if (n) o[n] = xmlDecode(xmlTag(nv, 'Value')); }); return o;
+    });
+    let mpnVal = '';
+    xmlAll(xmlTag(xml, 'ItemSpecifics') || '', 'NameValueList').forEach(nv => {
+      if (!mpnVal && /^manufacturer part number$/i.test(xmlDecode(xmlTag(nv, 'Name') || '').trim())) mpnVal = xmlDecode(xmlTag(nv, 'Value') || '').trim();
+    });
+    return { rows, mpnVal: mpnVal.slice(0, 80) };
+  } catch (e) { return { rows: [], mpnVal: '' }; }
+}
 async function getFitment(userId, itemId) {
   try {
     const xml = await tradingCall(userId, 'GetItem',
