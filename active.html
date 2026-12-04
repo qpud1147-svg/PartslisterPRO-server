@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Active v434</title>
+<title>QPUD Lister Active v435</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v387: click a listing → your own eBay-style view (big photos with arrows, price, shipping, condition, item specifics, description); sharper list photos; shipping on the rows when eBay gives it. -->
@@ -149,6 +149,12 @@
   .shipbadge.del { color: #fff; background: #2a9d5c; }
   .shipbadges { position: absolute; top: 8px; right: 40px; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 260px; z-index: 1; }
   .shipbadges .shipbadge { position: static; }
+  /* v435: one status label on every listing — outlined, so it reads apart from the filled shipping badges */
+  .shipbadge.stl { background: transparent; border: 1px solid currentColor; padding: 1px 9px; }
+  .shipbadge.stl.act { color: #3cc47c; } .shipbadge.stl.sold { color: #5aa0ff; } .shipbadge.stl.end { color: #9a9a9a; }
+  .shipbadge.stl.rel { color: #14b8a6; } .shipbadge.stl.retn { color: #f08a24; }
+  .ebl.st .ebl-body { padding-right: 90px; }
+  @media (max-width: 600px) { .ebl.st .ebl-body { padding-right: 0; } .ebl.st .shipbadges { position: static; order: 9; width: 100%; justify-content: flex-start; } }
   .shipbadge.can { color: #fff; background: #6b6b6b; }
   .shipbadge.ref { color: #000; background: #f08a24; }
   .shipbadge.ret { color: #fff; background: #8a4fd8; }
@@ -277,7 +283,7 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v434</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v435</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
     <a href="/">Home</a>
@@ -309,6 +315,7 @@
     <button type="button" id="seg-yolo" aria-pressed="false" onclick="setView('yolo')">Trial</button>
     <button type="button" id="seg-sold" aria-pressed="false" onclick="setView('sold')">Sold</button>
     <button type="button" id="seg-ended" aria-pressed="false" onclick="setView('ended')">Ended</button>
+    <button type="button" id="seg-find" aria-pressed="false" onclick="setView('find')">Find a part</button>   <!-- v435 -->
     <button type="button" id="seg-flagged" aria-pressed="false" onclick="setView('flagged')">Flagged<span class="cnt" id="flag-n"></span></button>
     <button type="button" id="seg-drafts" aria-pressed="false" onclick="setView('drafts')">Drafts<span class="cnt" id="drafts-n"></span></button>   <!-- v434: order Active · YOLO · Sold · Ended · Drafts -->
   </div>
@@ -410,6 +417,14 @@
     <div id="fl-list"></div>
   </div>
   <div id="fl-ov" class="ld-ov" hidden onclick="if(event.target===this)flagClose()"><div class="ld" style="max-width:420px" id="fl-box"></div></div>
+  <div id="view-find" hidden>   <!-- v435: one search across everything -->
+    <div class="ll-bar" style="margin-top:8px">
+      <input type="search" id="fd-q" placeholder="SKU, part number, words from the title, or item number" oninput="fdSearch()">
+    </div>
+    <div class="dr-note" id="fd-note">Searches your active, sold, ended, relisted and returned listings, and every order on record.</div>
+    <div class="error-box" id="fd-error" style="display:none"></div>
+    <div id="fd-list"></div>
+  </div>
   <div id="view-ended" hidden>
     <div class="dr-note" id="en-note">&nbsp;</div>
     <div class="error-box" id="en-error" style="display:none"></div>
@@ -875,7 +890,7 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
     { const S = window.__llStats; if (S && llAll.length) g('ll-note').textContent += S.needScope ? ' · views need one more eBay permission: ⚙ Settings → Admin → Reconnect eBay' : !S.through ? ' · views and impressions are being collected from eBay (first time takes a day or two)' : !S.ready ? ' · views still being filled in (counted up to ' + S.through + ')' : ' · views up to ' + S.through; }   // v519
     g('ll-list').innerHTML = a.slice(0, llShown).map((x, ix) => {
       const n = x.start ? Math.floor((Date.now() - new Date(x.start).getTime()) / 86400000) : null;
-      return '<div class="ebl ll"><span class="ebl-n">' + (() => { const fg = flAll.find(f => f.itemId === x.itemId); return fg ? '<span class="ebl-flag" title="Flagged">\u2691 ' + esc(FLAG_WHY[fg.reason] || 'Flagged') + '</span>' : ''; })() + (ix + 1) + '</span>' + photo(x) + '<div class="ebl-body"><div class="ebl-title"><a href="#" onclick="openListing(\'' + esc(x.itemId) + '\');return false">' + esc(x.title) + '</a>' + (/(^|\s)(YOLO|TRIAL)$/i.test(x.sku || '') ? '<span class="ebl-tag">TRIAL</span>' : '') + '</div>' +
+      return '<div class="ebl ll st">' + stLabel('act') + '<span class="ebl-n">' + (() => { const fg = flAll.find(f => f.itemId === x.itemId); return fg ? '<span class="ebl-flag" title="Flagged">\u2691 ' + esc(FLAG_WHY[fg.reason] || 'Flagged') + '</span>' : ''; })() + (ix + 1) + '</span>' + photo(x) + '<div class="ebl-body"><div class="ebl-title"><a href="#" onclick="openListing(\'' + esc(x.itemId) + '\');return false">' + esc(x.title) + '</a>' + (/(^|\s)(YOLO|TRIAL)$/i.test(x.sku || '') ? '<span class="ebl-tag">TRIAL</span>' : '') + '</div>' +
         '<div class="ebl-price">' + money(x.price) + (x.shipping != null ? '<small>' + (x.shipping === 0 ? 'Free shipping' : '+ ' + money(x.shipping) + ' shipping') + '</small>' : '') + (x.qty > 1 ? '<small>' + x.qty + ' available</small>' : '') + '</div>' +
         '<div class="ebl-sub">' + statLine(x, n) + '</div>' +
         (x.sku ? '<div class="ebl-sku-l"><small>SKU</small>' + esc(x.sku) + '</div>' : '<div class="ebl-sub" style="opacity:.55">No SKU</div>') +
@@ -1101,6 +1116,47 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
   }
   let histShown = { sold: 50, ended: 50 };
   window.histMore = function (kind) { histShown[kind] += 50; histRender(kind); };
+  // v435: STATUS LABELS + FIND A PART
+  const ST = { act: 'Active', sold: 'Sold', end: 'Ended', rel: 'Relisted', retn: 'Returned' };
+  const stLabel = k => '<span class="shipbadges"><span class="shipbadge stl ' + k + '">' + ST[k] + '</span></span>';
+  const withSold = h => h ? h.replace('<span class="shipbadges">', '<span class="shipbadges"><span class="shipbadge stl sold">Sold</span>') : stLabel('sold');
+  let fdTimer = null, fdSeq = 0, fdItems = [];
+  window.fdSearch = function () {
+    clearTimeout(fdTimer);
+    const q = g('fd-q').value.trim();
+    if (q.replace(/\s/g, '').length < 2) { g('fd-list').innerHTML = ''; g('fd-note').textContent = 'Searches your active, sold, ended, relisted and returned listings, and every order on record.'; return; }
+    fdTimer = setTimeout(async () => {
+      const my = ++fdSeq; g('fd-error').style.display = 'none'; g('fd-note').textContent = 'Searching everything…';
+      try {
+        const r = await fetch('/api/locate?q=' + encodeURIComponent(q)); const d = await r.json().catch(() => ({}));
+        if (my !== fdSeq) return;
+        if (!r.ok) throw new Error(d.error || ('server ' + r.status + (r.status === 404 ? ' (upload the new server.js)' : '')));
+        if (d.connected === false) throw new Error('Connect eBay first (Settings).');
+        fdItems = d.items || []; fdRender(d);
+      } catch (e) { if (my === fdSeq) { g('fd-note').textContent = ''; g('fd-error').textContent = e.message; g('fd-error').style.display = 'block'; } }
+    }, 400);
+  };
+  const FDK = { active: 'act', sold: 'sold', ended: 'end', relisted: 'rel', returned: 'retn' };
+  const FDW = { active: 'Listed', sold: 'Sold', ended: 'Ended', relisted: 'Ended', returned: 'Sold' };
+  function fdRender(d) {
+    const a = fdItems, cnt = {}; a.forEach(x => { cnt[x.status] = (cnt[x.status] || 0) + 1; });
+    g('fd-note').textContent = a.length ? a.length + ' found' + (d && d.total > a.length ? ' (showing ' + a.length + ' of ' + d.total + ')' : '') + ' · ' + Object.keys(FDK).filter(k => cnt[k]).map(k => cnt[k] + ' ' + ST[FDK[k]].toLowerCase()).join(', ') + (d && d.notes && d.notes.length ? ' · some of eBay didn’t answer, try again' : '') : 'Nothing found. Try the SKU, or fewer words.';
+    g('fd-list').innerHTML = a.map((x, ix) => '<div class="ebl ll st">' + stLabel(FDK[x.status] || 'end') + '<span class="ebl-n">' + (ix + 1) + '</span>' + photo(x) +
+      '<div class="ebl-body"><div class="ebl-title"><a href="#" onclick="openListing(\'' + esc(x.itemId) + '\');return false">' + esc(x.title || ('Item ' + x.itemId)) + '</a></div>' +
+      '<div class="ebl-price">' + (x.price != null ? money(x.price) : '') + '</div>' +
+      '<div class="ebl-sub">' + (x.when ? FDW[x.status] + ' <b>' + esc(dstr(x.when)) + '</b> · ' : '') + 'item ' + esc(x.itemId) + '</div>' +
+      (x.sku ? '<div class="ebl-sku-l"><small>SKU</small>' + esc(x.sku) + '</div>' : '<div class="ebl-sub" style="opacity:.55">No SKU</div>') + '</div></div>').join('');
+    fdFill();
+  }
+  const fdTried = {};
+  async function fdFill() {   // photos (and SKUs) for results that came from older orders
+    const need = fdItems.filter(x => (!x.image || !x.sku) && !fdTried[x.itemId]).slice(0, 40); if (!need.length) return;
+    need.forEach(x => { fdTried[x.itemId] = 1; });
+    const d = await getJSON('/api/items/thumbs?ids=' + need.map(x => x.itemId).join(',')).catch(() => null);
+    if (!d || !d.thumbs) return; let ch = false;
+    need.forEach(x => { const u = d.thumbs[x.itemId], s2 = d.skus && d.skus[x.itemId]; if (u && !x.image) { x.image = u; ch = true; } if (s2 && !x.sku) { x.sku = s2; ch = true; } });
+    if (ch) fdRender(null);
+  }
   function histRender(kind) {
     const sold = kind === 'sold', a = sold ? soAll : enAll, P = sold ? 'so' : 'en';
     const total = sold ? a.reduce((s, x) => s + x.price * (x.qty || 1), 0) : 0;
@@ -1108,7 +1164,7 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
     if (sold) setTimeout(soLoadReturns, 0);   // v420
     g(P + '-list').innerHTML = a.slice(0, histShown[kind]).map((x, ix) => {
       const ran = daysBetween(x.start, sold ? x.soldAt : x.endedAt);
-      return '<div class="ebl ll"><span class="ebl-n">' + (ix + 1) + '</span>' + (sold ? shipBadgeHTML(x.order, x.order && soRet[x.order.id]) : '') + photo(x) + '<div class="ebl-body"' + (sold ? ' style="padding-right:200px"' : '') + '><div class="ebl-title"><a href="#" onclick="openListing(\'' + esc(x.itemId) + '\');return false">' + esc(x.title || ('Item ' + x.itemId)) + '</a></div>' +
+      return '<div class="ebl ll' + (sold ? '' : ' st') + '"><span class="ebl-n">' + (ix + 1) + '</span>' + (sold ? withSold(shipBadgeHTML(x.order, x.order && soRet[x.order.id])) : stLabel(x.relisted ? 'rel' : 'end')) + photo(x) + '<div class="ebl-body"' + (sold ? ' style="padding-right:200px"' : '') + '><div class="ebl-title"><a href="#" onclick="openListing(\'' + esc(x.itemId) + '\');return false">' + esc(x.title || ('Item ' + x.itemId)) + '</a></div>' +
         '<div class="ebl-price">' + (sold ? '<span class="yo-g">' + money(x.price) + '</span>' : money(x.price)) + (sold && x.qty > 1 ? '<small>' + x.qty + ' sold</small>' : '') + '</div>' + (sold && x.shipping != null ? '<div class="ebl-ship">' + (x.shipping === 0 ? 'Free shipping' : '+' + money(x.shipping) + ' shipping') + '</div>' : '') +
         '<div class="ebl-sub">' + (sold ? 'Sold <b>' + esc(dstr(x.soldAt)) + '</b>' : 'Ended <b>' + esc(dstr(x.endedAt)) + '</b>') + (ran != null ? ' · ran <b>' + ran + (ran === 1 ? ' day' : ' days') + '</b>' : '') + '</div>' +
         (x.sku ? '<div class="ebl-sku-l"><small>SKU</small>' + esc(x.sku) + '</div>' : '<div class="ebl-sub" style="opacity:.55">No SKU</div>') + (sold && x.swap ? swapTagHTML(x.swap) : '') + chkBtns(x) + '</div></div>';   // v414
@@ -1172,7 +1228,8 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
   fetch('/api/active/stats').then(r => r.ok ? r.json() : null).then(d => { if (d) { window.__llStats = d; if (llAll.length) window.llRender(true); } }).catch(() => {});
   fetch('/api/flags').then(r => r.ok ? r.json() : null).then(d => { if (d) { flAll = d.items || []; g('flag-n').textContent = flAll.length ? flAll.length : ''; if (llAll.length) window.llRender(true); } }).catch(() => {});
   window.setView = function (v) {
-    const dr = v === 'drafts', yo = v === 'yolo', so = v === 'sold', en = v === 'ended', fl = v === 'flagged', other = dr || yo || so || en || fl;
+    const dr = v === 'drafts', yo = v === 'yolo', so = v === 'sold', en = v === 'ended', fl = v === 'flagged', fd = v === 'find', other = dr || yo || so || en || fl || fd;
+    g('view-find').hidden = !fd; g('seg-find').setAttribute('aria-pressed', fd ? 'true' : 'false'); if (fd) setTimeout(() => g('fd-q').focus(), 0);   // v435
     g('view-flagged').hidden = !fl; g('seg-flagged').setAttribute('aria-pressed', fl ? 'true' : 'false'); if (fl) flLoad();
     g('view-active').hidden = other; g('view-drafts').hidden = !dr; g('view-yolo').hidden = !yo; g('view-sold').hidden = !so; g('view-ended').hidden = !en;
     g('seg-sold').setAttribute('aria-pressed', so ? 'true' : 'false'); g('seg-ended').setAttribute('aria-pressed', en ? 'true' : 'false');
@@ -1191,6 +1248,7 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
   if (/[?&]view=sold\b/.test(location.search)) window.setView('sold');
   if (/[?&]view=ended\b/.test(location.search)) window.setView('ended');
   if (/[?&]view=flagged\b/.test(location.search)) window.setView('flagged');
+  if (/[?&]view=find\b/.test(location.search)) window.setView('find');   // v435
   { const om = /[?&]open=(\d{6,20})\b/.exec(location.search); if (om) setTimeout(() => window.openListing(om[1]), 300); }   // v412: Orders → Open (the older listing in a Swap)
   window.llShowSaved();   // v437: the saved copy shows at once
   setTimeout(() => window.llLoad(false), 1500);   // v386: the check of eBay starts a moment after the page

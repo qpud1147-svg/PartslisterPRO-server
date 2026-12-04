@@ -1,4 +1,5 @@
-// QPUD Lister server — v532
+// QPUD Lister server — v533
+// v533: /api/locate — the part finder: one search across active, sold (60 days + every order on record), ended, relisted and returned.
 // v532: /api/category/suggest — eBay's own category suggestions for a title (Taxonomy API), for the Get button.
 // v531: the Orders list also sends each order's sales before tax and the tax, so shipping doesn't include tax and the order value can be shown.
 // v530: /api/fitment/check — the compatibility (fitment) list of eBay listings found by Pick. Nothing is remembered.
@@ -5349,8 +5350,53 @@ app.get('/api/active/sold', requireUser, async (req, res) => {
   }
   catch (e) { console.error('[sold list]', e.message); res.status(502).json({ error: 'Could not load your sales from eBay: ' + e.message }); }
 });
+// v533: FIND A PART — every word must appear in the title, SKU or item number (part numbers match with or without dashes).
+// One result per listing, with one status: Active, Returned, Sold, Relisted or Ended.
+app.get('/api/locate', requireUser, wrapAsync(async (req, res) => {
+  const q = String(req.query.q || '').toLowerCase().trim().slice(0, 100);
+  const words = q.split(/\s+/).filter(Boolean);
+  if (!words.length || q.replace(/\s/g, '').length < 2) return res.json({ items: [] });
+  const flat = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const hit = x => { const hay = (String(x.title || '') + ' ' + (x.sku || '') + ' ' + (x.itemId || '')).toLowerCase(), hf = flat(hay); return words.every(w => hay.includes(w) || (flat(w) && hf.includes(flat(w)))); };
+  const uid = req.user.id, out = new Map(), notes = [];
+  const RANK = { active: 5, returned: 4, sold: 3, relisted: 2, ended: 1 };
+  const put = (x, status, when) => {
+    const id = String(x.itemId || ''); if (!id) return;
+    const old = out.get(id);
+    if (old && RANK[old.status] >= RANK[status]) { if (!old.image && x.image) old.image = x.image; return; }
+    out.set(id, { itemId: id, title: x.title || (old && old.title) || '', sku: x.sku || (old && old.sku) || '', price: x.price != null ? x.price : (old && old.price),
+      image: x.image || (old && old.image) || null, status, when: when || null, start: x.start || (old && old.start) || null, url: 'https://www.ebay.com/itm/' + id });
+  };
+  const conn = await getConnection(uid);
+  if (!conn || !conn.refresh_enc) return res.json({ connected: false, items: [] });
+  const [live, sold, ended] = await Promise.all([
+    fetchLiveList(uid).catch(e => { notes.push('active: ' + e.message); return []; }),
+    fetchHistory(uid, 'sold').catch(e => { notes.push('sold: ' + e.message); return []; }),
+    fetchHistory(uid, 'ended').catch(e => { notes.push('ended: ' + e.message); return []; })
+  ]);
+  const returned = new Set(), relisted = new Set();
+  try { (await pool.query('SELECT item_id FROM ebay_return_log WHERE user_id = $1 AND item_id IS NOT NULL', [uid])).rows.forEach(r => returned.add(String(r.item_id))); } catch (e) { /* no table yet */ }
+  try { (await pool.query('SELECT old_item_id FROM listing_history WHERE user_id = $1', [uid])).rows.forEach(r => relisted.add(String(r.old_item_id))); } catch (e) { /* no table yet */ }
+  live.filter(hit).forEach(x => put(x, 'active', x.start));
+  sold.filter(hit).forEach(x => put(x, returned.has(String(x.itemId)) ? 'returned' : 'sold', x.soldAt));
+  ended.filter(hit).forEach(x => put(x, relisted.has(String(x.itemId)) ? 'relisted' : 'ended', x.endedAt));
+  try {   // every order on record, older than eBay's 60-day lists
+    const like = '%' + words.sort((a, b) => b.length - a.length)[0].replace(/[%_\\]/g, '') + '%';
+    const rows = (await pool.query(
+      `SELECT i.item_id, i.sku, i.title, i.price::float AS price, o.created_at FROM ebay_order_items i JOIN ebay_orders o ON o.user_id = i.user_id AND o.order_id = i.order_id
+        WHERE i.user_id = $1 AND (i.title ILIKE $2 OR i.sku ILIKE $2 OR i.item_id ILIKE $2) ORDER BY o.created_at DESC LIMIT 400`, [uid, like])).rows;
+    rows.map(r => ({ itemId: r.item_id, sku: r.sku, title: r.title, price: r.price, soldAt: r.created_at })).filter(hit)
+      .forEach(x => put(x, returned.has(String(x.itemId)) ? 'returned' : 'sold', x.soldAt));
+  } catch (e) { notes.push('orders: ' + e.message); }
+  const items = [...out.values()].sort((a, b) => (RANK[b.status] === 5) - (RANK[a.status] === 5) || new Date(b.when || 0) - new Date(a.when || 0)).slice(0, 150);
+  res.json({ connected: true, items, total: out.size, notes });
+}));
 app.get('/api/active/ended', requireUser, async (req, res) => {
-  try { const items = await fetchHistory(req.user.id, 'ended', req.query.refresh === '1'); res.json({ items }); }
+  try {
+    const items = await fetchHistory(req.user.id, 'ended', req.query.refresh === '1');
+    let rel = new Set(); try { rel = new Set((await pool.query('SELECT old_item_id FROM listing_history WHERE user_id = $1', [req.user.id])).rows.map(r => String(r.old_item_id))); } catch (e) { /* no table yet */ }
+    res.json({ items: rel.size ? items.map(x => rel.has(String(x.itemId)) ? Object.assign({}, x, { relisted: true }) : x) : items });   // v533: Relisted label
+  }
   catch (e) { console.error('[ended list]', e.message); res.status(502).json({ error: 'Could not load your ended listings from eBay: ' + e.message }); }
 });
 // v437: the newest 200 live listings + the eBay total — a small check the Active page makes while it shows its saved copy
@@ -7595,5 +7641,5 @@ function shutDown(sig) {
 process.on('SIGTERM', () => shutDown('SIGTERM'));
 process.on('SIGINT', () => shutDown('SIGINT'));
 setupDatabase()
-  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v532 listening on ' + PORT)); })
+  .then(() => { httpServer = app.listen(PORT, () => console.log('QPUD Lister v533 listening on ' + PORT)); })
   .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });
