@@ -35,7 +35,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v583</title>
+<title>QPUD Lister v584</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -969,7 +969,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
 </style>
 <style>.fit-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#14b8a6;color:#002;font:700 10px/1.5 Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase;vertical-align:1px}.al-viewed{outline:3px solid #14b8a6;outline-offset:-3px}.fit-badge.none{background:transparent;color:var(--muted);border:1px solid var(--border)}.fit-sw{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:11px;cursor:pointer;text-transform:none;letter-spacing:0;vertical-align:middle}.fit-sw input{display:none}.fit-sw span{position:relative;width:24px;height:13px;border-radius:7px;background:var(--border);transition:background .15s}.fit-sw span::after{content:'';position:absolute;top:2px;left:2px;width:9px;height:9px;border-radius:50%;background:#fff;transition:left .15s}.fit-sw input:checked+span{background:#14b8a6}.fit-sw input:checked+span::after{left:13px}#fitment-list{max-height:180px;overflow:auto;margin-top:6px;padding:6px 8px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;font-size:11px;line-height:1.6;color:var(--text)}</style>
 <style>/* no selecting labels and page text; boxes you type in still select */ body{-webkit-user-select:none;user-select:none} input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text}</style>
-<style>@keyframes amendGlow{0%,100%{box-shadow:0 0 0 0 rgba(20,184,166,0)}50%{box-shadow:0 0 8px 2px rgba(20,184,166,.8)}}#amend-vehicle-btn.amend-glow{border-color:#14b8a6!important;color:#14b8a6!important;animation:amendGlow 1.6s ease-in-out infinite}.scan-filled{color:#14b8a6!important}.pick-filled{color:#c4b5fd!important}#ai-result-box .part-number-big,#ai-result-box strong,#np-scan-result-box strong{color:#14b8a6!important}</style>
+<style>@keyframes amendGlow{0%,100%{box-shadow:0 0 0 0 rgba(20,184,166,0)}50%{box-shadow:0 0 8px 2px rgba(20,184,166,.8)}}#amend-vehicle-btn.amend-glow{border-color:#14b8a6!important;color:#14b8a6!important;animation:amendGlow 1.6s ease-in-out infinite}.scan-filled:not(input){color:#14b8a6!important}.pick-filled:not(input){color:#c4b5fd!important}input.tok-scan{color:#14b8a6!important}input.tok-pick{color:#c4b5fd!important}input.tok-mixed{color:transparent!important;caret-color:var(--tok-caret)!important}.tok-ov{position:absolute;box-sizing:border-box;border-style:solid;border-color:transparent;background:transparent;pointer-events:none;white-space:pre;overflow:hidden;z-index:1;margin:0}#ai-result-box .part-number-big,#ai-result-box strong,#np-scan-result-box strong{color:#14b8a6!important}</style>
 </head>
 <body>
 
@@ -1003,7 +1003,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v583</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v584</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -3108,33 +3108,88 @@ function _scanForget() {
   try { updateNoPartSearch(); } catch (e) { /* fine */ }
   _scanMark();   // v570
 }
-// v570: a box that still holds exactly what the scan wrote shows teal text; change it (or a Pick replaces it) and it goes back to normal
+// v584: COLOURS BY WORD. Each word in a box shows where it came from: teal = read by the scan, lavender = from listings you picked
+// (Pick, Best Match, Visual Match -> Generate / Regenerate, Interchange, category Pick), normal colour = typed by you, a preset,
+// something the app adds (TRIAL), or copied from your own listing (List Another / a saved pigtail). Only the look changes:
+// a box that is all one colour just gets that text colour; a mixed box gets a see-through layer of coloured words drawn over it
+// (the box itself, its value and typing are never touched).
 const _SCAN_IDS = ['part-number', 'sku-bin', 'sku-field', 'bin-field', 'np-vehicle', 'np-year', 'np-make', 'np-model', 'np-desc', 'pkg-length', 'pkg-width', 'pkg-height', 'pkg-weight'];
+const _PICK_SEL = '#listing-title, #your-price, #make, #model, #year-range, #location, #part-type, #color, #ebay-category, .interchange-input';
+const _TOK_COL = { scan: '#14b8a6', pick: '#c4b5fd' };
+window._pickTok = new Map();   // box -> Map(word key -> 'pick' | 'scan')
+const _tk = w => String(w || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function _tokBoxes() { return _SCAN_IDS.map(id => document.getElementById(id)).filter(Boolean).concat(Array.from(document.querySelectorAll(_PICK_SEL))); }
+// the words the scan wrote in this box (TRIAL / YOLO in the SKU are added by the app, not scanned)
+function _tokScanKeys(el) {
+  const w = window._scanWrote || {}, v = el.id ? w[el.id] : null; if (v == null || v === '') return null;
+  const k = new Set(String(v).split(/\s+/).map(_tk).filter(Boolean)); k.add(_tk(v));
+  if (el.id === 'sku-bin') { k.delete('trial'); k.delete('yolo'); }
+  return k;
+}
+// colour of each word (and of the spaces between, which take no colour)
+function _tokColours(el) {
+  const v = el.value || '', parts = v.split(/(\s+)/), sk = _tokScanKeys(el), pk = window._pickTok.get(el);
+  const cols = parts.map(t => { if (!t || /^\s+$/.test(t)) return undefined; const k = _tk(t); if (!k) return ''; return (sk && sk.has(k)) ? 'scan' : (pk && pk.get(k)) || null; });
+  // a dash or other mark between two words of the same colour takes their colour (e.g. "33649 — Mirrors")
+  const idx = cols.map((c, i) => c === undefined ? -1 : i).filter(i => i >= 0);
+  idx.forEach((i, n) => { if (cols[i] === '') { const a = cols[idx[n - 1]], b = cols[idx[n + 1]]; cols[i] = (a && a === b) ? a : null; } });
+  return { parts, cols };
+}
+function _tokRender(el) {
+  const { parts, cols } = _tokColours(el), words = cols.filter(c => c !== undefined);
+  const anyS = words.includes('scan'), anyP = words.includes('pick'), one = words.length && words.every(c => c === words[0]) ? words[0] : null;
+  el.classList.toggle('scan-filled', anyS); el.classList.toggle('pick-filled', anyP);
+  const mixed = (anyS || anyP) && !one;
+  el.classList.toggle('tok-scan', one === 'scan'); el.classList.toggle('tok-pick', one === 'pick');
+  if (!el.classList.contains('tok-mixed') && !el.classList.contains('tok-scan') && !el.classList.contains('tok-pick')) el._tokBase = getComputedStyle(el).color;
+  let ov = el._tokOv;
+  if (!mixed || !el.offsetWidth) { el.classList.remove('tok-mixed'); if (ov) ov.style.display = 'none'; return; }
+  const base = el._tokBase || getComputedStyle(el).color;
+  el.style.setProperty('--tok-caret', base); el.classList.add('tok-mixed');
+  if (!ov) { ov = el._tokOv = document.createElement('div'); ov.className = 'tok-ov'; ov.setAttribute('aria-hidden', 'true'); el.insertAdjacentElement('afterend', ov); }
+  const cs = getComputedStyle(el), pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+  const key = el.value + '|' + cols.join(',') + '|' + el.offsetLeft + ',' + el.offsetTop + ',' + el.offsetWidth + ',' + el.offsetHeight + '|' + base;
+  if (ov._key !== key) {
+    ov._key = key;
+    Object.assign(ov.style, { display: 'block', left: el.offsetLeft + 'px', top: el.offsetTop + 'px', width: el.offsetWidth + 'px', height: el.offsetHeight + 'px',
+      paddingTop: cs.paddingTop, paddingRight: cs.paddingRight, paddingBottom: cs.paddingBottom, paddingLeft: cs.paddingLeft,
+      borderTopWidth: cs.borderTopWidth, borderRightWidth: cs.borderRightWidth, borderBottomWidth: cs.borderBottomWidth, borderLeftWidth: cs.borderLeftWidth,
+      fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, letterSpacing: cs.letterSpacing, wordSpacing: cs.wordSpacing,
+      textAlign: cs.textAlign, textTransform: cs.textTransform, lineHeight: Math.max(0, el.clientHeight - pt - pb) + 'px', color: base });
+    ov.textContent = '';
+    parts.forEach((t, i) => { if (!t) return; const sp = document.createElement('span'); sp.textContent = t; if (cols[i]) sp.style.color = _TOK_COL[cols[i]]; ov.appendChild(sp); });
+  }
+  ov.style.display = 'block'; if (ov.scrollLeft !== el.scrollLeft) ov.scrollLeft = el.scrollLeft;
+}
 function _scanMark() {
-  const w = window._scanWrote || {};
-  _SCAN_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('scan-filled', w[id] != null && el.value !== '' && el.value === w[id]); });
-  // v571: the Part Number box by Price too, while it still holds the scanned number (Use swaps it out of teal)
-  const pv = document.getElementById('pn-variants-display'), pd = document.getElementById('pn-display'), pn = document.getElementById('part-number');
-  if (pv && pd && pn) { const n = x => String(x || '').toUpperCase().replace(/[\s-]/g, ''); pv.classList.toggle('scan-filled', pn.classList.contains('scan-filled') && !!pd.value.trim() && n(pd.value) === n(pn.value)); }
-  _pickMark();   // v582
+  _tokBoxes().forEach(el => { try { _tokRender(el); } catch (e) { /* the colours are only a look; never let them get in the way */ } });
+  // v571: the Part Number box by Price: teal while it holds the scanned number, lavender while it holds the picked listings' number (Use)
+  const pv = document.getElementById('pn-variants-display'), pd = document.getElementById('pn-display'), pn = document.getElementById('part-number'), s = window._pnSwap;
+  if (pv && pd && pn) {
+    const n = x => String(x || '').toUpperCase().replace(/[\s-]/g, ''), cur = pd.value.trim();
+    const sc = !!cur && pn.classList.contains('scan-filled') && n(cur) === n(pn.value);
+    const pk = !sc && !!cur && !!(s && s.listing && n(cur) === n(s.listing));
+    pv.classList.toggle('scan-filled', sc); pv.classList.toggle('pick-filled', pk);
+  }
 }
-// v582: a box filled from listings (Pick / Generate, Regenerate, List Another, category Pick, the listings' part number via Use)
-// shows lavender text while it still holds exactly what was filled in. Scanned (teal) wins; typing over it takes the colour off.
-const _PICK_SEL = '#listing-title, #your-price, #make, #model, #year-range, #location, #part-type, #color, #ebay-category, .interchange-input, #description-box';
-window._pickWrote = new Map();
+function _pickMark() { _scanMark(); }
+// what the listings filled in: every word of a box the step changed, except words from your Regenerate notes, the colour you picked
+// on the left (No Part Number), and the scanned part number (that stays teal)
 function _pickSnap() { return new Map(Array.from(document.querySelectorAll(_PICK_SEL)).map(el => [el, el.value])); }
+function _pickBox(el) {   // the words now in this box came from the picked listings
+  const notes = new Set((((document.getElementById('refinement-notes') || {}).value || '') + ' ' + (window._regenNotes || '')).split(/\s+/).map(_tk).filter(Boolean));
+  let myColour = '';
+  try { if (currentMode === 'nopartnumber') myColour = _tk(getDetectedColor((document.getElementById('np-desc') || {}).value || '')); } catch (e) { /* fine */ }
+  const pnScan = (document.getElementById('part-number') ? _tokScanKeys(document.getElementById('part-number')) : null) || new Set();
+  const m = new Map();
+  (el.value || '').split(/\s+/).forEach(t => { const k = _tk(t); if (!k || notes.has(k) || k === myColour) return; m.set(k, pnScan.has(k) ? 'scan' : 'pick'); });
+  window._pickTok.set(el, m);
+}
 function _pickAfter(before) {
-  document.querySelectorAll(_PICK_SEL).forEach(el => { if (el.value && el.value !== before.get(el)) window._pickWrote.set(el, el.value); });
-  _pickMark();
+  document.querySelectorAll(_PICK_SEL).forEach(el => { if (el.value && el.value !== before.get(el)) _pickBox(el); });
+  _scanMark();
 }
-function _pickMark() {
-  document.querySelectorAll(_PICK_SEL).forEach(el => el.classList.toggle('pick-filled', !!el.value && window._pickWrote.get(el) === el.value && !el.classList.contains('scan-filled')));
-  const pv = document.getElementById('pn-variants-display'), pd = document.getElementById('pn-display'), s = window._pnSwap;
-  if (pv && pd) { const n = x => String(x || '').toUpperCase().replace(/[\s-]/g, ''), cur = pd.value.trim();
-    const fromL = !!cur && ((s && s.listing && n(cur) === n(s.listing)) || (window._pnFromListing && n(cur) === n(window._pnFromListing)));   // v583: + a saved listing's number (List Pigtail / List Another)
-    pv.classList.toggle('pick-filled', fromL && !pv.classList.contains('scan-filled')); }
-}
-// the steps that fill boxes from listings: whatever they change is marked
+// the steps that fill boxes from picked listings: whatever they change is marked
 function _pickWrap(name) {
   const f = window[name]; if (typeof f !== 'function') return;
   window[name] = function () {
@@ -3144,9 +3199,11 @@ function _pickWrap(name) {
     _pickAfter(b); return r;
   };
 }
-['populateFields', 'regenListing', 'fillExtraInterchange', 'catPickUse'].forEach(_pickWrap);   // List Another marks inside its own delayed step
+['populateFields', 'catPickUse'].forEach(_pickWrap);   // Regenerate and the Interchange fill wait for the AI, so they mark only what they write, when they write it (not your typing in the meantime)
 setInterval(_scanMark, 400);
 document.addEventListener('input', _scanMark);
+['keyup', 'click', 'focusin', 'focusout', 'select'].forEach(ev => document.addEventListener(ev, e => { const el = e.target; if (el && el._tokOv) { try { _tokRender(el); } catch (x) { /* fine */ } } }));
+window.addEventListener('resize', () => setTimeout(_scanMark, 50));
 // v570: List Another keeps what the scan read from the photos already dropped in (part number, SKU, bin, vehicle, part name, box size)
 function _scanKeep() {
   const w = window._scanWrote || {}, vals = {};
@@ -5640,7 +5697,7 @@ async function fillExtraInterchange(ctx) {
           if (_c && getDetectedColor(_t) !== _c && getDetectedColor(val) !== _c) { val = (_c + ' ' + val).trim(); } }
       }
       if (val.length > 65) val = val.slice(0, 65).replace(/\s\S*$/, '').trim();
-      if (val) { inputs[idx].value = val; updateInterchangeCount(inputs[idx]); }
+      if (val) { inputs[idx].value = val; updateInterchangeCount(inputs[idx]); try { _pickBox(inputs[idx]); _scanMark(); } catch (e) { /* fine */ } }   // v584
     }).catch(() => {}).finally(() => { _ichEnd(); });
   }
 }
@@ -5791,6 +5848,7 @@ async function regenListing() {
     const m = text.replace(/```json|```/g, '').match(/\{[\s\S]*\}/);
     if (!m) throw new Error('No JSON in response');
     const parsed = _aiJson(m[0]);
+    window._regenNotes = notes; const _pbR = _pickSnap();   // v584: what Regenerate writes is lavender, the words of your notes stay plain
 
     if (parsed.title) { document.getElementById('listing-title').value = _keepNotes(parsed.title.replace(/\s{2,}/g, ' ').trim(), notes, 80); updateTitleCount(); if (window._activeDescFlaw) _applyEmojiToTitle();
       { const _te = document.getElementById('listing-title'); const _k = _keepNotes(_te.value, notes, 80); if (_k !== _te.value) { _te.value = _k; updateTitleCount(); } } }   // v555: the notes words are always in the title   // v500: never over the limit, whole words only; v519: + the preset's name
@@ -5813,6 +5871,7 @@ async function regenListing() {
     // v557: last word — populateFields above rebuilds the title from the AI's raw title, so the notes check runs again at the very end
     { const _te = document.getElementById('listing-title'); const _k = _keepNotes(_te.value, notes, 80); if (_k !== _te.value) { _te.value = _k; updateTitleCount(); if (typeof autoResizeTitle === 'function') autoResizeTitle(_te); } }
 
+    _pickAfter(_pbR);   // v584
     showNotif('✓ Listing regenerated');
 
   } catch(e) {
@@ -6472,7 +6531,7 @@ function resetForm(shippingOverride) {
   { const _tw = document.getElementById('trash-all-wrap'); if (_tw) _tw.style.display = 'none'; const _pc = document.getElementById('photo-count-label'); if (_pc) _pc.textContent = ''; }   // v404: count and Remove all go away with the photos
   document.getElementById('photo-input').value = '';
   document.getElementById('part-number').value = '';
-  document.getElementById('pn-display').value = '';  window._pnFromListing = null;   // v583
+  document.getElementById('pn-display').value = '';  window._pickTok = new Map(); window._regenNotes = '';   // v584: a fresh form forgets which words came from listings
   window._pnPhotoDataUrl = null;   // v266: drop cached part-number photo
   window._pnPhotoIdx = -1;
   window._pnPhotoFile = null;      // v270
@@ -7498,7 +7557,6 @@ function applyPigtail(historyIndex, given) {
 
   // Populate with pigtail data
   setTimeout(() => {
-    const _pb = _pickSnap();   // v583: what comes from the saved listing is lavender
     // Title
     const tEl = document.getElementById('listing-title');
     if (tEl) { tEl.value = pigtailTitle; updateTitleCount(); if (typeof autoResizeTitle === 'function') autoResizeTitle(tEl); }
@@ -7519,7 +7577,6 @@ function applyPigtail(historyIndex, given) {
       const _pnDisp = document.getElementById('pn-display');
       if (_pnDisp) _pnDisp.value = _pigPN;
       if (typeof refreshPNVariants === 'function') refreshPNVariants(_pigPN);
-      window._pnFromListing = _pigPN;   // v583: lavender unless it's the scanned number (teal)
     }
 
     // Category — use same category as original listing
@@ -7555,7 +7612,6 @@ function applyPigtail(historyIndex, given) {
       applyShippingPolicy(settings.pigtailShippingPolicyId);
     }
 
-    _pickAfter(_pb);   // v583
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, 50);
 }
@@ -7805,7 +7861,6 @@ function applyOtherSide(historyIndex, flip) {
     // v455: photos you already loaded for this next listing survive the reset
     const _keep = { files: uploadedFiles.slice(), sel: [], pnUrl: window._pnPhotoDataUrl, pnIdx: window._pnPhotoIdx, pnFile: window._pnPhotoFile };
     const _scan = _keep.files.length ? _scanKeep() : null;   // v570: and so does what the scan read from them
-    const _pb = _pickSnap();   // v582
     resetForm(src.shippingPolicyId || '');
     if (_keep.files.length) {
       uploadedFiles = _keep.files; window._pnPhotoDataUrl = _keep.pnUrl; window._pnPhotoIdx = _keep.pnIdx; window._pnPhotoFile = _keep.pnFile;
@@ -7840,7 +7895,6 @@ function applyOtherSide(historyIndex, flip) {
 
     _fitCarry(src);   // v534: the same vehicles
     if (_scan) _scanPut(_scan);   // v570
-    _pickAfter(_pb);   // v582: what came from the old listing is lavender
     showNotif(flip === false ? '⧉ Duplicate listing ready — add photos and launch' : '↔ Other side listing ready — add photos and launch');
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, 50);
