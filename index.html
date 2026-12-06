@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v598</title>
+<title>QPUD Lister v599</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1011,7 +1011,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v598</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v599</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -3281,20 +3281,35 @@ function _scanMark() {
   }
 }
 function _pickMark() { _scanMark(); }
-// v598: Interchange boxes 2 and 3 - a part-number-like word (7+ characters with 4+ digits) stays only if it is real: your part number,
-// one the scan found, a picked listing's part number, or something written in the picked listings (titles / item specifics),
-// with spaces and dashes ignored. The AI once glued "22844861" and "4861" into "228448614861", which exists nowhere.
-function _ichRealNumbers(val) {
-  const k = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const looksPN = w => { const c = k(w); return c.length >= 7 && (c.match(/\d/g) || []).length >= 4; };
-  const known = new Set(), texts = [];
+// v599: PART NUMBERS FOR INTERCHANGE, chosen by the app, never by the AI.
+// Always: your part number, numbers the scan found, the number in the Part Number box by Price.
+// From the picked listings (their part number, item specifics named part number / interchange / OEM, and title words): a number counts
+// only if at least 2 picked listings have it (spaces and dashes ignored; one seller writing it twice is still one listing).
+// With only 1 picked listing, its numbers count. A "number" that is two others stuck together is never used.
+const _pnKey = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function _looksPN(w) { const c = _pnKey(w); return c.length >= 6 && (c.match(/\d/g) || []).length >= 4 && /^[a-z0-9]+$/.test(c) && !/^(19|20)\d{2}((19|20)\d{2})?$/.test(c) && /^[A-Za-z0-9][A-Za-z0-9\- ]*$/.test(String(w).trim()); }
+function _verifiedPartNumbers() {
+  const out = new Map(), add = d => { const c = _pnKey(d); if (c && _looksPN(d) && !out.has(c)) out.set(c, String(d).trim()); };
   const g = id => { const el = document.getElementById(id); return el ? el.value : ''; };
-  [g('part-number'), g('pn-display'), g('listing-title')].concat(window._pnCandidates || [], Object.values(window._mpnOf || {})).forEach(x => String(x || '').split(/[,\s]+/).concat([x]).forEach(y => { if (k(y)) known.add(k(y)); }));
-  ((window._lc || {}).dataPool || []).forEach(it => texts.push(it && it.title));
-  Object.values(window._specsOf || {}).forEach(sp => Object.values(sp || {}).forEach(v => { texts.push(v); String(v).split(/[,;]+/).forEach(y => { if (k(y)) known.add(k(y)); }); }));
-  texts.forEach(t => String(t || '').split(/\s+/).forEach(w => { if (k(w)) known.add(k(w)); }));
-  return String(val || '').split(/\s+/).filter(w => !looksPN(w) || known.has(k(w))).join(' ').trim();
+  [g('part-number'), g('pn-display')].concat(window._pnScanned || []).forEach(v => { if (v) add(v); });
+  const pool = ((window._lc || {}).dataPool || []).filter(Boolean);
+  const per = pool.map(it => {
+    const id = typeof _fitIdOf === 'function' ? _fitIdOf(it) : '', sp = (window._specsOf || {})[id] || {}, mp = (window._mpnOf || {})[id] || '';
+    const pnVals = [mp].concat(Object.entries(sp).filter(([n]) => /part\s*(number|#|no)|interchange|\boe\b|oem|\bmpn\b/i.test(n)).map(([, v]) => v));
+    const cands = [];
+    pnVals.forEach(v => String(v || '').split(/[,;\/]+/).forEach(x => { if (_looksPN(x)) cands.push(x.trim()); }));
+    String(it.title || '').split(/\s+/).forEach(w => { if (_looksPN(w)) cands.push(w); });
+    return { cands, text: _pnKey([it.title].concat(pnVals, Object.values(sp)).join(' ')) };
+  });
+  const all = new Set(per.flatMap(p => p.cands.map(_pnKey)).concat([...out.keys()]));
+  const glued = c => [...all].some(o => o !== c && o.length >= 5 && c.length > o.length && c.includes(o));
+  per.forEach(p => p.cands.forEach(d => {
+    const c = _pnKey(d); if (out.has(c) || glued(c)) return;
+    if (per.length <= 1 || per.filter(q => q.text.includes(c)).length >= 2) out.set(c, d);
+  }));
+  return [...out.values()];
 }
+
 // v590: TITLE POOL. When Generate / Regenerate fills the form, keep what went into it: the picked listings (with their part number
 // and fitment as the app read them), your own data, and the exact text sent to the AI. The Pool button on the title shows it.
 function _genPoolSnap(kind) {
@@ -5840,7 +5855,8 @@ async function fillExtraInterchange(ctx) {
       .replace(/\{make\}/g, ctx.make || '').replace(/\{model\}/g, ctx.model || '')
       .replace(/\{partNumber\}/g, ctx.partNum || '').replace(/\{location\}/g, ctx.loc || '')
       .replace(/\{partType\}/g, partType).replace(/\{title\}/g, title)
-      + (ctx.notes ? `\n\nHIGH PRIORITY — notes from the user that must be reflected if relevant: "${ctx.notes}"` : '');
+      + (ctx.notes ? `\n\nHIGH PRIORITY — notes from the user that must be reflected if relevant: "${ctx.notes}"` : '')
+      + '\n\nDo not write any part numbers. The app adds the real ones itself.';   // v599
     _ichBegin();
     await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -5854,11 +5870,8 @@ async function fillExtraInterchange(ctx) {
       const skip = new Set(avoid);   // nothing that is already in the title
       if (idx === 2 && inputs[1]) wordsOf(inputs[1].value).forEach(w => skip.add(w));
       skip.delete('oem');   // OEM always goes in box 3
-      if (idx === 2) {   // part numbers are kept only if they appear in the keyword terms taken from the listings you picked — nothing invented
-        const norm = (w) => w.toUpperCase().replace(/[^A-Z0-9]/g, '');
-        const known = new Set(((ctx.keywords || '') + ' ' + (window._icKeywordTerms || '') + ' ' + (ctx.partNum || '')).split(/\s+/).map(norm).filter(Boolean));
-        val = val.split(/\s+/).filter(w => !/^(?=.*\d)[A-Za-z0-9-]{6,}$/.test(w) || known.has(norm(w))).join(' ');
-      }
+      // v599: the AI never writes part numbers (it once glued two into one that doesn't exist); box 3 gets the app's checked ones below
+      val = val.split(/\s+/).filter(w => !_looksPN(w)).join(' ');
       if (idx === 1) val = val.replace(/\b(US|USA)\b/g, '');   // never a country name in the placement box
       if (idx === 1 && !/\b(left|right|driver'?s?|passenger'?s?|lh|rh|pair|both)\b/i.test([ctx.loc, title, ctx.notes].join(' '))) val = val.replace(/\b(left|right|lh|rh|lf|rf|lr|rr|driver'?s?|passenger'?s?|hand|side)\b/gi, '').replace(/\s{2,}/g, ' ').trim();   // v558: no side words for a part that has no side
       val = val.split(/\s+/).filter(w => { const wc = w.toLowerCase().replace(/[^a-z0-9]/g, ''); if (!wc || skip.has(wc)) return false; skip.add(wc); return true; }).join(' ');   // v510: also no word twice in the same box
@@ -5872,7 +5885,10 @@ async function fillExtraInterchange(ctx) {
         if (currentMode === 'nopartnumber') { const _c = getDetectedColor((document.getElementById('np-desc') || {}).value || ''); const _t = document.getElementById('listing-title').value || '';
           if (_c && getDetectedColor(_t) !== _c && getDetectedColor(val) !== _c) { val = (_c + ' ' + val).trim(); } }
       }
-      if (idx >= 1) val = _ichRealNumbers(val);   // v598: no made-up part numbers
+      if (idx === 2) {   // v599: real part numbers first (so the 65-character limit keeps them), not ones already in the title or box 2
+        const nums = _verifiedPartNumbers().filter(n => { const c = n.toLowerCase().replace(/[^a-z0-9]/g, ''); if (skip.has(c)) return false; skip.add(c); return true; });
+        if (nums.length) val = (nums.join(' ') + ' ' + val).trim();
+      }
       if (val.length > 65) val = val.slice(0, 65).replace(/\s\S*$/, '').trim();
       if (val) { inputs[idx].value = val; updateInterchangeCount(inputs[idx]); try { _pickBox(inputs[idx]); _scanMark(); } catch (e) { /* fine */ } }   // v584
     }).catch(() => {}).finally(() => { _ichEnd(); });
