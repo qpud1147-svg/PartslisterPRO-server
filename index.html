@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v617</title>
+<title>QPUD Lister v618</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1011,7 +1011,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v617</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v618</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -3358,7 +3358,7 @@ function _pickMark() { _scanMark(); }
 // Always: your part number, numbers the scan found, the number in the Part Number box by Price.
 // From the picked listings (their part number, item specifics named part number / interchange / OEM, and title words): a number counts
 // only if at least 2 picked listings have it (spaces and dashes ignored; one seller writing it twice is still one listing).
-// With only 1 picked listing, its numbers count. A "number" that is two others stuck together is never used.
+// v618: with only 1 picked listing, none of its numbers are used (same rule as fitment). A "number" that is two others stuck together is never used.
 const _pnKey = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 function _looksPN(w) { const c = _pnKey(w); return c.length >= 6 && (c.match(/\d/g) || []).length >= 4 && /^[a-z0-9]+$/.test(c) && !/^(19|20)\d{2}((19|20)\d{2})?$/.test(c) && /^[A-Za-z0-9][A-Za-z0-9\- ]*$/.test(String(w).trim()); }
 // v614: Placement on Vehicle from the listings Generate used: the value 2+ of them agree on (order and case ignored), or the one listing's value.
@@ -3390,7 +3390,7 @@ function _verifiedPartNumbers() {
   const cutOff = c => [...all].some(o => o !== c && o.length > c.length && o.length - c.length <= 3 && o.startsWith(c));   // v613: a seller left the ending off (3W331a096 of 3W33-1A096-AB)
   per.forEach(p => p.cands.forEach(d => {
     const c = _pnKey(d); if (out.has(c) || glued(c) || cutOff(c)) return;
-    if (per.length <= 1 || per.filter(q => q.text.includes(c)).length >= 2) out.set(c, d);
+    if (per.filter(q => q.text.includes(c)).length >= 2) out.set(c, d);   // v618: always 2+ listings, like fitment (one listing alone adds none)
   }));
   return [...out.values()];
 }
@@ -5951,6 +5951,14 @@ function _ichEnd() {
 // v617: boxes 2 and 3 are words only, so the AI never sees a part number: it can't copy one, or pieces of one ("3W33 1A096 AA").
 // The app adds the real numbers to box 3 itself (_verifiedPartNumbers). Takes out part-number words, and runs of 2-4 words that
 // together are (part of) a number the app knows (yours or the listings').
+// v618: the short ways buyers write the side, from Placement on Vehicle. Only when it is one side (Left or Right), not every corner.
+function _sideAbbr(loc) {
+  const l = String(loc || '').toLowerCase(), L = /\b(left|driver)/.test(l), R = /\b(right|passenger)/.test(l), F = /\bfront\b/.test(l), B = /\b(rear|back)\b/.test(l);
+  if (L === R) return [];
+  const out = L ? ['LH', 'Driver'] : ['RH', 'Passenger'];
+  if (F !== B) out.push((F ? (L ? 'LF' : 'RF') : (L ? 'LR' : 'RR')));
+  return out;
+}
 function _noPartNumbers(text) {
   try { _verifiedPartNumbers(); } catch (e) { /* fine */ }
   const known = [...(window._pnAllKeys || [])];
@@ -6002,6 +6010,7 @@ async function fillExtraInterchange(ctx) {
       if (idx === 1 && !/\b(left|right|driver'?s?|passenger'?s?|lh|rh|pair|both)\b/i.test([ctx.loc, title, ctx.notes].join(' '))) val = val.replace(/\b(left|right|lh|rh|lf|rf|lr|rr|driver'?s?|passenger'?s?|hand|side)\b/gi, '').replace(/\s{2,}/g, ' ').trim();   // v558: no side words for a part that has no side
       val = val.split(/\s+/).filter(w => { const wc = w.toLowerCase().replace(/[^a-z0-9]/g, ''); if (!wc || skip.has(wc)) return false; skip.add(wc); return true; }).join(' ');   // v510: also no word twice in the same box
       // OEM is mandatory: box 2 carries it; box 3 only adds it if box 2 doesn't have it
+      if (idx === 1) { const _have = new Set(wordsOf(val + ' ' + title)); const _ab = _sideAbbr(ctx.loc).filter(a => !_have.has(a.toLowerCase())); if (_ab.length) val = (_ab.join(' ') + ' ' + val).trim(); }   // v618: LH / RH etc. from Placement, always
       if (idx === 1 && !/\boem\b/i.test(val)) val = (val + ' OEM').trim();
       if (idx === 2 && !/\boem\b/i.test(val) && !/\boem\b/i.test(inputs[1].value)) val = ('OEM ' + val).trim();
       if (idx === 2) {   // v574: no blind spot words unless the title, the listings' keywords or the notes say the part has it
