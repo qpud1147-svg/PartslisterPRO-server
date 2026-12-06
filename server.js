@@ -1,4 +1,5 @@
-// QPUD Lister server — v535
+// QPUD Lister server — v536
+// v536: /api/fitment/check also sends each listing's item specifics (same eBay call, nothing extra), for Generate's "Specifics" test toggle and the title Pool
 // v535: /api/fitment/check also sends each listing's Manufacturer Part Number (same eBay call, nothing extra), for the listing part number under Part Number.
 // v534: /api/items/thumbs also sends when each listing started (and days from earlier relaunches), for "listed N days" on Orders.
 // v533: /api/locate — the part finder: one search across active, sold (60 days + every order on record), ended, relisted and returned.
@@ -3402,15 +3403,16 @@ async function getFitmentRows(userId, itemId) {   // v363
 // v530: Pick asks for the fitment list of up to 50 listings; 5 at a time, nothing kept afterwards
 app.post('/api/fitment/check', requireUser, express.json({ limit: '50kb' }), wrapAsync(async (req, res) => {
   const ids = [...new Set(((req.body || {}).ids || []).map(String).filter(x => /^\d{6,20}$/.test(x)))].slice(0, 50);
-  const out = {}, mpn = {};
+  const out = {}, mpn = {}, specs = {};
   for (let i = 0; i < ids.length; i += 5) {
     await Promise.all(ids.slice(i, i + 5).map(async id => {
-      const { rows, mpnVal } = await getFitmentAndMpn(req.user.id, id);
+      const { rows, mpnVal, specVal } = await getFitmentAndMpn(req.user.id, id);
       if (mpnVal) mpn[id] = mpnVal;
+      if (specVal && Object.keys(specVal).length) specs[id] = specVal;   // v536
       out[id] = rows.map(r => ({ Year: r.Year || '', Make: r.Make || '', Model: r.Model || '', Trim: r.Trim || '', Engine: r.Engine || '' })).filter(r => r.Year && r.Make && r.Model).slice(0, 3000);
     }));
   }
-  res.json({ fit: out, mpn });
+  res.json({ fit: out, mpn, specs });
 }));
 // v535: one GetItem for both the fitment list and the Manufacturer Part Number
 async function getFitmentAndMpn(userId, itemId) {
@@ -3420,12 +3422,16 @@ async function getFitmentAndMpn(userId, itemId) {
     const rows = xmlAll(xmlTag(xml, 'ItemCompatibilityList') || '', 'Compatibility').map(c => {
       const o = {}; xmlAll(c, 'NameValueList').forEach(nv => { const n = xmlDecode(xmlTag(nv, 'Name')); if (n) o[n] = xmlDecode(xmlTag(nv, 'Value')); }); return o;
     });
-    let mpnVal = '';
+    let mpnVal = ''; const specVal = {};
     xmlAll(xmlTag(xml, 'ItemSpecifics') || '', 'NameValueList').forEach(nv => {
-      if (!mpnVal && /^manufacturer part number$/i.test(xmlDecode(xmlTag(nv, 'Name') || '').trim())) mpnVal = xmlDecode(xmlTag(nv, 'Value') || '').trim();
+      const name = xmlDecode(xmlTag(nv, 'Name') || '').trim();
+      if (!mpnVal && /^manufacturer part number$/i.test(name)) mpnVal = xmlDecode(xmlTag(nv, 'Value') || '').trim();
+      // v536: every item specific (name -> value; several values joined), kept short
+      const vals = xmlAll(nv, 'Value').map(v => xmlDecode(v || '').trim()).filter(Boolean);
+      if (name && vals.length && Object.keys(specVal).length < 30) specVal[name.slice(0, 60)] = vals.join(', ').slice(0, 150);
     });
-    return { rows, mpnVal: mpnVal.slice(0, 80) };
-  } catch (e) { return { rows: [], mpnVal: '' }; }
+    return { rows, mpnVal: mpnVal.slice(0, 80), specVal };
+  } catch (e) { return { rows: [], mpnVal: '', specVal: {} }; }
 }
 async function getFitment(userId, itemId) {
   try {

@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v590</title>
+<title>QPUD Lister v591</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1011,7 +1011,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v590</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v591</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1101,12 +1101,20 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <div class="card">
       <div class="card-header" style="justify-content:space-between;">
         <!-- v404: Auto on the left, Identify Part in the middle, Scan on the right (was: Auto and Scan bunched on the right) -->
+        <div style="display:flex;flex-direction:column;gap:4px;flex:none;">   <!-- v591: Auto and Specifics stacked, so the row keeps its width -->
         <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none;" title="Auto-scan photos on upload">
           <div id="autoscan-toggle" onclick="toggleAutoScan()" style="width:32px;height:18px;border-radius:9px;background:var(--accent);cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0;">
             <div id="autoscan-thumb" style="position:absolute;top:3px;left:15px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left 0.2s;"></div>
           </div>
           Auto
         </label>
+        <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none;" title="Test: Generate also uses the picked listings' item specifics, not just their titles">   <!-- v591: test toggle -->
+          <div id="specs-toggle" onclick="toggleUseSpecs()" style="width:32px;height:18px;border-radius:9px;background:var(--border);cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0;">
+            <div id="specs-thumb" style="position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left 0.2s;"></div>
+          </div>
+          Specifics
+        </label>
+        </div>
         <button id="identify-part-btn" onclick="identifyPart()" style="flex:none;white-space:nowrap;height:28px;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:0 12px;font-size:12px;font-weight:600;color:var(--accent);cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:0.5px;">Identify Part</button>
         <button class="btn btn-primary btn-sm" id="scan-btn" onclick="rerunOCR()" style="flex:none;width:auto;white-space:nowrap;height:28px;box-sizing:border-box;font-size:12px;padding:0 14px;" title="Scan photos for part number and stickers">⟳ Scan</button>
       </div>
@@ -2533,7 +2541,7 @@ function init() {
     _forceTopOnLoad();
     updateEbayAuthStatus();
     if (!settings.apiKey) showApiWarning();
-    updateAutoScanUI();
+    updateAutoScanUI(); updateUseSpecsUI();   // v591
     setupDragDrop();
     setTimeout(() => { try { setMode('partnumber'); } catch(e) { console.error('setMode error:', e); } }, 100);
   } catch(e) {
@@ -2622,6 +2630,32 @@ function toggleAutoScan() {
   _saveUserData();   // v301: was localStorage.setItem('plp_settings', ...)
   updateAutoScanUI();
   showNotif(settings.autoScan ? '✓ Auto-scan on' : 'Auto-scan off');
+}
+
+// v591: TEST TOGGLE - Generate also gets the picked listings' item specifics (from the same eBay lookup as fitment), not just titles
+function toggleUseSpecs() {
+  settings.useItemSpecifics = !settings.useItemSpecifics;
+  _saveUserData(); updateUseSpecsUI();
+  showNotif(settings.useItemSpecifics ? 'Generate uses titles + item specifics' : 'Generate uses titles only');
+}
+function updateUseSpecsUI() {
+  const on = !!settings.useItemSpecifics, tog = document.getElementById('specs-toggle'), thumb = document.getElementById('specs-thumb');
+  if (tog) tog.style.background = on ? 'var(--accent)' : 'var(--border)';
+  if (thumb) thumb.style.left = on ? '15px' : '3px';
+}
+// the item specifics of each picked listing, under its title (only when the toggle is on and the listing can be found in the pool)
+async function _specsForTitles(titles) {
+  if (!settings.useItemSpecifics || !titles || !titles.length) return null;
+  const pool = ((window._lc || {}).dataPool || []);
+  const items = titles.map(t => pool.find(it => it && it.title === t) || null);
+  const found = items.filter(Boolean); if (!found.length) return null;
+  window._specsOf = window._specsOf || {};
+  const need = found.filter(it => { const id = _fitIdOf(it); return id && !(id in window._specsOf); });
+  if (need.length) { need.forEach(it => { const id = _fitIdOf(it); if (window._fitRows) delete window._fitRows[id]; }); await _fitCheck(need); }
+  return items.map(it => { const sp = it ? window._specsOf[_fitIdOf(it)] : null; return sp && Object.keys(sp).length ? Object.entries(sp).map(([k, v]) => k + ': ' + v).join('; ') : ''; });
+}
+function _titlesWithSpecs(titles, specs) {
+  return titles.map((t, i) => `  ${i + 1}. "${t}"` + (specs && specs[i] ? `\n     Item specifics: ${specs[i]}` : '')).join('\n');
 }
 
 function updateAutoScanUI() {
@@ -3210,7 +3244,7 @@ function _genPoolSnap(kind) {
   const g = id => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
   let colour = ''; try { if (currentMode === 'nopartnumber') colour = getDetectedColor(g('np-desc')) || ''; } catch (e) { /* fine */ }
   let place = ''; try { place = getSelectedLocations() || ''; } catch (e) { /* fine */ }
-  window._genPool = { at: now, kind, source: (window._lc || {}).source || '', items: ((window._lc || {}).dataPool || []).slice(0, 60), request: req,
+  window._genPool = { at: now, kind, specsOn: !!settings.useItemSpecifics, source: (window._lc || {}).source || '', items: ((window._lc || {}).dataPool || []).slice(0, 60), request: req,
     mine: [['Mode', currentMode === 'nopartnumber' ? 'No Part Number' : 'Has Part Number'], ['Part number', g('part-number')], ['SKU / bin', g('sku-bin')],
       ['Vehicle', g('np-vehicle') || [g('year-range'), g('make'), g('model')].filter(Boolean).join(' ')], ['Part (No Part Number box)', currentMode === 'nopartnumber' ? g('np-desc') : ''],
       ['Colour you picked', colour], ['Placement you ticked', place], ['Regenerate notes', g('refinement-notes')]] };
@@ -3221,19 +3255,21 @@ function openGenPool() {
   ov.style.display = 'block';
   if (!P) { cnt.textContent = ''; body.innerHTML = '<div style="padding:16px;color:var(--muted);font-size:13px;">Nothing generated yet. Pick listings and Generate, then the Pool shows what went into the listing.</div>'; return; }
   const when = new Date(P.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  cnt.textContent = '— ' + P.kind + ' at ' + when + ' · ' + P.items.length + ' listing' + (P.items.length === 1 ? '' : 's');
+  cnt.textContent = '— ' + P.kind + ' at ' + when + ' · ' + P.items.length + ' listing' + (P.items.length === 1 ? '' : 's') + ' · ' + (P.specsOn ? 'titles + item specifics' : 'titles only');
   const th = 'style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);color:var(--muted);font-weight:600;font-size:11px;white-space:nowrap;position:sticky;top:0;background:var(--surface);"';
   const td = 'style="padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top;font-size:12px;color:var(--text);"';
   const idOf = it => it.itemId ? String(it.itemId).replace(/^v1\|(\d+)\|.*$/, '$1') : ((String(it.url || '').match(/itm\/(?:[^/]*\/)?(\d{9,})/) || [])[1] || '');
   const rows = P.items.map((it, i) => {
-    const id = idOf(it), mpn = (window._mpnOf || {})[id] || '', fit = (window._fitRows || {})[id];
+    const id = idOf(it), mpn = (window._mpnOf || {})[id] || '', fit = (window._fitRows || {})[id], sp = (window._specsOf || {})[id];
+    const spHtml = sp && Object.keys(sp).length ? Object.entries(sp).map(([k, v]) => '<div><span style="color:var(--muted);">' + esc(k) + ':</span> ' + esc(v) + '</div>').join('') : '';
     const ship = it.shipping === 0 || it.shipping === 'Free' ? 'Free' : (it.shipping ? '$' + parseFloat(it.shipping).toFixed(2) : '');
     return '<tr><td ' + td + '>' + (i + 1) + '</td><td ' + td + '>' + (it.url ? '<a href="' + esc(it.url) + '" target="_blank" style="color:var(--text);">' + esc(it.title) + '</a>' : esc(it.title)) + '</td>' +
       '<td ' + td + '>' + (it.price ? '$' + parseFloat(it.price).toFixed(2) : '') + '</td><td ' + td + '>' + esc(ship) + '</td><td ' + td + '>' + esc(it.condition || '') + '</td>' +
-      '<td ' + td + '>' + esc(it.categoryName || '') + '</td><td ' + td + ' style="font-family:monospace;">' + esc(mpn) + '</td><td ' + td + '>' + (Array.isArray(fit) ? fit.length + ' vehicle' + (fit.length === 1 ? '' : 's') : '') + '</td></tr>';
+      '<td ' + td + '>' + esc(it.categoryName || '') + '</td><td ' + td + ' style="font-family:monospace;">' + esc(mpn) + '</td><td ' + td + '>' + (Array.isArray(fit) ? fit.length + ' vehicle' + (fit.length === 1 ? '' : 's') : '') + '</td>' +
+      '<td ' + td + ' style="font-size:11px;min-width:220px;">' + spHtml + '</td></tr>';
   }).join('');
   const sec = (title, inner, open) => '<details ' + (open ? 'open' : '') + ' style="margin-bottom:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);"><summary style="cursor:pointer;padding:8px 12px;font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;color:var(--text);">' + title + '</summary><div style="padding:0 12px 12px;overflow:auto;">' + inner + '</div></details>';
-  const listings = P.items.length ? '<table style="width:100%;border-collapse:collapse;"><thead><tr><th ' + th + '>#</th><th ' + th + '>Title</th><th ' + th + '>Price</th><th ' + th + '>Ship</th><th ' + th + '>Condition</th><th ' + th + '>Category</th><th ' + th + '>Part number</th><th ' + th + '>Fits</th></tr></thead><tbody>' + rows + '</tbody></table>'
+  const listings = P.items.length ? '<table style="width:100%;border-collapse:collapse;"><thead><tr><th ' + th + '>#</th><th ' + th + '>Title</th><th ' + th + '>Price</th><th ' + th + '>Ship</th><th ' + th + '>Condition</th><th ' + th + '>Category</th><th ' + th + '>Part number</th><th ' + th + '>Fits</th><th ' + th + '>Item specifics</th></tr></thead><tbody>' + rows + '</tbody></table>'
     : '<div style="color:var(--muted);font-size:12px;">No picked listings for this one.</div>';
   const mine = '<table style="border-collapse:collapse;">' + P.mine.filter(r => r[1]).map(r => '<tr><td ' + td + ' style="color:var(--muted);white-space:nowrap;padding-right:16px;">' + esc(r[0]) + '</td><td ' + td + '>' + esc(r[1]) + '</td></tr>').join('') + '</table>';
   const ai = P.request ? '<div style="font-size:11px;color:var(--muted);margin-bottom:6px;">' + (P.request.images ? P.request.images + ' photo' + (P.request.images === 1 ? '' : 's') + ' sent too. ' : '') + 'This is the exact text the AI got.</div><pre style="white-space:pre-wrap;word-break:break-word;font-size:11px;line-height:1.5;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:10px;margin:0;max-height:50vh;overflow:auto;">' + esc(P.request.text) + '</pre>'
@@ -4670,10 +4706,12 @@ async function searchEbay(useZip = false, options = {}) {
     window._lastActiveQuery = _browseQuery;
     window._lastActiveMode = useZip ? 'Broad' : 'Specific';
 
+    let _specs = null; try { _specs = await _specsForTitles(realTitles); } catch (e) { console.warn('[specifics]', e); }   // v591: test toggle
+    const _specNote = _specs && _specs.some(Boolean) ? '\n\nThe item specifics under a title are what that seller filled in on eBay. Use them to get placement, colour, brand, features and fitment right; where they disagree, go with what most listings say.' : '';
     const promptInfoPromise = isNoPartNumber
       ? Promise.resolve((function() {
           let titlesBlock = realTitles.length
-            ? `Real eBay active listings for "${_browseQuery}":\n${realTitles.map((t,i) => `  ${i+1}. "${t}"`).join('\n')}`
+            ? `Real eBay active listings for "${_browseQuery}":\n${_titlesWithSpecs(realTitles, _specs)}${_specNote}`
             : `No listings were fetched from eBay for this search.`;
           if (options.variantHint) titlesBlock += `\n\nIMPORTANT - the seller's part is this exact version: ${options.variantHint}. Write the title, description and item specifics for exactly this version. Include these features. Leave out any feature seen in the listings above that is not part of this version.`;   // v411
           return (settings.promptNoPartNumber || DEFAULT_PROMPT_NO_PART_NUMBER)
@@ -4687,7 +4725,7 @@ async function searchEbay(useZip = false, options = {}) {
       : (async () => {
 
         const titlesBlock = realTitles.length
-          ? `Here are the ACTUAL eBay listing titles found for this part number:\n${realTitles.map((t,i) => `  ${i+1}. "${t}"`).join('\n')}\n\nWrite your title based ONLY on these real titles above.`
+          ? `Here are the ACTUAL eBay listing titles found for this part number:\n${_titlesWithSpecs(realTitles, _specs)}${_specNote}\n\nWrite your title based ONLY on these real titles above.`
           : `No listings were fetched from eBay. Use your best knowledge of this part number to fill the JSON fields, but set title to "" and noListingsFound to true.`;
 
         return (settings.promptPartNumber || DEFAULT_PROMPT_PART_NUMBER)
@@ -10362,6 +10400,7 @@ async function _fitCheck(items) {   // v539: all lookups at once (5 per request,
       if (!j || !j.fit) return;
       chunk.forEach(id => { window._fitRows[id] = j.fit[id] || []; });
       window._mpnOf = window._mpnOf || {}; chunk.forEach(id => { if (j.mpn && j.mpn[id]) window._mpnOf[id] = j.mpn[id]; });   // v565
+      window._specsOf = window._specsOf || {}; chunk.forEach(id => { window._specsOf[id] = (j.specs && j.specs[id]) || {}; });   // v591: item specifics (server v536)
       _fitPaint();
     } catch (e) { console.warn('[fitment]', e); }
   }));
