@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v620</title>
+<title>QPUD Lister v621</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1011,7 +1011,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v620</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v621</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1536,6 +1536,14 @@ body.dev-mode #scan-btn{padding:0 10px!important}
             <input type="text" class="interchange-input" maxlength="65" oninput="updateInterchangeCount(this)" placeholder="Keywords (fuse box, relay box, module…)">
             <span class="char-count">0/65</span>
           </div>
+          <div class="interchange-row">
+            <input type="text" class="interchange-input" maxlength="65" oninput="updateInterchangeCount(this)" placeholder="Brand names (TIPM, SAM, IPDM…)">
+            <span class="char-count">0/65</span>
+          </div>
+          <div class="interchange-row">
+            <input type="text" class="interchange-input" maxlength="65" oninput="updateInterchangeCount(this)" placeholder="Part names (fuse block, relay box…)">
+            <span class="char-count">0/65</span>
+          </div>
 
         </div>
       </div>
@@ -1876,6 +1884,14 @@ body.dev-mode #scan-btn{padding:0 10px!important}
           <button onclick="document.getElementById('interchange-prompt3-input').value=DEFAULT_INTERCHANGE_PROMPT_3" style="white-space:nowrap;padding:5px 10px;font-size:11px;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--muted);cursor:pointer;">Default</button>
         </div>
         <div style="font-size:10px;color:var(--muted);margin-top:4px;">Fills the third Interchange box with other names buyers search for this part (fuse box → relay box, relays, module…) plus alternate part numbers. Leave empty to turn this box off. Same placeholders as box 2.</div>
+      </div>
+      <div class="field">   <!-- v621 -->
+        <label>Keyword Tree · boxes 5 and 6</label>
+        <div style="display:flex;gap:6px;align-items:flex-start;">
+          <textarea id="keyword-tree-input" rows="10" style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:6px 8px;font-size:11px;resize:vertical;font-family:monospace;line-height:1.4;"></textarea>
+          <button onclick="document.getElementById('keyword-tree-input').value=DEFAULT_KEYWORD_TREE" style="white-space:nowrap;padding:5px 10px;font-size:11px;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer;">Reset</button>
+        </div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;">One line each: Part type | Brands | Keywords. Brands "All" fits any make. Haiku picks the part type from this list for each listing; Make picks the brand. Box 5 gets the brand names, box 6 the general names. Words already in the title or other boxes are left out.</div>
       </div>
 
       <hr>
@@ -5970,6 +5986,40 @@ function _oemBox(title, side) {
   ['Original', 'Genuine', 'Factory', 'OE', 'Stock', 'Authentic', 'Original Equipment'].forEach(u => { const ws = u.toLowerCase().split(/\s+/); if (ws.every(w => used.has(w)) || (out.concat(u).join(' ')).length > 65) return; out.push(u); ws.forEach(w => used.add(w)); });
   return out.join(' ');
 }
+// v621: KEYWORD TREE for interchange boxes 5 (brand names) and 6 (general part names). No AI writes them: Haiku only picks
+// which part type of the tree this listing is (from the list), Make picks the brand rows, and the words come from the tree.
+const DEFAULT_KEYWORD_TREE = "Fuse Box | All | Fuse Box, Fuse Block, Relay Box, Relay Block, Junction Box, Junction Block, Power Distribution, Fuse Panel\nFuse Box | Chrysler, Dodge, Jeep, Ram | TIPM, Totally Integrated Power Module, IPM, FCM, Front Control Module\nFuse Box | Nissan, Infiniti | IPDM, IPDM E/R, Intelligent Power Distribution Module\nFuse Box | Mercedes, Mercedes-Benz | SAM, Front SAM, Rear SAM, Signal Acquisition Module\nFuse Box | BMW, Mini | Junction Box, JB, JBE, Power Distribution Box\nFuse Box | Ford, Lincoln, Mercury | BJB, Battery Junction Box, SJB, Smart Junction Box, CJB, Central Junction Box\nFuse Box | Chevrolet, Chevy, GMC, Buick, Cadillac, Pontiac, Saturn | Underhood Fuse Block, BEC, Bussed Electrical Center\nFuse Box | Toyota, Lexus, Scion | Junction Block, Relay Block, J/B, Engine Room Junction Block\nFuse Box | Honda, Acura | Underhood Fuse Box, Under Dash Fuse Box, MICU\nFuse Box | Volvo | CEM, Central Electronic Module, REM, Rear Electronic Module\nFuse Box | Jaguar, Land Rover, Range Rover | CJB, Central Junction Box, RJB, Rear Junction Box\nEngine Computer | All | ECU, ECM, PCM, Engine Computer, Engine Control Module, Engine Control Unit, Brain\nEngine Computer | BMW, Mini | DME, DDE, Digital Motor Electronics\nEngine Computer | Porsche | DME, Digital Motor Electronics\nEngine Computer | Mercedes, Mercedes-Benz | ME, ME-SFI, CDI, Engine Control Unit\nEngine Computer | Ford, Lincoln, Mercury | PCM, Powertrain Control Module, EEC\nEngine Computer | Chrysler, Dodge, Jeep, Ram | PCM, ECM, NGC\nBody Control Module | All | BCM, Body Control Module, Body Computer, Body Module\nBody Control Module | Ford, Lincoln, Mercury | GEM, Generic Electronic Module, SJB\nBody Control Module | BMW, Mini | FRM, Footwell Module, CAS, Car Access System, FEM, BDC\nBody Control Module | Mercedes, Mercedes-Benz | SAM, EIS, Electronic Ignition Switch\nBody Control Module | Volvo | CEM, Central Electronic Module\nTransmission Computer | All | TCM, TCU, Transmission Control Module, Transmission Computer\nTransmission Computer | BMW, Mini | EGS\nTransmission Computer | Mercedes, Mercedes-Benz | VGS, Conductor Plate, TCU\nTransmission Computer | Volkswagen, VW, Audi | Mechatronic, Mechatronics, DSG\nABS Pump | All | ABS Pump, ABS Module, Anti Lock Brake, Hydraulic Unit, Modulator, Actuator\nABS Pump | Chevrolet, Chevy, GMC, Buick, Cadillac, Pontiac, Saturn | EBCM, Electronic Brake Control Module\nABS Pump | Ford, Lincoln, Mercury | HCU, Hydraulic Control Unit\nABS Pump | BMW, Mini | DSC, Dynamic Stability Control\nABS Pump | Mercedes, Mercedes-Benz | ESP, Electronic Stability Program\nABS Pump | Toyota, Lexus, Scion | Brake Actuator, ABS Actuator\nAirbag Module | All | SRS Module, Airbag Module, Airbag Computer, Crash Sensor\nAirbag Module | Ford, Lincoln, Mercury | RCM, Restraint Control Module\nAirbag Module | Chrysler, Dodge, Jeep, Ram | ORC, Occupant Restraint Controller, ACM\nAirbag Module | Chevrolet, Chevy, GMC, Buick, Cadillac, Pontiac, Saturn | SDM, Sensing Diagnostic Module\nRadio / Navigation | All | Radio, Stereo, Head Unit, Receiver, Navigation, GPS, Display, Screen, Monitor\nRadio / Navigation | Ford, Lincoln, Mercury | APIM, SYNC, ACM, Audio Control Module\nRadio / Navigation | Chrysler, Dodge, Jeep, Ram | Uconnect, RHB, RER, RBZ, REN\nRadio / Navigation | BMW, Mini | CCC, CIC, NBT, iDrive, Head Unit\nRadio / Navigation | Mercedes, Mercedes-Benz | COMAND, Command, Head Unit\nRadio / Navigation | Audi | MMI, Multi Media Interface\nRadio / Navigation | Volkswagen, VW | RNS, RCD\nClimate Control | All | Climate Control, AC Control, Heater Control, HVAC, Temperature Control, AC Switch, Heater Switch\nClimate Control | BMW, Mini | IHKA, IHKR\nClimate Control | Volkswagen, VW, Audi | Climatronic\nClimate Control | Chrysler, Dodge, Jeep, Ram | ATC, Automatic Temperature Control\nInstrument Cluster | All | Instrument Cluster, Speedometer, Gauge Cluster, Dash Cluster, IPC, Odometer\nInstrument Cluster | BMW, Mercedes, Mercedes-Benz, Volkswagen, VW, Audi | Kombi, Kombiinstrument\nKeyless / Immobilizer | All | Immobilizer, Keyless Entry Module, Key Module\nKeyless / Immobilizer | Chrysler, Dodge, Jeep, Ram | SKIM, WIN, Wireless Ignition Node, RFH\nKeyless / Immobilizer | Chevrolet, Chevy, GMC, Buick, Cadillac, Pontiac, Saturn | RCDLR, Remote Control Door Lock Receiver\nKeyless / Immobilizer | Ford, Lincoln, Mercury | RKE, Remote Keyless Entry\nKeyless / Immobilizer | Mercedes, Mercedes-Benz | EIS, Ignition Switch\nKeyless / Immobilizer | Toyota, Lexus, Scion | Smart Key ECU, Certification ECU\nBlind Spot Module | All | Blind Spot, Blind Spot Sensor, Blind Spot Module, Radar Sensor\nBlind Spot Module | Ford, Lincoln, Volvo | BLIS\nBlind Spot Module | Chevrolet, Chevy, GMC, Buick, Cadillac | SBZA, Side Blind Zone Alert\nBlind Spot Module | Mercedes, Mercedes-Benz | Blind Spot Assist\nBlind Spot Module | Audi | Side Assist\nBlind Spot Module | Nissan, Infiniti | BSW, Blind Spot Warning\nBlind Spot Module | Honda, Acura | BSI, Blind Spot Information\nBlind Spot Module | Toyota, Lexus, Mazda | BSM, Blind Spot Monitor\nParking Sensor | All | Parking Sensor, Park Assist, Backup Sensor, Reverse Sensor\nParking Sensor | BMW, Mini | PDC, Park Distance Control\nParking Sensor | Mercedes, Mercedes-Benz | Parktronic\nParking Sensor | Chevrolet, Chevy, GMC, Buick, Cadillac | UPA, Ultrasonic Park Assist\nCamera | All | Backup Camera, Rear View Camera, Reverse Camera, Rearview Camera\nCamera | Nissan, Infiniti | Around View Monitor, AVM\nAir Suspension | All | Air Suspension, Air Ride, Air Strut, Air Spring\nAir Suspension | Mercedes, Mercedes-Benz | Airmatic\nAir Suspension | Land Rover, Range Rover | EAS, Valve Block\nHeadlight | All | Headlight, Headlamp, Head Light, Head Lamp, Front Light\nTaillight | All | Taillight, Tail Light, Tail Lamp, Rear Light, Brake Light, Stop Lamp\nMirror | All | Side View Mirror, Door Mirror, Wing Mirror, Outside Mirror\nWheel Center Cap | All | Center Cap, Hub Cap, Hubcap, Rim Cap, Wheel Cap, Wheel Emblem, Center Hub Cap\nWindow Switch | All | Window Switch, Master Window Switch, Power Window Switch, Door Switch, Window Control\nWindow Regulator | All | Window Regulator, Window Motor, Window Lift\nDoor Lock Actuator | All | Door Lock Actuator, Door Latch, Lock Motor, Latch Assembly\nSteering Rack | All | Steering Rack, Rack and Pinion, Steering Gear, Power Steering Rack\nFuel Pump | All | Fuel Pump, Fuel Pump Module, Fuel Sending Unit, Fuel Sender\nThrottle Body | All | Throttle Body, Electronic Throttle, Throttle Valve";
+function _kwTree() {
+  const t = settings.keywordTree === undefined ? DEFAULT_KEYWORD_TREE : String(settings.keywordTree || '');
+  return t.split('\n').map(l => l.split('|').map(x => x.trim())).filter(r => r.length >= 3 && r[0] && r[2])
+    .map(r => ({ part: r[0], brands: r[1].split(',').map(b => b.trim().toLowerCase()).filter(Boolean), words: r[2].split(',').map(w => w.trim()).filter(Boolean) }));
+}
+function _kwParts() { return [...new Set(_kwTree().map(r => r.part))]; }
+// The part type: Haiku picks one from the tree's list (or none), remembered per title. Without a key: a plain match on Type / title.
+async function _kwPickPart(title, type) {
+  const parts = _kwParts(); if (!parts.length) return '';
+  const key = (title + '|' + type).toLowerCase(); window._kwPartCache = window._kwPartCache || {};
+  if (key in window._kwPartCache) return window._kwPartCache[key];
+  let pick = '';
+  if (settings.apiKey) {
+    try {
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', 'X-AI-Use': 'simple' },
+        body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 20, messages: [{ role: 'user', content: 'Which ONE of these part types is this used auto part? Answer with the part type exactly as written, or "none" if none fits.\n\nPart types: ' + parts.join('; ') + '\n\nListing title: ' + title + '\nType: ' + type }] }) });
+      const d = await r.json(); const a = String((d.content && d.content[0] && d.content[0].text) || '').trim().replace(/^["']|["'.]$/g, '');
+      pick = parts.find(p => p.toLowerCase() === a.toLowerCase()) || '';
+    } catch (e) { pick = ''; }
+  }
+  if (!pick) { const hay = (title + ' ' + type).toLowerCase(); pick = parts.find(p => hay.includes(p.toLowerCase())) || ''; }
+  window._kwPartCache[key] = pick; return pick;
+}
+// The words for boxes 5 and 6, whole names only, 65 characters each, nothing already in the title or the other boxes.
+function _kwBoxes(part, make, used) {
+  const mk = String(make || '').toLowerCase().trim(), rows = _kwTree().filter(r => r.part === part);
+  const fit = (words) => { const out = []; words.forEach(w => { const ws = w.toLowerCase().split(/\s+/).map(x => x.replace(/[^a-z0-9]/g, '')).filter(Boolean); if (!ws.length || ws.every(x => used.has(x))) return; if ((out.concat(w).join(' ')).length > 65) return; out.push(w); ws.forEach(x => used.add(x)); }); return out.join(' '); };
+  const brandWords = mk ? rows.filter(r => !r.brands.includes('all') && r.brands.some(b => b === mk || mk.startsWith(b + ' ') || b.startsWith(mk + ' '))).flatMap(r => r.words) : [];
+  const b5 = fit(brandWords), b6 = fit(rows.filter(r => r.brands.includes('all')).flatMap(r => r.words));
+  return [b5, b6];
+}
 function _noPartNumbers(text) {
   try { _verifiedPartNumbers(); } catch (e) { /* fine */ }
   const known = [...(window._pnAllKeys || [])];
@@ -5994,6 +6044,12 @@ async function fillExtraInterchange(ctx) {
   const _put = (el, v) => { if (!el) return; el.value = v; updateInterchangeCount(el); try { _pickBox(el); _scanMark(); } catch (e) { /* fine */ } };
   _put(inputs[1], _sideBox(ctx.loc, title, ctx.notes));
   _put(inputs[2], _oemBox(title, inputs[1] ? inputs[1].value : ''));
+  // v621: boxes 5 and 6 from the keyword tree (Haiku only picks the part type); they wait for nothing else
+  const _kwJob = (async () => { if (!inputs[4] && !inputs[5]) return; _ichBegin();
+    try { const part = await _kwPickPart(title, partType); const used = new Set(wordsOf(title + ' ' + [1, 2].map(i => inputs[i] ? inputs[i].value : '').join(' ')));
+      const [b5, b6] = part ? _kwBoxes(part, ctx.make || (document.getElementById('make') || {}).value || '', used) : ['', ''];
+      _put(inputs[4], b5); _put(inputs[5], b6); } finally { _ichEnd(); } })();
+  await _kwJob;   // so box 4 can leave out what boxes 5 and 6 have
   if (!settings.apiKey) return;
   const defs = [[3, 'interchangePrompt3', DEFAULT_INTERCHANGE_PROMPT_3]];   // v619: the AI only writes the keywords box (4)
   for (const [idx, key, def] of defs) {
@@ -6017,7 +6073,7 @@ async function fillExtraInterchange(ctx) {
       val = applyInterchangeStrip(val);
       // drop words already in the title (and, for box 3, already in box 2) so nothing repeats
       const skip = new Set(avoid);   // nothing that is already in the title
-      [inputs[1], inputs[2]].forEach(b => { if (b) wordsOf(b.value).forEach(w => skip.add(w)); });   // v619: nothing the side and OEM boxes already have
+      [inputs[1], inputs[2], inputs[4], inputs[5]].forEach(b => { if (b) wordsOf(b.value).forEach(w => skip.add(w)); });   // v619/v621: nothing the side, OEM and keyword-tree boxes already have
       // v599: the AI never writes part numbers (it once glued two into one that doesn't exist); box 3 gets the app's checked ones below
       val = val.split(/\s+/).filter(w => !_looksPN(w)).join(' ');
       val = val.split(/\s+/).filter(w => { const wc = w.toLowerCase().replace(/[^a-z0-9]/g, ''); if (!wc || skip.has(wc)) return false; skip.add(wc); return true; }).join(' ');   // v510: also no word twice in the same box
@@ -6846,7 +6902,7 @@ function exportCSV() {
     'OEM',                                          // C:Brand
     item.location || '',                            // C:Placement on Vehicle
     item.partNumber || '',                          // C:Manufacturer Part Number
-    [item.interchange[0], item.interchange[1], item.interchange[2], item.interchange[3]].filter(Boolean).join('|'), // C:Interchange Part Number
+    (item.interchange || []).filter(Boolean).join('|'), // C:Interchange Part Number
     item.color || '',                               // C:Color
     item.yearRange || '',                           // C:Year
     item.make || '',                                // C:Make
@@ -7080,6 +7136,7 @@ function openSettings() {
   if (document.getElementById('interchange-prompt-input')) document.getElementById('interchange-prompt-input').value = settings.interchangePrompt || '';
   if (document.getElementById('interchange-prompt2-input')) document.getElementById('interchange-prompt2-input').value = ichPrompt(2);   // v461
   if (document.getElementById('interchange-prompt3-input')) document.getElementById('interchange-prompt3-input').value = ichPrompt(3);
+  if (document.getElementById('keyword-tree-input')) document.getElementById('keyword-tree-input').value = settings.keywordTree === undefined ? DEFAULT_KEYWORD_TREE : settings.keywordTree;   // v621
   if (document.getElementById('prompt-photo-scan-input')) document.getElementById('prompt-photo-scan-input').value = settings.promptPhotoScan || '';
   if (document.getElementById('prompt-part-number-input')) document.getElementById('prompt-part-number-input').value = settings.promptPartNumber || '';
   if (document.getElementById('prompt-no-part-number-input')) document.getElementById('prompt-no-part-number-input').value = settings.promptNoPartNumber || '';
@@ -7154,6 +7211,7 @@ function saveSettings() {
   settings.interchangeTemplate = document.getElementById('interchange-template-input') ? document.getElementById('interchange-template-input').value.trim() : '';
   settings.interchangePrompt = document.getElementById('interchange-prompt-input') ? document.getElementById('interchange-prompt-input').value.trim() : '';
   if (document.getElementById('interchange-prompt2-input')) settings.interchangePrompt2 = document.getElementById('interchange-prompt2-input').value.trim();   // v461
+  if (document.getElementById('keyword-tree-input')) settings.keywordTree = document.getElementById('keyword-tree-input').value.trim();   // v621
   if (document.getElementById('interchange-prompt3-input')) settings.interchangePrompt3 = document.getElementById('interchange-prompt3-input').value.trim();
   settings.promptPhotoScan = document.getElementById('prompt-photo-scan-input') ? document.getElementById('prompt-photo-scan-input').value.trim() : '';
   settings.promptPartNumber = document.getElementById('prompt-part-number-input') ? document.getElementById('prompt-part-number-input').value.trim() : '';
