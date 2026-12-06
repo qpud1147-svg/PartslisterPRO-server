@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v605</title>
+<title>QPUD Lister v606</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1011,7 +1011,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v605</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v606</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -3339,7 +3339,7 @@ function _verifiedPartNumbers() {
   const out = new Map(), add = d => { const c = _pnKey(d); if (c && _looksPN(d) && !out.has(c)) out.set(c, String(d).trim()); };
   const g = id => { const el = document.getElementById(id); return el ? el.value : ''; };
   [g('part-number'), g('pn-display')].concat(window._pnScanned || []).forEach(v => { if (v) add(v); });
-  const pool = ((window._lc || {}).dataPool || []).filter(Boolean);
+  const pool = (window._genItems || ((window._lc || {}).dataPool || [])).filter(Boolean);   // v606: only the listings Generate used
   const per = pool.map(it => {
     const id = typeof _fitIdOf === 'function' ? _fitIdOf(it) : '', sp = (window._specsOf || {})[id] || {}, mp = (window._mpnOf || {})[id] || '';
     const pnVals = [mp].concat(Object.entries(sp).filter(([n]) => /part\s*(number|#|no)|interchange|\boe\b|oem|\bmpn\b/i.test(n)).map(([, v]) => v));
@@ -3366,9 +3366,10 @@ function _genPoolSnap(kind) {
   let colour = ''; try { if (currentMode === 'nopartnumber') colour = getDetectedColor(g('np-desc')) || ''; } catch (e) { /* fine */ }
   let place = ''; try { place = getSelectedLocations() || ''; } catch (e) { /* fine */ }
   // v592: Regenerate never sends the listings (only your title, notes and choices), so it keeps what the Generate before it used
-  const specsOn = kind === 'Regenerate' && prev ? !!prev.specsOn : !!settings.useItemSpecifics;
-  const twice = kind === 'Regenerate' && prev ? !!prev.twice : !!settings.twiceOnly;   // v595
-  window._genPool = { at: now, kind, specsOn, twice, source: (window._lc || {}).source || '', items: ((window._lc || {}).dataPool || []).slice(0, 60), request: req,
+  const _gm = window._genMode;   // v606: what Generate actually did, not just how the toggles are set
+  const specsOn = kind === 'Regenerate' && prev ? !!prev.specsOn : (_gm ? !!_gm.specs : !!settings.useItemSpecifics);
+  const twice = kind === 'Regenerate' && prev ? !!prev.twice : (_gm ? !!_gm.twice : !!settings.twiceOnly);   // v595
+  window._genPool = { at: now, kind, specsOn, twice, single: kind === 'Regenerate' && prev ? !!prev.single : !!(window._genMode && window._genMode.single), source: (window._lc || {}).source || '', items: (window._genItems || ((window._lc || {}).dataPool || [])).slice(0, 60), request: req,
     mine: [['Mode', currentMode === 'nopartnumber' ? 'No Part Number' : 'Has Part Number'], ['Part number', g('part-number')], ['SKU / bin', g('sku-bin')],
       ['Vehicle', g('np-vehicle') || [g('year-range'), g('make'), g('model')].filter(Boolean).join(' ')], ['Part (No Part Number box)', currentMode === 'nopartnumber' ? g('np-desc') : ''],
       ['Colour you picked', colour], ['Placement you ticked', place], ['Regenerate notes', g('refinement-notes')]] };
@@ -3379,7 +3380,7 @@ function openGenPool() {
   ov.style.display = 'block';
   if (!P) { cnt.textContent = ''; body.innerHTML = '<div style="padding:16px;color:var(--muted);font-size:13px;">Nothing generated yet. Pick listings and Generate, then the Pool shows what went into the listing.</div>'; return; }
   const when = new Date(P.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  cnt.textContent = '— ' + P.kind + ' at ' + when + ' · ' + P.items.length + ' listing' + (P.items.length === 1 ? '' : 's') + ' · ' + (P.kind === 'Regenerate' ? 'rewrote a listing made from ' : '') + (P.specsOn ? 'titles + item specifics' : 'titles only') + (P.twice ? ' · 2x: only words seen in 2+ listings' : '');
+  cnt.textContent = '— ' + P.kind + ' at ' + when + ' · ' + P.items.length + ' listing' + (P.items.length === 1 ? '' : 's') + ' · ' + (P.kind === 'Regenerate' ? 'rewrote a listing made from ' : '') + (P.single ? 'one picked listing, its title touched up (Specifics and 2x don\'t apply)' : (P.specsOn ? 'titles + item specifics' : 'titles only') + (P.twice ? ' · 2x: only words seen in 2+ listings' : ''));
   const th = 'style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);color:var(--muted);font-weight:600;font-size:11px;white-space:nowrap;position:sticky;top:0;background:var(--surface);"';
   const td = 'style="padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top;font-size:12px;color:var(--text);"';
   const idOf = it => it.itemId ? String(it.itemId).replace(/^v1\|(\d+)\|.*$/, '$1') : ((String(it.url || '').match(/itm\/(?:[^/]*\/)?(\d{9,})/) || [])[1] || '');
@@ -4835,6 +4836,9 @@ async function searchEbay(useZip = false, options = {}) {
     let _specs = null; try { _specs = await _specsForTitles(realTitles); } catch (e) { console.warn('[specifics]', e); }   // v591: test toggle
     // v601: the titles always go to the AI whole - the title, years, make and model come from them alone. Item specifics only help with
     // colour, type and placement on vehicle, and 2x trims only the item specifics (never the titles).
+    { const _pl = ((window._lc || {}).dataPool || []).concat((window._lc || {}).allItems || []);   // v606: the listings Generate really used
+      window._genItems = realTitles.map(t => _pl.find(it => it && it.title === t) || { title: t });
+      window._genMode = { specs: !!(_specs && _specs.some(x => x && x.length)), twice: !!(settings.twiceOnly && realTitles.length >= 2 && _specs), single: false }; }
     const _sendTitles = realTitles; let _twNote = '';
     if (settings.twiceOnly && realTitles.length >= 2 && _specs) {   // v595: "2x" - only item-specific words at least 2 picked listings have
       _specs = _twiceFilter(realTitles, _specs).specs;
@@ -6800,7 +6804,7 @@ function resetForm(shippingOverride) {
   { const _tw = document.getElementById('trash-all-wrap'); if (_tw) _tw.style.display = 'none'; const _pc = document.getElementById('photo-count-label'); if (_pc) _pc.textContent = ''; }   // v404: count and Remove all go away with the photos
   document.getElementById('photo-input').value = '';
   document.getElementById('part-number').value = '';
-  document.getElementById('pn-display').value = '';  window._pickTok = new Map(); window._regenNotes = '';   // v584: a fresh form forgets which words came from listings
+  document.getElementById('pn-display').value = '';  window._pickTok = new Map(); window._regenNotes = ''; window._genItems = null; window._genMode = null;   // v584: a fresh form forgets which words came from listings; v606: and which listings Generate used
   window._pnPhotoDataUrl = null;   // v266: drop cached part-number photo
   window._pnPhotoIdx = -1;
   window._pnPhotoFile = null;      // v270
@@ -9633,6 +9637,7 @@ async function pickSellSimilar(item) {
   window._lc.pickedTitle = cleanTitle;
   window._lc.pickedItem = item; // Store full item for pool viewer
   window._lc.source = 'picked';
+  window._genItems = [item]; window._genMode = { specs: false, twice: false, single: true };   // v606: Generate used this one listing (its title, touched up)
   showNotif('Filling out listing fields...');
 
   if (!settings.apiKey) { showNotif('✓ Title copied! Add API key in Settings to auto-fill fields.'); return; }
