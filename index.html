@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v623</title>
+<title>QPUD Lister v625</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1011,7 +1011,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v623</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v625</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -2413,6 +2413,14 @@ function _tidyTitlePN(t) {
     if (part) { for (let j = i; j < i + part; j++) keep[j] = false; i += part; continue; }
     i++;
   }
+  // v625: a part number in the title that is not one of yours (from a pasted title, say) is swapped for your number, or dropped if yours is there
+  const mine = String(g('part-number') || '').trim(), ext = window._pnExtra || {};
+  const ok = new Set([k(mine)].concat(Object.keys(ext).filter(x => ext[x]).map(k)).filter(Boolean));
+  if (mine && _looksPN(mine)) {
+    let have = w.some((x, j) => keep[j] && ok.has(k(x)));
+    w.forEach((x, j) => { if (!keep[j] || !_looksPN(x) || ok.has(k(x)) || /^(19|20)\d{2}(-(19|20)?\d{2})?$/.test(x)) return;
+      if (!have) { w[j] = mine; have = true; } else keep[j] = false; });
+  }
   return w.filter((x, j) => keep[j]).join(' ');
 }
 // v522: developer mode — an i next to the Listing Tool's buttons explains what each one does behind the scenes
@@ -3384,7 +3392,7 @@ const _pnKey = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 function _looksPN(w) { const c = _pnKey(w); return c.length >= 6 && (c.match(/\d/g) || []).length >= 4 && /^[a-z0-9]+$/.test(c) && !/^(19|20)\d{2}((19|20)\d{2})?$/.test(c) && /^[A-Za-z0-9][A-Za-z0-9\- ]*$/.test(String(w).trim()); }
 // v614: Placement on Vehicle from the listings Generate used: the value 2+ of them agree on (order and case ignored), or the one listing's value.
 function _placeFromListings() {
-  const items = (window._genItems || ((window._lc || {}).dataPool || [])).filter(Boolean), cnt = new Map();
+  const items = (window._genItems || []).filter(Boolean), cnt = new Map();   // v625: only listings Generate used, never leftover search results
   items.forEach(it => { const id = typeof _fitIdOf === 'function' ? _fitIdOf(it) : '', sp = (window._specsOf || {})[id] || {};
     const k0 = Object.keys(sp).find(n => /^placement on vehicle$/i.test(n.trim())); const v = k0 ? _realPlace(sp[k0]) : ''; if (!v) return;
     const key = v.toLowerCase().split(/[,\/]+/).map(x => x.trim()).filter(Boolean).sort().join(',');
@@ -3395,8 +3403,10 @@ function _placeFromListings() {
 function _verifiedPartNumbers() {
   const out = new Map(), add = d => { const c = _pnKey(d); if (c && _looksPN(d) && !out.has(c)) out.set(c, String(d).trim()); };
   const g = id => { const el = document.getElementById(id); return el ? el.value : ''; };
-  [g('part-number'), g('pn-display')].concat(window._pnScanned || []).forEach(v => { if (v) add(v); });
-  const pool = (window._genItems || ((window._lc || {}).dataPool || [])).filter(Boolean);   // v606: only the listings Generate used
+  // v625: your numbers = the Part Number box, the box by Price, and other numbers only when ticked "Also list" (an unticked scan reading is left out)
+  const _ext = window._pnExtra || {};
+  [g('part-number'), g('pn-display')].concat((window._pnCandidates || []).filter(v => _ext[String(v).toUpperCase()])).forEach(v => { if (v) add(v); });
+  const pool = (window._genItems || []).filter(Boolean);   // v606: only the listings Generate used; v625: no listings used = no listing numbers (never leftover search results)
   const per = pool.map(it => {
     const id = typeof _fitIdOf === 'function' ? _fitIdOf(it) : '', sp = (window._specsOf || {})[id] || {}, mp = (window._mpnOf || {})[id] || '';
     const pnVals = [mp].concat(Object.entries(sp).filter(([n]) => /part\s*(number|#|no)|interchange|\boe\b|oem|\bmpn\b/i.test(n)).map(([, v]) => v));
@@ -3428,7 +3438,7 @@ function _genPoolSnap(kind) {
   const _gm = window._genMode;   // v606: what Generate actually did, not just how the toggles are set
   const specsOn = kind === 'Regenerate' && prev ? !!prev.specsOn : (_gm ? !!_gm.specs : !!settings.useItemSpecifics);
   const twice = kind === 'Regenerate' && prev ? !!prev.twice : (_gm ? !!_gm.twice : !!settings.twiceOnly);   // v595
-  window._genPool = { at: now, kind, specsOn, twice, single: kind === 'Regenerate' && prev ? !!prev.single : !!(window._genMode && window._genMode.single), source: (window._lc || {}).source || '', items: (window._genItems || ((window._lc || {}).dataPool || [])).slice(0, 60), request: req,
+  window._genPool = { at: now, kind, specsOn, twice, single: kind === 'Regenerate' && prev ? !!prev.single : !!(window._genMode && window._genMode.single), source: (window._lc || {}).source || '', items: (window._genItems || []).slice(0, 60), request: req,
     mine: [['Mode', currentMode === 'nopartnumber' ? 'No Part Number' : 'Has Part Number'], ['Part number', g('part-number')], ['SKU / bin', g('sku-bin')],
       ['Vehicle', g('np-vehicle') || [g('year-range'), g('make'), g('model')].filter(Boolean).join(' ')], ['Part (No Part Number box)', currentMode === 'nopartnumber' ? g('np-desc') : ''],
       ['Colour you picked', colour], ['Placement you ticked', place], ['Regenerate notes', g('refinement-notes')]] };
@@ -5155,7 +5165,7 @@ function populateFields(d) {
     // DISABLED: suggestCategoryFromTitle fallback — using scraped categories instead
     // else {
   }
-  if (d.yearStart && d.yearEnd) document.getElementById('year-range').value = d.yearStart + '-' + d.yearEnd;
+  if (d.yearStart && d.yearEnd) document.getElementById('year-range').value = String(d.yearStart) === String(d.yearEnd) ? String(d.yearStart) : d.yearStart + '-' + d.yearEnd;   // v624: one year is just that year (2015, not 2015-2015)
   if (d.make)      document.getElementById('make').value = d.make;
   if (d.model)     document.getElementById('model').value = d.model;
   if (_realColour(d.color)) document.getElementById('color').value = _realColour(d.color);   // v585: not "extract from title" / N/A
@@ -8039,7 +8049,7 @@ function applyPigtail(historyIndex, given) {
     _fitCarry(src);   // v534: plugs fit the same vehicles
 
     // Year / Make / Model
-    if (src.yearRange) document.getElementById('year-range').value = src.yearRange;
+    if (src.yearRange) document.getElementById('year-range').value = String(src.yearRange).replace(/^\s*(\d{4})\s*[-–]\s*\1\s*$/, '$1');   // v624: older saves with 2015-2015
     if (src.make)      document.getElementById('make').value = src.make;
     if (src.model)     document.getElementById('model').value = src.model;
     if (src.partType && document.getElementById('part-type')) document.getElementById('part-type').value = src.partType;   // v583
