@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v603</title>
+<title>QPUD Lister v604</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1011,7 +1011,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v603</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v604</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -2333,6 +2333,27 @@ function _keepNotes(title, notes, max) {
     break;
   }
   return fitTitle(words.join(' '), max);
+}
+// v604: MODEL BOX VARIATIONS. One model: as before ("F250" -> "F250 F 250 F-250", "Grand Marquis" -> "GrandMarquis Grand Marquis").
+// Several models ("F250 F350 Super Duty", "F-250/F-350"): each model gets its own variations, and the rest ("Super Duty") is kept
+// as its own words (+ "SuperDuty") - models are never glued into one word. The 65-character limit drops whole words, never half of one.
+function _modelVariants(model) {
+  const m = String(model || '').replace(/\s+/g, ' ').trim(); if (!m) return '';
+  const forms = x => { const ns = x.replace(/[\s\-]/g, ''), sp = ns.replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z])/g, '$1 $2').trim(); return [ns, sp, sp.replace(/\s+/g, '-'), x]; };
+  const toks = m.split(/\s*[\/,&]\s*|\s+and\s+|\s+/i).filter(Boolean);
+  const mixed = toks.filter(t => /[A-Za-z]/.test(t) && /\d/.test(t));
+  let parts;
+  if (mixed.length >= 2) {
+    const rest = toks.filter(t => !mixed.includes(t)).join(' ');
+    parts = mixed.map(x => x).concat(rest ? [rest] : []);                          // originals first: F250 F350 Super Duty
+    mixed.forEach(x => forms(x).forEach(f => parts.push(f)));                       // then F 250 F-250 F 350 F-350 ...
+    if (rest && /\s/.test(rest)) parts.push(rest.replace(/\s+/g, ''));             // SuperDuty
+  } else parts = forms(m);
+  const seen = new Set(), out = [];
+  parts.forEach(v => { v = String(v || '').trim(); if (v && !seen.has(v.toLowerCase())) { seen.add(v.toLowerCase()); out.push(v); } });
+  let s = '';
+  for (const v of out) { const nx = s ? s + ' ' + v : v; if (nx.length > 65) continue; s = nx; }   // whole variations only
+  return s;
 }
 function fitTitle(t, max) {
   t = _tidyTitlePN(String(t || '').trim());   // v603
@@ -5086,16 +5107,13 @@ function populateFields(d) {
 
   // Build model variants and write into Model field
   const _make  = document.getElementById('make').value.trim();
-  const _model = document.getElementById('model').value.trim();
+  const _model = String((d && d.model) || document.getElementById('model').value || '').trim();   // v604: the model itself, not last time's variations
   const _loc   = document.getElementById('location').value.trim();
   const modelWordSet = new Set();
   if (_model) {
-    const _mNS = _model.replace(/[\s\-]/g, '');
-    const _mSp = _mNS.replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z])/g, '$1 $2').trim();
-    const _mHy = _mSp.replace(/\s+/g, '-');
-    const modelVariants = [_mNS, _mSp, _mHy, _model].filter((v, i, a) => v && a.indexOf(v) === i);
-    document.getElementById('model').value = modelVariants.join(' ').slice(0, 65);
-    modelVariants.forEach(v => v.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean).forEach(w => modelWordSet.add(w)));
+    const _mv = _modelVariants(_model);
+    document.getElementById('model').value = _mv;
+    _mv.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean).forEach(w => modelWordSet.add(w));
   }
 
   // Collect years
