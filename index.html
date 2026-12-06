@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v621</title>
+<title>QPUD Lister v622</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1011,7 +1011,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v621</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v622</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1657,6 +1657,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
         <button id="stab-prompts"  onclick="switchSettingsTab('prompts')"  style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;padding:7px 14px;border:none;cursor:pointer;border-radius:4px 4px 0 0;transition:background 0.15s,color 0.15s;background:var(--surface);color:var(--muted);">Prompts</button>
         <button id="stab-options"  onclick="switchSettingsTab('options')"  style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;padding:7px 14px;border:none;cursor:pointer;border-radius:4px 4px 0 0;transition:background 0.15s,color 0.15s;background:var(--surface);color:var(--muted);">Listing</button>
         <button id="stab-pigtail"  onclick="switchSettingsTab('pigtail')"  style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;padding:7px 14px;border:none;cursor:pointer;border-radius:4px 4px 0 0;transition:background 0.15s,color 0.15s;background:var(--surface);color:var(--muted);">Pigtail</button>
+        <button id="stab-keywords"  onclick="switchSettingsTab('keywords')"  style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;padding:7px 14px;border:none;cursor:pointer;border-radius:4px 4px 0 0;transition:background 0.15s,color 0.15s;background:var(--surface);color:var(--muted);">Keywords</button>
       </div>
 
       <!-- v326: your keys (Anthropic, eBay, Cloudinary, SerpApi) and Log Out moved to Settings on the main pages -->
@@ -1885,14 +1886,6 @@ body.dev-mode #scan-btn{padding:0 10px!important}
         </div>
         <div style="font-size:10px;color:var(--muted);margin-top:4px;">Fills the third Interchange box with other names buyers search for this part (fuse box → relay box, relays, module…) plus alternate part numbers. Leave empty to turn this box off. Same placeholders as box 2.</div>
       </div>
-      <div class="field">   <!-- v621 -->
-        <label>Keyword Tree · boxes 5 and 6</label>
-        <div style="display:flex;gap:6px;align-items:flex-start;">
-          <textarea id="keyword-tree-input" rows="10" style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:6px 8px;font-size:11px;resize:vertical;font-family:monospace;line-height:1.4;"></textarea>
-          <button onclick="document.getElementById('keyword-tree-input').value=DEFAULT_KEYWORD_TREE" style="white-space:nowrap;padding:5px 10px;font-size:11px;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer;">Reset</button>
-        </div>
-        <div style="font-size:10px;color:var(--muted);margin-top:4px;">One line each: Part type | Brands | Keywords. Brands "All" fits any make. Haiku picks the part type from this list for each listing; Make picks the brand. Box 5 gets the brand names, box 6 the general names. Words already in the title or other boxes are left out.</div>
-      </div>
 
       <hr>
       </div>
@@ -2064,6 +2057,20 @@ body.dev-mode #scan-btn{padding:0 10px!important}
           <textarea id="pigtail-keywords-input" rows="2" placeholder="OEM, plug, plugs, pigtail, connector, harness, wire, wires, wiring" style="width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:6px 8px;font-size:12px;resize:vertical;"></textarea>
           <div style="font-size:10px;color:var(--muted);margin-top:4px;">Separate with commas. When you click List Pigtail, any free room in the Interchange boxes is topped up from this list, in order, with as many whole words as fit under 65 characters. Words already in the title or in a box are skipped; whatever doesn't fit is dropped. No AI.</div>
         </div>
+      </div>
+      <div id="spanel-keywords" class="settings-panel" style="display:none;">   <!-- v622: the keyword tree as folders -->
+        <div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:10px;">Fills Interchange boxes 5 and 6. Open a brand, then a part, to see its keywords. "All brands" holds the general names for each part (box 6); every other brand holds that maker's own names (box 5). Haiku only picks which part a listing is; Make picks the brand.</div>
+        <textarea id="keyword-tree-input" style="display:none;"></textarea>
+        <div id="kw-tree" style="border:1px solid var(--border);border-radius:6px;overflow:hidden;"></div>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+          <input type="text" id="kw-newbrand" placeholder="New brand(s), e.g. Chrysler, Dodge, Jeep" style="flex:2;min-width:160px;font-size:12px;">
+          <input type="text" id="kw-newbrand-part" placeholder="Its first part" style="flex:1;min-width:110px;font-size:12px;">
+          <button type="button" onclick="kwAddBrand()" style="padding:6px 12px;font-size:12px;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer;">+ Brand</button>
+        </div>
+        <div style="margin-top:8px;">
+          <button type="button" onclick="kwReset(this)" style="padding:6px 12px;font-size:12px;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--muted);cursor:pointer;">Reset to starting list</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;">Changes are kept when you press Save Settings.</div>
       </div>
 
       <hr>
@@ -5994,6 +6001,38 @@ function _kwTree() {
   return t.split('\n').map(l => l.split('|').map(x => x.trim())).filter(r => r.length >= 3 && r[0] && r[2])
     .map(r => ({ part: r[0], brands: r[1].split(',').map(b => b.trim().toLowerCase()).filter(Boolean), words: r[2].split(',').map(w => w.trim()).filter(Boolean) }));
 }
+// v622: the Keywords tab shows the tree as folders: brand -> part -> keywords. It reads and writes the same lines
+// (Part | Brands | Keywords) in the hidden #keyword-tree-input, which Save Settings stores as before.
+window._kwOpen = window._kwOpen || {};
+function _kwRows() { const el = document.getElementById('keyword-tree-input'); const t = el ? el.value : ''; return t.split('\n').map(l => l.split('|').map(x => x.trim())).filter(r => r.length >= 3 && r[0]).map(r => ({ part: r[0], brand: r[1] || 'All', words: r.slice(2).join('|') })); }
+function _kwWrite(rows) { const el = document.getElementById('keyword-tree-input'); if (el) el.value = rows.map(r => r.part + ' | ' + r.brand + ' | ' + r.words).join('\n'); kwRender(); }
+function kwReset(btn) {   // press twice: the first press only asks
+  if (!btn.dataset.ask) { btn.dataset.ask = '1'; btn.textContent = 'Press again to replace your list'; setTimeout(() => { delete btn.dataset.ask; btn.textContent = 'Reset to starting list'; }, 4000); return; }
+  delete btn.dataset.ask; btn.textContent = 'Reset to starting list'; kwRender(DEFAULT_KEYWORD_TREE);
+}
+function kwRender(text) {
+  const el = document.getElementById('keyword-tree-input'), box = document.getElementById('kw-tree'); if (!el || !box) return;
+  if (typeof text === 'string') el.value = text;
+  const rows = _kwRows(), brands = [];
+  rows.forEach(r => { if (!brands.includes(r.brand)) brands.push(r.brand); });
+  brands.sort((a, b) => (a.toLowerCase() === 'all' ? -1 : b.toLowerCase() === 'all' ? 1 : a.localeCompare(b)));
+  const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const rowS = 'display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;border-top:1px solid var(--border);';
+  box.innerHTML = brands.map(b => {
+    const open = !!window._kwOpen[b], parts = rows.filter(r => r.brand === b);
+    const label = b.toLowerCase() === 'all' ? 'All brands' : b;
+    return `<div><div class="kw-brand" data-b="${esc(b)}" style="${rowS}font-weight:700;" onclick="kwToggle(this.dataset.b)"><span style="width:12px;color:var(--muted);">${open ? '&#9662;' : '&#9656;'}</span><span style="flex:1;">${esc(label)}</span><span style="font-size:11px;color:var(--muted);font-weight:400;">${parts.length} part${parts.length === 1 ? '' : 's'}</span></div>` +
+      (open ? parts.map(r => { const k = b + '|' + r.part, po = !!window._kwOpen[k];
+        return `<div class="kw-part" data-k="${esc(k)}" style="${rowS}padding-left:30px;" onclick="kwToggle(this.dataset.k)"><span style="width:12px;color:var(--muted);">${po ? '&#9662;' : '&#9656;'}</span><span style="flex:1;">${esc(r.part)}</span><span style="font-size:11px;color:var(--muted);">${r.words.split(',').filter(x => x.trim()).length} words</span></div>` +
+          (po ? `<div style="padding:4px 10px 10px 50px;display:flex;gap:6px;align-items:flex-start;"><textarea class="kw-words" data-b="${esc(b)}" data-p="${esc(r.part)}" rows="2" style="flex:1;font-size:12px;resize:vertical;" onchange="kwSetWords(this.dataset.b,this.dataset.p,this.value)">${esc(r.words)}</textarea><button type="button" data-b="${esc(b)}" data-p="${esc(r.part)}" onclick="kwDelPart(this.dataset.b,this.dataset.p)" style="padding:4px 8px;font-size:11px;background:none;border:1px solid var(--border);border-radius:4px;color:var(--muted);cursor:pointer;">Remove</button></div>` : ''); }).join('') +
+        `<div style="padding:6px 10px 8px 30px;border-top:1px solid var(--border);display:flex;gap:6px;"><input type="text" class="kw-newpart" placeholder="New part, e.g. Fuse Box" style="flex:1;font-size:12px;"><button type="button" data-b="${esc(b)}" onclick="kwAddPart(this.dataset.b,this.previousElementSibling.value)" style="padding:4px 10px;font-size:11px;background:none;border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer;">+ Part</button></div>` : '') + '</div>';
+  }).join('') || '<div style="padding:12px;color:var(--muted);font-size:12px;">No keywords yet. Add a brand to start.</div>';
+}
+function kwToggle(k) { window._kwOpen[k] = !window._kwOpen[k]; kwRender(); }
+function kwSetWords(b, p, v) { const rows = _kwRows(); const r = rows.find(x => x.brand === b && x.part === p); if (r) r.words = String(v).replace(/[\r\n|]+/g, ', '); _kwWrite(rows); }
+function kwDelPart(b, p) { _kwWrite(_kwRows().filter(x => !(x.brand === b && x.part === p))); }
+function kwAddPart(b, name) { const p = String(name || '').replace(/[|\n]/g, ' ').trim(); if (!p) return; const rows = _kwRows(); if (!rows.some(x => x.brand === b && x.part === p)) rows.push({ part: p, brand: b, words: '' }); window._kwOpen[b] = true; window._kwOpen[b + '|' + p] = true; _kwWrite(rows); }
+function kwAddBrand() { const g = id => ((document.getElementById(id) || {}).value || '').replace(/[|\n]/g, ' ').trim(); const b = g('kw-newbrand'), p = g('kw-newbrand-part'); if (!b || !p) return; document.getElementById('kw-newbrand').value = ''; document.getElementById('kw-newbrand-part').value = ''; const rows = _kwRows(); rows.push({ part: p, brand: b, words: '' }); window._kwOpen[b] = true; window._kwOpen[b + '|' + p] = true; _kwWrite(rows); }
 function _kwParts() { return [...new Set(_kwTree().map(r => r.part))]; }
 // The part type: Haiku picks one from the tree's list (or none), remembered per title. Without a key: a plain match on Type / title.
 async function _kwPickPart(title, type) {
@@ -7042,7 +7081,7 @@ function setInterchangeMode(mode) {
 }
 
 function switchSettingsTab(tab) {
-  const tabs = ['account','policies','scanning','prompts','options','pigtail'];   // v515: + Pigtail
+  const tabs = ['account','policies','scanning','prompts','options','pigtail','keywords'];   // v515: + Pigtail; v622: + Keywords
   tabs.forEach(t => {
     const panel = document.getElementById('spanel-' + t);
     const btn   = document.getElementById('stab-' + t);
@@ -7136,7 +7175,7 @@ function openSettings() {
   if (document.getElementById('interchange-prompt-input')) document.getElementById('interchange-prompt-input').value = settings.interchangePrompt || '';
   if (document.getElementById('interchange-prompt2-input')) document.getElementById('interchange-prompt2-input').value = ichPrompt(2);   // v461
   if (document.getElementById('interchange-prompt3-input')) document.getElementById('interchange-prompt3-input').value = ichPrompt(3);
-  if (document.getElementById('keyword-tree-input')) document.getElementById('keyword-tree-input').value = settings.keywordTree === undefined ? DEFAULT_KEYWORD_TREE : settings.keywordTree;   // v621
+  if (document.getElementById('keyword-tree-input')) { document.getElementById('keyword-tree-input').value = settings.keywordTree === undefined ? DEFAULT_KEYWORD_TREE : settings.keywordTree; try { kwRender(); } catch (e) { /* only the view */ } }   // v621; v622: shown as folders
   if (document.getElementById('prompt-photo-scan-input')) document.getElementById('prompt-photo-scan-input').value = settings.promptPhotoScan || '';
   if (document.getElementById('prompt-part-number-input')) document.getElementById('prompt-part-number-input').value = settings.promptPartNumber || '';
   if (document.getElementById('prompt-no-part-number-input')) document.getElementById('prompt-no-part-number-input').value = settings.promptNoPartNumber || '';
