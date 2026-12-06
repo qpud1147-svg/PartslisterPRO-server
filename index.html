@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v618</title>
+<title>QPUD Lister v619</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1011,7 +1011,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v618</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v619</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1525,7 +1525,11 @@ body.dev-mode #scan-btn{padding:0 10px!important}
             <span class="char-count">0/65</span>
           </div>
           <div class="interchange-row">
-            <input type="text" class="interchange-input" maxlength="65" oninput="updateInterchangeCount(this)" placeholder="Placement (left, LH, driver side…)">
+            <input type="text" class="interchange-input" maxlength="65" oninput="updateInterchangeCount(this)" placeholder="Side (LH, Driver Side, DS…)">
+            <span class="char-count">0/65</span>
+          </div>
+          <div class="interchange-row">
+            <input type="text" class="interchange-input" maxlength="65" oninput="updateInterchangeCount(this)" placeholder="OEM words (OEM, Genuine, Original…)">
             <span class="char-count">0/65</span>
           </div>
           <div class="interchange-row">
@@ -1839,7 +1843,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
       <p style="font-size:11px;color:var(--muted);margin-bottom:10px;"><b>Box 1 (Years)</b> is set right below: pick Template (free, years only by default) or Claude Prompt. <b>Box 2 (Placement)</b> and <b>Box 3 (Keywords)</b> have their own prompts underneath, one after the other. Leave a box empty to turn it off.</p>
 
       <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Box 1 mode <span class="info-i" onclick="toggleInfoTip(this)" title="Template or Claude Prompt?" style="cursor:pointer;color:var(--accent);font-weight:700;">ⓘ</span></div>
-      <div class="info-tip" style="display:none;font-size:11px;line-height:1.5;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:8px 10px;margin-bottom:8px;"><b>Template</b> is a fill-in-the-blanks pattern with no AI, like <code>{interiorYears}</code>. It is free, instant and always does the same thing, so it is best for years.<br><b>Claude Prompt</b> sends instructions to Claude through your Anthropic key and Claude writes the box. It costs a tiny bit per listing and takes a moment, but can handle fuzzy things like choosing terms.<br>This switch is for box 1 only. Boxes 2 and 3 always use Claude.</div>
+      <div class="info-tip" style="display:none;font-size:11px;line-height:1.5;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:8px 10px;margin-bottom:8px;"><b>Template</b> is a fill-in-the-blanks pattern with no AI, like <code>{interiorYears}</code>. It is free, instant and always does the same thing, so it is best for years.<br><b>Claude Prompt</b> sends instructions to Claude through your Anthropic key and Claude writes the box. It costs a tiny bit per listing and takes a moment, but can handle fuzzy things like choosing terms.<br>This switch is for box 1 only. Boxes 2 and 3 are written by the app; box 4 uses Claude.</div>
       <div style="display:flex;gap:8px;margin-bottom:12px;">
         <button id="interchange-mode-template" onclick="setInterchangeMode('template')" style="flex:1;padding:6px;font-size:11px;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border-radius:4px;border:1px solid var(--border);cursor:pointer;background:var(--accent);color:#000;">Template</button>
         <button id="interchange-mode-claude" onclick="setInterchangeMode('claude')" style="flex:1;padding:6px;font-size:11px;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border-radius:4px;border:1px solid var(--border);cursor:pointer;background:var(--surface);color:var(--muted);">Claude</button>
@@ -1863,18 +1867,10 @@ body.dev-mode #scan-btn{padding:0 10px!important}
         <div style="font-size:10px;color:var(--muted);margin-top:4px;">Placeholders: <code style="font-size:10px;">{years} {keywords} {make} {model} {partNumber} {location} {title}</code></div>
       </div>
 
+      <!-- v619: boxes 2 (side) and 3 (OEM words) are filled by the app, no prompt -->
       <div class="field" style="margin-top:14px;">
-        <label>Box 2 — Placement · Claude Prompt (needs your Anthropic key) <span class="info-i" onclick="toggleInfoTip(this)" title="Always uses Claude" style="cursor:pointer;color:var(--accent);font-weight:700;">ⓘ</span></label>
-        <div class="info-tip" style="display:none;font-size:11px;line-height:1.5;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:8px 10px;margin-bottom:6px;">Boxes 2 and 3 always use Claude (through your Anthropic key), because choosing placement words and keyword names needs it. There is no Template option for them.</div>
-        <div style="display:flex;gap:6px;align-items:flex-start;">
-          <textarea id="interchange-prompt2-input" rows="6" style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:6px 8px;font-size:11px;resize:vertical;font-family:monospace;line-height:1.4;"></textarea>
-          <button onclick="document.getElementById('interchange-prompt2-input').value=DEFAULT_INTERCHANGE_PROMPT_2" style="white-space:nowrap;padding:5px 10px;font-size:11px;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--muted);cursor:pointer;">Default</button>
-        </div>
-        <div style="font-size:10px;color:var(--muted);margin-top:4px;">Fills the second Interchange box with ways buyers write the side/position (left, LH, driver side…). Leave empty to turn this box off. Placeholders: <code style="font-size:10px;">{location} {title} {make} {model} {partNumber} {partType} {years} {keywords}</code></div>
-      </div>
-      <div class="field">
-        <label>Box 3 — Keywords · Claude Prompt (needs your Anthropic key) <span class="info-i" onclick="toggleInfoTip(this)" title="Always uses Claude" style="cursor:pointer;color:var(--accent);font-weight:700;">ⓘ</span></label>
-        <div class="info-tip" style="display:none;font-size:11px;line-height:1.5;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:8px 10px;margin-bottom:6px;">Boxes 2 and 3 always use Claude (through your Anthropic key), because choosing placement words and keyword names needs it. There is no Template option for them.</div>
+        <label>Box 4 — Keywords · Claude Prompt (needs your Anthropic key) <span class="info-i" onclick="toggleInfoTip(this)" title="Always uses Claude" style="cursor:pointer;color:var(--accent);font-weight:700;">ⓘ</span></label>
+        <div class="info-tip" style="display:none;font-size:11px;line-height:1.5;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:8px 10px;margin-bottom:6px;">Box 2 (side) and box 3 (OEM words) are written by the app from Placement and the title. Box 4 (keywords) always uses Claude (through your Anthropic key). There is no Template option for it.</div>
         <div style="display:flex;gap:6px;align-items:flex-start;">
           <textarea id="interchange-prompt3-input" rows="6" style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:6px 8px;font-size:11px;resize:vertical;font-family:monospace;line-height:1.4;"></textarea>
           <button onclick="document.getElementById('interchange-prompt3-input').value=DEFAULT_INTERCHANGE_PROMPT_3" style="white-space:nowrap;padding:5px 10px;font-size:11px;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--muted);cursor:pointer;">Default</button>
@@ -2050,7 +2046,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
         <div class="field" style="margin-top:8px;">
           <label>Pigtail filler keywords</label>
           <textarea id="pigtail-keywords-input" rows="2" placeholder="OEM, plug, plugs, pigtail, connector, harness, wire, wires, wiring" style="width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:6px 8px;font-size:12px;resize:vertical;"></textarea>
-          <div style="font-size:10px;color:var(--muted);margin-top:4px;">Separate with commas. When you click List Pigtail, any free room in the three Interchange boxes is topped up from this list, in order, with as many whole words as fit under 65 characters. Words already in the title or in a box are skipped; whatever doesn't fit is dropped. No AI.</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:4px;">Separate with commas. When you click List Pigtail, any free room in the Interchange boxes is topped up from this list, in order, with as many whole words as fit under 65 characters. Words already in the title or in a box are skipped; whatever doesn't fit is dropped. No AI.</div>
         </div>
       </div>
 
@@ -2308,6 +2304,8 @@ function ichLooksLikeTalk(v) {
   return talk >= 2 || (talk >= 1 && /[.:;!?](\s|$)/.test(v));
 }
 function ichYearsOnly(years) { let out = ''; String(years || '').split(/\s+/).filter(Boolean).forEach(y => { if ((out + ' ' + y).trim().length <= 65) out = (out + ' ' + y).trim(); }); return out; }
+// v619: listings saved before there were 4 boxes have 3 (years, side+OEM, keywords): the keywords go to box 4
+function _ich4(a) { a = Array.isArray(a) ? a : []; return a.length === 3 ? [a[0], '', a[1], a[2]] : a; }
 function ichPrompt(n) {
   const v = settings['interchangePrompt' + n], def = n === 2 ? DEFAULT_INTERCHANGE_PROMPT_2 : DEFAULT_INTERCHANGE_PROMPT_3;
   if (v === undefined) return def;
@@ -5282,7 +5280,7 @@ function _npColorInTitle(c) {
   }
   const nt = w.join(' '); if (nt.length > 80) return;
   el.value = nt; try { updateTitleCount(); } catch (e) { /* fine */ }
-  const b3 = document.querySelectorAll('.interchange-input')[2];   // already filled: take the color back out of box 3, it is in the title now
+  const b3 = document.querySelectorAll('.interchange-input')[3];   // v619: the keywords box is box 4. Already filled: take the color back out of it, it is in the title now
   if (b3 && b3.value && getDetectedColor(b3.value) === c) { b3.value = replaceColorWords(b3.value, '', true); try { updateInterchangeCount(b3); } catch (e) { /* fine */ } }
 }
 
@@ -5951,13 +5949,26 @@ function _ichEnd() {
 // v617: boxes 2 and 3 are words only, so the AI never sees a part number: it can't copy one, or pieces of one ("3W33 1A096 AA").
 // The app adds the real numbers to box 3 itself (_verifiedPartNumbers). Takes out part-number words, and runs of 2-4 words that
 // together are (part of) a number the app knows (yours or the listings').
-// v618: the short ways buyers write the side, from Placement on Vehicle. Only when it is one side (Left or Right), not every corner.
-function _sideAbbr(loc) {
-  const l = String(loc || '').toLowerCase(), L = /\b(left|driver)/.test(l), R = /\b(right|passenger)/.test(l), F = /\bfront\b/.test(l), B = /\b(rear|back)\b/.test(l);
-  if (L === R) return [];
-  const out = L ? ['LH', 'Driver'] : ['RH', 'Passenger'];
-  if (F !== B) out.push((F ? (L ? 'LF' : 'RF') : (L ? 'LR' : 'RR')));
-  return out;
+// v619: interchange box 2, the side. From Placement on Vehicle: the common ways buyers write it. A pair/set gets both sides.
+// Words already in the title are left out. Parts that fit every corner (Left and Right, Front and Rear) get no side words.
+function _sideBox(loc, title, notes) {
+  const l = String(loc || '').toLowerCase(), used = new Set(String(title || '').toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, '')).filter(Boolean)), out = [];
+  const add = u => { const ws = u.toLowerCase().split(/\s+/); if (ws.every(w => used.has(w))) return; if ((out.concat(u).join(' ')).length > 65) return; out.push(u); ws.forEach(w => used.add(w)); };
+  if (/\b(pair|set|both)\b/i.test(String(title || '') + ' ' + String(notes || ''))) { ['LH', 'RH', 'Left', 'Right', 'Driver', 'Passenger', 'Pair'].forEach(add); return out.join(' '); }
+  const L = /\b(left|driver)/.test(l), R = /\b(right|passenger)/.test(l), F = /\bfront\b/.test(l), B = /\b(rear|back)\b/.test(l);
+  if (L !== R) {
+    if (F !== B) add(F ? (L ? 'LF' : 'RF') : (L ? 'LR' : 'RR'));
+    (L ? ['LH', 'Left Hand', 'Driver Side', 'Drvr', 'DS', 'Left', 'Driver'] : ['RH', 'Right Hand', 'Passenger Side', 'Pass', 'PS', 'Right', 'Passenger']).forEach(add);
+  }
+  if (F !== B) add(F ? 'Front' : 'Rear');
+  ['Upper', 'Lower', 'Inner', 'Outer', 'Center'].forEach(w => { if (new RegExp('\\b' + w + '\\b', 'i').test(l)) add(w); });
+  return out.join(' ');
+}
+// v619: interchange box 3, the words buyers use for factory parts. OEM is always there; the others only when not in the title or side box.
+function _oemBox(title, side) {
+  const used = new Set((String(title || '') + ' ' + String(side || '')).toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, '')).filter(Boolean)), out = ['OEM'];
+  ['Original', 'Genuine', 'Factory', 'OE', 'Stock', 'Authentic', 'Original Equipment'].forEach(u => { const ws = u.toLowerCase().split(/\s+/); if (ws.every(w => used.has(w)) || (out.concat(u).join(' ')).length > 65) return; out.push(u); ws.forEach(w => used.add(w)); });
+  return out.join(' ');
 }
 function _noPartNumbers(text) {
   try { _verifiedPartNumbers(); } catch (e) { /* fine */ }
@@ -5974,14 +5985,18 @@ function _noPartNumbers(text) {
 }
 // v461: boxes 2 (placement) and 3 (keywords) are filled by Claude from their own prompts in Settings
 async function fillExtraInterchange(ctx) {
-  if (!settings.apiKey) return;
   const inputs = document.querySelectorAll('.interchange-input');
   const title = ctx.title || document.getElementById('listing-title').value || '';
   const partType = ctx.partType || (document.getElementById('part-type') ? document.getElementById('part-type').value.trim() : '');
   const wordsOf = (t) => String(t || '').toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, '')).filter(Boolean);
   const avoid = new Set(wordsOf(title));
-  const defs = [[1, 'interchangePrompt2', DEFAULT_INTERCHANGE_PROMPT_2], [2, 'interchangePrompt3', DEFAULT_INTERCHANGE_PROMPT_3]];
-  for (const [idx, key, def] of defs) {   // one after the other so box 3 can skip words box 2 used
+  // v619: box 2 = the side, box 3 = OEM words. Both written by the app (no AI), the same every time.
+  const _put = (el, v) => { if (!el) return; el.value = v; updateInterchangeCount(el); try { _pickBox(el); _scanMark(); } catch (e) { /* fine */ } };
+  _put(inputs[1], _sideBox(ctx.loc, title, ctx.notes));
+  _put(inputs[2], _oemBox(title, inputs[1] ? inputs[1].value : ''));
+  if (!settings.apiKey) return;
+  const defs = [[3, 'interchangePrompt3', DEFAULT_INTERCHANGE_PROMPT_3]];   // v619: the AI only writes the keywords box (4)
+  for (const [idx, key, def] of defs) {
     const tpl = ichPrompt(key === 'interchangePrompt2' ? 2 : 3);
     if (!tpl || !tpl.trim() || !inputs[idx]) continue;
     const filled = tpl   // v617: no part numbers in anything the AI sees here
@@ -6002,25 +6017,19 @@ async function fillExtraInterchange(ctx) {
       val = applyInterchangeStrip(val);
       // drop words already in the title (and, for box 3, already in box 2) so nothing repeats
       const skip = new Set(avoid);   // nothing that is already in the title
-      if (idx === 2 && inputs[1]) wordsOf(inputs[1].value).forEach(w => skip.add(w));
-      skip.delete('oem');   // OEM always goes in box 3
+      [inputs[1], inputs[2]].forEach(b => { if (b) wordsOf(b.value).forEach(w => skip.add(w)); });   // v619: nothing the side and OEM boxes already have
       // v599: the AI never writes part numbers (it once glued two into one that doesn't exist); box 3 gets the app's checked ones below
       val = val.split(/\s+/).filter(w => !_looksPN(w)).join(' ');
-      if (idx === 1) val = val.replace(/\b(US|USA)\b/g, '');   // never a country name in the placement box
-      if (idx === 1 && !/\b(left|right|driver'?s?|passenger'?s?|lh|rh|pair|both)\b/i.test([ctx.loc, title, ctx.notes].join(' '))) val = val.replace(/\b(left|right|lh|rh|lf|rf|lr|rr|driver'?s?|passenger'?s?|hand|side)\b/gi, '').replace(/\s{2,}/g, ' ').trim();   // v558: no side words for a part that has no side
       val = val.split(/\s+/).filter(w => { const wc = w.toLowerCase().replace(/[^a-z0-9]/g, ''); if (!wc || skip.has(wc)) return false; skip.add(wc); return true; }).join(' ');   // v510: also no word twice in the same box
       // OEM is mandatory: box 2 carries it; box 3 only adds it if box 2 doesn't have it
-      if (idx === 1) { const _have = new Set(wordsOf(val + ' ' + title)); const _ab = _sideAbbr(ctx.loc).filter(a => !_have.has(a.toLowerCase())); if (_ab.length) val = (_ab.join(' ') + ' ' + val).trim(); }   // v618: LH / RH etc. from Placement, always
-      if (idx === 1 && !/\boem\b/i.test(val)) val = (val + ' OEM').trim();
-      if (idx === 2 && !/\boem\b/i.test(val) && !/\boem\b/i.test(inputs[1].value)) val = ('OEM ' + val).trim();
-      if (idx === 2) {   // v574: no blind spot words unless the title, the listings' keywords or the notes say the part has it
+      if (idx === 3) {   // v574: no blind spot words unless the title, the listings' keywords or the notes say the part has it
         const _have = [document.getElementById('listing-title').value, title, ctx.keywords, window._icKeywordTerms, ctx.notes].join(' ');
         if (!/\b(bsm|bsd|bsw|blis|blind\s*spot)\b/i.test(_have)) val = val.replace(/\b(bsm|bsd|bsw|blis)\b/gi, '').replace(/\bblind\s*spot(\s+(monitor(ing)?|sensor|detection|warning|system))?\b/gi, '').replace(/\s{2,}/g, ' ').trim();
         // v574: the color picked on the left goes here when it didn't fit in the title
         if (currentMode === 'nopartnumber') { const _c = getDetectedColor((document.getElementById('np-desc') || {}).value || ''); const _t = document.getElementById('listing-title').value || '';
           if (_c && getDetectedColor(_t) !== _c && getDetectedColor(val) !== _c) { val = (_c + ' ' + val).trim(); } }
       }
-      if (idx === 2) {   // v599: real part numbers first (so the 65-character limit keeps them), not ones already in the title or box 2
+      if (idx === 3) {   // v599: real part numbers first (so the 65-character limit keeps them), not ones already in the title or box 2
         const nums = _verifiedPartNumbers().filter(n => { const c = n.toLowerCase().replace(/[^a-z0-9]/g, ''); if (skip.has(c)) return false; skip.add(c); return true; });
         if (nums.length) val = (nums.join(' ') + ' ' + val).trim();
       }
@@ -7530,7 +7539,7 @@ function _stripFlawNames(t) {
 function _applyEmojiToTitle() {
   const titleEl = document.getElementById('listing-title');
   if (!titleEl || !titleEl.value.trim()) return;
-  const box3 = document.querySelectorAll('.interchange-input')[2];
+  const box3 = document.querySelectorAll('.interchange-input')[3];   // v619: the keywords box is box 4
   const noEmoji = (t) => t.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}]+\s*/gu, '').trim();
   const dropWords = (v, ws) => { const bw = String(v || '').split(/\s+/).filter(Boolean); (ws || []).forEach(w => { const k = bw.lastIndexOf(w); if (k >= 0) bw.splice(k, 1); }); return bw.join(' '); };
   const S = window._flawState, cur = titleEl.value;
@@ -7953,7 +7962,7 @@ function applyPigtail(historyIndex, given) {
     // [3] Superseded Part Number  = overflow keyword terms
     const kInputs = document.querySelectorAll('.interchange-input');
     // v468: the boxes keep what the saved listing had; free room is topped up from the pigtail keyword list in Settings
-    (src.keywords || []).forEach((val, i) => { if (kInputs[i] && val) { kInputs[i].value = val; updateInterchangeCount(kInputs[i]); } });
+    _ich4(src.keywords).forEach((val, i) => { if (kInputs[i] && val) { kInputs[i].value = val; updateInterchangeCount(kInputs[i]); } });
     topUpInterchangeFromList(settings.pigtailKeywords === undefined ? DEFAULT_PIGTAIL_FILLERS : settings.pigtailKeywords, pigtailTitle);
 
     showNotif('✓ Pigtail listing ready — add photos and launch');
@@ -8241,7 +8250,7 @@ function applyOtherSide(historyIndex, flip) {
 
     // Restore interchange keywords
     const kInputs = document.querySelectorAll('.interchange-input');
-    (src.keywords || []).forEach((val, i) => {
+    _ich4(src.keywords).forEach((val, i) => {
       if (kInputs[i]) { kInputs[i].value = _flip(val); updateInterchangeCount(kInputs[i]); }
     });
     // v468: boxes 2 and 3 above were flipped (Left↔Right, LH↔RH, Driver↔Passenger) / copied — no AI call
@@ -11326,7 +11335,7 @@ function _restoreDraft(d, files, rescan, msg) {
   T(() => { Object.keys(s.val || {}).forEach(k => { const el = document.getElementById(k); if (el) el.value = s.val[k]; }); });
   T(() => { Object.keys(s.boxes || {}).forEach(k => { const el = document.getElementById(k), b = s.boxes[k]; if (el && b) { el.innerHTML = b.html; el.className = b.cls; el.style.display = b.disp; } }); });
   T(() => { Array.from(document.querySelectorAll('input[name="nploc"]')).forEach((c, i) => { c.checked = !!(s.nploc && s.nploc[i]); }); });
-  T(() => { Array.from(document.querySelectorAll('.interchange-input')).forEach((inp, i) => { inp.value = (s.inter && s.inter[i]) || ''; updateInterchangeCount(inp); }); });
+  T(() => { Array.from(document.querySelectorAll('.interchange-input')).forEach((inp, i) => { inp.value = _ich4(s.inter)[i] || ''; updateInterchangeCount(inp); }); });
   T(() => { ['coupe','convertible','pair'].forEach(v => { const b = document.getElementById('variant-' + v + '-btn'); if (!b) return; const on = !!(s.variants && s.variants[v]); b.dataset.active = on ? '1' : '0'; b.style.background = on ? 'var(--accent)' : 'var(--surface)'; b.style.color = on ? '#000' : 'var(--muted)'; b.style.borderColor = on ? 'var(--accent)' : 'var(--border)'; }); });
   const vr = s.vars || {};
   T(() => { window._priceFromStore = !!vr.priceFromStore; window._activeDescEmoji = vr.activeDescEmoji; window._ocrDescGuess = vr.ocrDescGuess || ''; window._lensPartType = vr.lensPartType || ''; });
