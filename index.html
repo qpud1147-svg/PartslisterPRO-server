@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v593</title>
+<title>QPUD Lister v594</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1011,7 +1011,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v593</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v594</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1101,20 +1101,12 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <div class="card">
       <div class="card-header" style="justify-content:space-between;">
         <!-- v404: Auto on the left, Identify Part in the middle, Scan on the right (was: Auto and Scan bunched on the right) -->
-        <div style="display:flex;flex-direction:column;gap:4px;flex:none;">   <!-- v591: Auto and Specifics stacked, so the row keeps its width -->
         <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none;" title="Auto-scan photos on upload">
           <div id="autoscan-toggle" onclick="toggleAutoScan()" style="width:32px;height:18px;border-radius:9px;background:var(--accent);cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0;">
             <div id="autoscan-thumb" style="position:absolute;top:3px;left:15px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left 0.2s;"></div>
           </div>
           Auto
         </label>
-        <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none;" title="Test: Generate also uses the picked listings' item specifics, not just their titles">   <!-- v591: test toggle -->
-          <div id="specs-toggle" onclick="toggleUseSpecs()" style="width:32px;height:18px;border-radius:9px;background:var(--border);cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0;">
-            <div id="specs-thumb" style="position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left 0.2s;"></div>
-          </div>
-          Specifics
-        </label>
-        </div>
         <button id="identify-part-btn" onclick="identifyPart()" style="flex:none;white-space:nowrap;height:28px;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:0 12px;font-size:12px;font-weight:600;color:var(--accent);cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:0.5px;">Identify Part</button>
         <button class="btn btn-primary btn-sm" id="scan-btn" onclick="rerunOCR()" style="flex:none;width:auto;white-space:nowrap;height:28px;box-sizing:border-box;font-size:12px;padding:0 14px;" title="Scan photos for part number and stickers">⟳ Scan</button>
       </div>
@@ -1395,6 +1387,15 @@ body.dev-mode #scan-btn{padding:0 10px!important}
       <div style="margin-bottom:8px;margin-top:0;">   <!-- v385: was margin-top:-4px -->
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:4px;">
           <label style="margin:0;font-size:10px;opacity:0.7;text-transform:uppercase;letter-spacing:0.5px;">Refinement Notes</label>
+          <span style="margin-left:auto;display:flex;align-items:center;gap:8px;">   <!-- v594: test tools - Specifics toggle and Rebuild -->
+            <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);cursor:pointer;user-select:none;margin:0;" title="Test: Generate also uses the picked listings' item specifics, not just their titles">
+              <div id="specs-toggle" onclick="toggleUseSpecs()" style="width:28px;height:16px;border-radius:8px;background:var(--border);cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0;">
+                <div id="specs-thumb" style="position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left 0.2s;"></div>
+              </div>
+              Specifics
+            </label>
+            <button type="button" id="rebuild-btn" onclick="rebuildListing()" title="Make the listing again from the same picked listings, with the Specifics toggle as it is now" style="background:var(--surface2);border:1px solid var(--border);border-radius:4px;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:0.5px;padding:1px 8px;cursor:pointer;line-height:1.5;">Rebuild</button>
+          </span>
         </div>
         <div style="display:flex;gap:6px;">
           <input type="text" id="refinement-notes" placeholder="" style="flex:1;font-size:12px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
@@ -2641,7 +2642,7 @@ function toggleUseSpecs() {
 function updateUseSpecsUI() {
   const on = !!settings.useItemSpecifics, tog = document.getElementById('specs-toggle'), thumb = document.getElementById('specs-thumb');
   if (tog) tog.style.background = on ? 'var(--accent)' : 'var(--border)';
-  if (thumb) thumb.style.left = on ? '15px' : '3px';
+  if (thumb) thumb.style.left = on ? '14px' : '2px';
 }
 // the item specifics of each picked listing, under its title (only when the toggle is on and the listing can be found in the pool)
 async function _specsForTitles(titles) {
@@ -3306,7 +3307,7 @@ function _pickWrap(name) {
   };
 }
 ['populateFields', 'catPickUse'].forEach(_pickWrap);
-{ const _pf = window.populateFields; window.populateFields = function () { const r = _pf.apply(this, arguments); try { _genPoolSnap('Generate'); } catch (e) { /* only for the Pool view */ } return r; }; }   // v590   // Regenerate and the Interchange fill wait for the AI, so they mark only what they write, when they write it (not your typing in the meantime)
+{ const _pf = window.populateFields; window.populateFields = function () { const r = _pf.apply(this, arguments); try { _genPoolSnap(window._genKind || 'Generate'); } catch (e) { /* only for the Pool view */ } return r; }; }   // v590   // Regenerate and the Interchange fill wait for the AI, so they mark only what they write, when they write it (not your typing in the meantime)
 setInterval(_scanMark, 400);
 document.addEventListener('input', _scanMark);
 ['keyup', 'click', 'focusin', 'focusout', 'select'].forEach(ev => document.addEventListener(ev, e => { const el = e.target; if (el && el._tokOv) { try { _tokRender(el); } catch (x) { /* fine */ } } }));
@@ -5904,17 +5905,19 @@ function rebuildInterchange(refinementNotes) {
 }
 
 // ─── REGENERATE LISTING ───────────────────────────────────────────────────────
+// v594: REBUILD (test) - make the listing again from the same picked listings Generate last used, with the Specifics toggle as it is now
+async function rebuildListing() {
+  const A = window._lastGenArgs;
+  if (!A) { showNotif('\u26a0 Generate a listing from picked listings first', true); return; }
+  if (!settings.apiKey) { showNotif('\u26a0 Add your API key in Settings first', true); return; }
+  const b = document.getElementById('rebuild-btn'); if (b) { b.disabled = true; b.textContent = 'Rebuilding...'; }
+  showNotif('Rebuilding from the same picked listings: ' + (settings.useItemSpecifics ? 'titles + item specifics' : 'titles only'));
+  window._genKind = 'Rebuild';
+  try { await searchEbay(A.useZip, Object.assign({}, A.options)); }
+  finally { window._genKind = null; if (b) { b.disabled = false; b.textContent = 'Rebuild'; } }
+}
 async function regenListing() {
   const notes = (document.getElementById('refinement-notes') ? document.getElementById('refinement-notes').value.trim() : '');
-  { // v593: Specifics switched since the last Generate -> make the listing again from the same picked listings with the toggle as it is now;
-    // your notes (if any) are then applied on top as usual. Toggle not switched -> Regenerate rewrites the title like before.
-    const _P = window._genPool, _A = window._lastGenArgs;
-    if (settings.apiKey && _A && _P && !!_P.specsOn !== !!settings.useItemSpecifics) {
-      showNotif('Making it again from the same picked listings: ' + (settings.useItemSpecifics ? 'titles + item specifics' : 'titles only'));
-      await searchEbay(_A.useZip, Object.assign({}, _A.options));
-      if (!notes) return;
-    }
-  }
   const currentTitle = document.getElementById('listing-title').value.trim();
 
   if (!currentTitle) { showNotif('⚠ Generate a listing first before refining', true); return; }
