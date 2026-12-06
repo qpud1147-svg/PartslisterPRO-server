@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v596</title>
+<title>QPUD Lister v597</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1011,7 +1011,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v596</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v597</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -2653,34 +2653,32 @@ function toggleTwice() {
 }
 const _twKey = w => String(w || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // titles: array of strings; specs: array (per title) of [name, value] pairs or null. Returns the same shape with lone words removed.
-// v596: a word counts as shared if the whole word (dashes/spaces ignored) is in 2+ listings; otherwise its letter/number pieces are
-// checked one by one, so "#C(1)2003-2011" in one title and "2003-2011" in another still share 2003 and 2011.
+// v597: LOOSE MATCH. A word is kept if another picked listing has it anywhere, with spaces and dashes ignored
+// ("GrandMarquis" = "Grand Marquis", "3W331A096AB" = "3W33-1A096-AB"). Words of 1-2 characters must match a whole word.
+// If the whole word isn't found, its letter/number pieces of 2+ characters are tried one by one, so "#C(1)2003-2011" keeps 2003-2011.
 function _twiceFilter(titles, specs) {
   const words = t => String(t || '').split(/\s+/).filter(Boolean);
-  const pieces = w => (String(w).match(/[A-Za-z0-9]+/g) || []).map(x => x.toLowerCase());
-  const per = titles.map((t, i) => {
-    const set = new Set(), add = w => { const k = _twKey(w); if (k) set.add('w:' + k); pieces(w).forEach(c => set.add('c:' + c)); };
-    words(t).forEach(add); ((specs && specs[i]) || []).forEach(([, v]) => words(v).forEach(add));
-    return set;
-  });
-  const count = new Map(); per.forEach(set => set.forEach(k => count.set(k, (count.get(k) || 0) + 1)));
-  const keepWord = w => {
+  const texts = titles.map((t, i) => [t].concat(((specs && specs[i]) || []).map(([, v]) => v)).join(' '));
+  const compact = texts.map(x => String(x).toLowerCase().replace(/[^a-z0-9]/g, ''));
+  const wordSets = texts.map(x => new Set(words(x).map(_twKey).filter(Boolean)));
+  const seenElsewhere = (k, i) => compact.some((c, j) => j !== i && (k.length >= 3 ? c.includes(k) : wordSets[j].has(k)));
+  const keepWord = (w, i) => {
     const k = _twKey(w); if (!k) return w;
-    if ((count.get('w:' + k) || 0) >= 2) return w;
+    if (seenElsewhere(k, i)) return w;
     const parts = String(w).split(/([A-Za-z0-9]+)/);   // odd places hold the letter/number pieces
     let out = '', sep = '', gap = false, any = false;
     for (let j = 0; j < parts.length; j++) {
       if (j % 2 === 0) { sep = parts[j]; continue; }
       // single letters / digits inside a word don't count
-      if (parts[j].length >= 2 && (count.get('c:' + parts[j].toLowerCase()) || 0) >= 2) { out += any ? (gap ? ' ' : sep) : ''; out += parts[j]; any = true; gap = false; }
+      if (parts[j].length >= 2 && seenElsewhere(parts[j].toLowerCase(), i)) { out += any ? (gap ? ' ' : sep) : ''; out += parts[j]; any = true; gap = false; }
       else if (any) gap = true;
     }
     return out;
   };
-  const cleanTitle = t => words(t).map(keepWord).filter(Boolean).join(' ');
-  const cleanVal = v => String(v).split(/(,\s*|;\s*)/).map((x, j) => j % 2 ? x : words(x).map(keepWord).filter(Boolean).join(' '))
+  const cleanTitle = (t, i) => words(t).map(w => keepWord(w, i)).filter(Boolean).join(' ');
+  const cleanVal = (v, i) => String(v).split(/(,\s*|;\s*)/).map((x, j) => j % 2 ? x : words(x).map(w => keepWord(w, i)).filter(Boolean).join(' '))
     .join('').replace(/(,\s*|;\s*){2,}/g, ', ').replace(/^[,;\s]+|[,;\s]+$/g, '');
-  return { titles: titles.map(cleanTitle), specs: specs ? specs.map(list => (list || []).map(([n, v]) => [n, cleanVal(v)]).filter(([, v]) => v)) : null };
+  return { titles: titles.map(cleanTitle), specs: specs ? specs.map((list, i) => (list || []).map(([n, v]) => [n, cleanVal(v, i)]).filter(([, v]) => v)) : null };
 }
 function updateUseSpecsUI() {
   const on = !!settings.useItemSpecifics, tog = document.getElementById('specs-toggle'), thumb = document.getElementById('specs-thumb');
