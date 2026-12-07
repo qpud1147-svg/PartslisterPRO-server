@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v634</title>
+<title>QPUD Lister v638</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -395,6 +395,8 @@
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .btn-primary { background: var(--accent); color: #000; width: 100%; }
   .btn-primary:hover:not(:disabled) { background: var(--accent2); }
+  #mode-pn-btn.loose-on, #mode-pn-btn.loose-on:hover:not(:disabled) { background: #3ddc97; color: #000; }   /* v638: loose scan on (Opus colour) */
+  #mode-pn-btn.loose-busy { opacity: 0.7; }
   .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
   .btn-secondary:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
   .btn-success { background: var(--success); color: #000; width: 100%; font-size: 16px; padding: 12px; }
@@ -1011,7 +1013,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v634</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v638</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1114,7 +1116,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
 
         <!-- Mode Toggle -->
         <div style="display:flex;gap:8px;margin-bottom:14px;">
-          <button class="btn btn-primary btn-sm" id="mode-pn-btn" onclick="setMode('partnumber')" style="flex:1;font-size:12px;">Has Part Number</button>
+          <button class="btn btn-primary btn-sm" id="mode-pn-btn" onclick="modePnClick()" style="flex:1;font-size:12px;">Has Part Number</button>
           <button class="btn btn-secondary btn-sm" id="mode-np-btn" onclick="setMode('nopartnumber')" style="flex:1;font-size:12px;">No Part Number</button>
         </div>
 
@@ -1542,6 +1544,10 @@ body.dev-mode #scan-btn{padding:0 10px!important}
           </div>
           <div class="interchange-row">
             <input type="text" class="interchange-input" maxlength="65" oninput="updateInterchangeCount(this)" placeholder="Part names (fuse block, relay box…)">
+            <span class="char-count">0/65</span>
+          </div>
+          <div class="interchange-row" id="ich-overflow-row" style="display:none;">   <!-- v638: box 7, only shown when words did not fit in boxes 1-6 -->
+            <input type="text" class="interchange-input" maxlength="65" oninput="updateInterchangeCount(this)" placeholder="Overflow (words that did not fit)">
             <span class="char-count">0/65</span>
           </div>
 
@@ -2017,7 +2023,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
           <label>Interchange Strip Words</label>
           <div style="display:flex;gap:6px;align-items:flex-start;">
             <textarea id="interchange-strip-words-input" rows="4" placeholder="e.g. rebuilt, reman, plug and play" style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:6px 8px;font-size:12px;resize:vertical;font-family:inherit;"></textarea>
-            <button onclick="document.getElementById('interchange-strip-words-input').value='rebuilt, reman, remanufactured, refurbished, plug and play, plug-and-play, plug n play, plug&amp;play, reprogrammed, reprogramed, programmed, pre-programmed, preprogrammed, flashed, tested, working, guaranteed, warranty, w/warranty, with warranty'" style="white-space:nowrap;padding:5px 10px;font-size:11px;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--muted);cursor:pointer;">Use Defaults</button>
+            <button onclick="document.getElementById('interchange-strip-words-input').value='clock spring, rebuilt, reman, remanufactured, refurbished, plug and play, plug-and-play, plug n play, plug&amp;play, reprogrammed, reprogramed, programmed, pre-programmed, preprogrammed, flashed, tested, working, guaranteed, warranty, w/warranty, with warranty'" style="white-space:nowrap;padding:5px 10px;font-size:11px;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--muted);cursor:pointer;">Use Defaults</button>
           </div>
           <div style="font-size:10px;color:var(--muted);margin-top:4px;">Comma-separated. Stripped from the interchange part number field. Leave empty to disable.</div>
         </div>
@@ -2170,9 +2176,9 @@ let settings = {
     {name:'', text:'', isDefault: false},
     {name:'', text:'', isDefault: false}
   ],
-  titleStripWords: ['Low Mileage', 'Low Miles'],   // v512: built-in; seller filler copied from other listings
+  titleStripWords: ['Low Mileage', 'Low Miles', 'Clock Spring'],   // v636: + Clock Spring (eBay-banned)   // v512: built-in; seller filler copied from other listings
   descStripWords: [],
-  interchangeStripWords: [],
+  interchangeStripWords: ['Clock Spring'],   // v636
   promptPhotoScan: '',
   promptPartNumber: '',
   promptNoPartNumber: '',
@@ -2393,8 +2399,19 @@ function fitTitle(t, max) {
 // v603: YOUR PART NUMBER IN THE TITLE - whole or not at all, and only once. Your part number = the Part Number box, the number by
 // Price, and the numbers the scan found (spaces and dashes ignored, also when written across 2-4 words like "37820 5A2 A51").
 // A second copy is removed, and so is a piece of one (4+ characters with a digit that starts or ends the number but isn't all of it).
+// v637: a short year at the start of the title (10-11, 10, 2010-11, copied from a listing or kept by Regenerate) is written in full:
+// the Year Range box when it is filled (it is the checked value), otherwise the short years made full (10 -> 2010).
+function _fullYearTitle(t) {
+  const m = String(t || '').match(/^(\s*(?:[\p{Extended_Pictographic}\p{Emoji_Presentation}]\uFE0F?\s*)*)(\d{2}|\d{4})(?:\s*[-–]\s*(\d{2}|\d{4}))?(?=\s)/u);
+  if (!m || (m[2].length === 4 && (!m[3] || m[3].length === 4))) return t;   // already full (or no year at the start)
+  const yr = String((document.getElementById('year-range') || {}).value || '').trim();
+  let full = /^(19|20)\d{2}(-(19|20)\d{2})?$/.test(yr) ? yr : '';
+  if (!full) { const a = _fixYear(m[2]), b = m[3] ? _fixYear(m[3]) : null; if (!(a >= 1900 && a <= 2099) || (b != null && !(b >= 1900 && b <= 2099))) return t; full = b && b !== a ? a + '-' + b : String(a); }
+  return m[1] + full + t.slice(m[0].length);
+}
 function _tidyTitlePN(t) {
   if (!t) return t;
+  t = _fullYearTitle(t);   // v637
   const k = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const g = id => { const el = document.getElementById(id); return el ? el.value : ''; };
   const keys = [...new Set([g('part-number'), g('pn-display')].concat(window._pnScanned || []).map(k).filter(x => x.length >= 5))];
@@ -2618,6 +2635,13 @@ function init() {
       const tw = Array.isArray(settings.titleStripWords) ? settings.titleStripWords.slice() : [];
       ['Low Mileage', 'Low Miles'].forEach(w => { if (!tw.some(x => String(x).toLowerCase() === w.toLowerCase())) tw.push(w); });
       settings.titleStripWords = tw; settings._stripLowMiles = true;
+      setTimeout(() => { try { _saveUserData(); } catch (e) { /* saved with the next change */ } }, 1500);
+    }
+    // v636: Clock Spring (an eBay-banned word) is on everyone's Title and Interchange Strip Words once; taking it off afterwards sticks
+    if (!settings._stripClockSpring) {
+      ['titleStripWords', 'interchangeStripWords'].forEach(key => { const l = Array.isArray(settings[key]) ? settings[key].slice() : [];
+        if (!l.some(x => String(x).toLowerCase() === 'clock spring')) l.push('Clock Spring'); settings[key] = l; });
+      settings._stripClockSpring = true;
       setTimeout(() => { try { _saveUserData(); } catch (e) { /* saved with the next change */ } }, 1500);
     }
     const savedQueue = localStorage.getItem('plp_queue');
@@ -4223,9 +4247,44 @@ function syncIdentifyBtn() {
   b.disabled = !on; b.style.opacity = on ? '1' : '0.4'; b.style.cursor = on ? 'pointer' : 'not-allowed';
   b.title = on ? 'Guess the part and vehicle from the photo' : 'Switch to No Part Number to use this';
 }
+// v638: LOOSE SCAN. Clicking Has Part Number while it is already on turns it the Opus colour and Opus reads every photo for ANY number
+// printed on the part (patent numbers and approval marks too). They are only offered: added under the Part Number box, unticked,
+// nothing is filled in. The normal scan is untouched. Clicking again, No Part Number or a new part turns it off.
+function modePnClick() {
+  if (currentMode !== 'partnumber') { setMode('partnumber'); return; }
+  _setLoose(!window._looseScan);
+  if (window._looseScan) runLooseScan();
+}
+function _setLoose(on) {
+  window._looseScan = !!on; const b = document.getElementById('mode-pn-btn');
+  if (b) { b.classList.toggle('loose-on', !!on); b.title = on ? 'Loose scan: every number on the part is offered, unticked. Click again to turn off.' : 'Click again for a loose scan (every number on the part)'; }
+}
+async function runLooseScan() {
+  if (!settings.apiKey) { showNotif('Add your API key in Settings first', true); return; }
+  const files = uploadedFiles.filter(f => !_isPigEx(f)); if (!files.length) { showNotif('Add photos first'); return; }
+  const b = document.getElementById('mode-pn-btn'); if (b) b.classList.add('loose-busy');
+  try {
+    const content = [{ type: 'text', text: 'These are photos of one used auto part. List EVERY part number, code or number printed, stamped, molded or on a label on the part itself: part numbers, alternate numbers, patent numbers, approval marks (like E8 011530), date or batch codes, supplier codes. Do NOT include our own inventory stickers (SKU / BIN stickers, "Warranty Void If Removed" barcode stickers). Write each exactly as printed. Reply with JSON only: {"numbers":["..."]}' }];
+    for (let i = 0; i < files.length; i++) { content.push({ type: 'text', text: '[PHOTO ' + i + ']' }); content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await resizeImageForOCR(files[i], 1600, 0.85) } }); }
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', 'X-AI-Use': 'main' },
+      body: JSON.stringify({ model: 'claude-opus-5-5', max_tokens: 600, messages: [{ role: 'user', content }] }) });
+    const d = await r.json(); if (d.error) throw new Error(d.error.message);
+    const t = ((d.content || []).find(c => c && c.type === 'text') || {}).text || '', mm = t.replace(/```json|```/g, '').match(/\{[\s\S]*\}/);
+    const found = mm ? (_aiJson(mm[0]).numbers || []) : [];
+    if (!window._looseScan) return;   // turned off while it was reading
+    const box = String((document.getElementById('part-number') || {}).value || '');
+    const list = (window._pnCandidates || []).slice(), before = list.length;
+    found.map(x => String(x || '').trim()).filter(x => x && /\d/.test(x)).forEach(x => { if (_pnKey(x) !== _pnKey(box) && !list.some(y => _pnKey(y) === _pnKey(x))) list.push(x); });
+    window._pnCandidates = list; window._pnScanned = [...new Set((window._pnScanned || []).concat(list.slice(before).map(x => x.toUpperCase())))];   // read from the photos: teal, never ticked
+    renderPNCandidates();
+    showNotif(list.length - before ? 'Loose scan: ' + (list.length - before) + ' more number' + (list.length - before === 1 ? '' : 's') + ' to choose from (unticked)' : 'Loose scan: no other numbers found');
+  } catch (e) { showNotif('Loose scan failed: ' + ((e && e.message) || 'a photo could not be read'), true); }
+  finally { if (b) b.classList.remove('loose-busy'); }
+}
 function setMode(mode) {
   const _prevMode = currentMode;
   currentMode = mode;
+  if (mode !== 'partnumber') _setLoose(false);   // v638
   // v442: No Part Number clears the Part Number box (the number is kept aside); Has Part Number puts it back
   try {
     const _pn = document.getElementById('part-number');
@@ -6072,11 +6131,12 @@ function _kwBoxes(part, make, used) {
   // v623: whole names when they all fit in 65; when they don't, repeated words are dropped (only the new words of a name go in) to make room
   const key = x => x.toLowerCase().replace(/[^a-z0-9]/g, '');
   const fit = (words) => {
+    window._kwLeft = window._kwLeft || [];   // v638: names that did not fit go to box 7
     const names = words.filter(w => { const ws = w.split(/\s+/).map(key).filter(Boolean); return ws.length && !ws.every(x => used.has(x)); });
     const whole = []; { const seen = new Set(); names.forEach(w => { const ws = w.split(/\s+/).map(key).filter(Boolean); if (ws.every(x => seen.has(x))) return; whole.push(w); ws.forEach(x => seen.add(x)); }); }
     if (whole.join(' ').length <= 65) { whole.forEach(w => w.split(/\s+/).map(key).forEach(x => used.add(x))); return whole.join(' '); }
     const out = [];
-    names.forEach(w => { const fresh = w.split(/\s+/).filter(x => key(x) && !used.has(key(x))); if (!fresh.length || (out.concat(fresh).join(' ')).length > 65) return; out.push(...fresh); fresh.forEach(x => used.add(key(x))); });
+    names.forEach(w => { const fresh = w.split(/\s+/).filter(x => key(x) && !used.has(key(x))); if (!fresh.length) return; if ((out.concat(fresh).join(' ')).length > 65) { window._kwLeft.push(fresh.join(' ')); return; } out.push(...fresh); fresh.forEach(x => used.add(key(x))); });
     return out.join(' ');
   };
   const brandWords = mk ? rows.filter(r => !r.brands.includes('all') && r.brands.some(b => b === mk || mk.startsWith(b + ' ') || b.startsWith(mk + ' '))).flatMap(r => r.words) : [];
@@ -6104,14 +6164,18 @@ async function fillExtraInterchange(ctx) {
   const wordsOf = (t) => String(t || '').toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, '')).filter(Boolean);
   const avoid = new Set(wordsOf(title));
   // v619: box 2 = the side, box 3 = OEM words. Both written by the app (no AI), the same every time.
-  const _put = (el, v) => { if (!el) return; el.value = v; updateInterchangeCount(el); try { _pickBox(el); _scanMark(); } catch (e) { /* fine */ } };
+  // v635: your Interchange Strip Words apply to every box
+  const _put = (el, v) => { if (!el) return; el.value = applyInterchangeStrip(String(v || '')); updateInterchangeCount(el); try { _pickBox(el); _scanMark(); } catch (e) { /* fine */ } };
+  _ichOverflowClear();   // v638: box 7 is rebuilt with each fill
   _put(inputs[1], _sideBox(ctx.loc, title, ctx.notes));
   _put(inputs[2], _oemBox(title, inputs[1] ? inputs[1].value : '', ctx.make || (document.getElementById('make') || {}).value || ''));   // v630: make for Mopar
   // v621: boxes 5 and 6 from the keyword tree (Haiku only picks the part type); they wait for nothing else
   const _kwJob = (async () => { if (!inputs[4] && !inputs[5]) return; _ichBegin();
     try { const part = await _kwPickPart(title, partType); const used = new Set(wordsOf(title + ' ' + [1, 2].map(i => inputs[i] ? inputs[i].value : '').join(' ')));
+      window._kwLeft = [];
       const [b5, b6] = part ? _kwBoxes(part, ctx.make || (document.getElementById('make') || {}).value || '', used) : ['', ''];
-      _put(inputs[4], b5); _put(inputs[5], b6); } finally { _ichEnd(); } })();
+      _put(inputs[4], b5); _put(inputs[5], b6);
+      _ichOverflowAdd(window._kwLeft, () => 'pick'); } finally { _ichEnd(); } })();   // v638: names that did not fit go to box 7, coloured like boxes 5 and 6
   await _kwJob;   // so box 4 can leave out what boxes 5 and 6 have
   if (!settings.apiKey) return;
   const defs = [[3, 'interchangePrompt3', DEFAULT_INTERCHANGE_PROMPT_3]];   // v619: the AI only writes the keywords box (4)
@@ -6152,8 +6216,10 @@ async function fillExtraInterchange(ctx) {
         const nums = _verifiedPartNumbers().filter(n => { const c = n.toLowerCase().replace(/[^a-z0-9]/g, ''); if (skip.has(c)) return false; skip.add(c); return true; });
         if (nums.length) val = (nums.join(' ') + ' ' + val).trim();
       }
-      if (val.length > 65) val = val.slice(0, 65).replace(/\s\S*$/, '').trim();
+      let _cut = [];
+      if (val.length > 65) { const _full = val; val = val.slice(0, 65).replace(/\s\S*$/, '').trim(); _cut = _full.slice(val.length).trim().split(/\s+/).filter(Boolean); }   // v638: the rest goes to box 7
       if (val) { inputs[idx].value = val; updateInterchangeCount(inputs[idx]); try { _pickBox(inputs[idx]); _scanMark(); } catch (e) { /* fine */ } }   // v584
+      if (_cut.length) { const _pn = (document.getElementById('part-number') ? _tokScanKeys(document.getElementById('part-number')) : null) || new Set(); _ichOverflowAdd(_cut, w => _pn.has(_tk(w)) ? 'scan' : 'pick'); }
     }).catch(() => {}).finally(() => { _ichEnd(); });
   }
 }
@@ -6317,7 +6383,7 @@ async function regenListing() {
     const parsed = _aiJson(m[0]);
     window._regenNotes = notes; const _pbR = _pickSnap();   // v584: what Regenerate writes is lavender, the words of your notes stay plain
 
-    if (parsed.title) { document.getElementById('listing-title').value = _keepNotes(parsed.title.replace(/\s{2,}/g, ' ').trim(), notes, 80); updateTitleCount(); if (window._activeDescFlaw) _applyEmojiToTitle();
+    if (parsed.title) { document.getElementById('listing-title').value = _keepNotes(_fullYearTitle(parsed.title.replace(/\s{2,}/g, ' ').trim()), notes, 80);   // v637: full years updateTitleCount(); if (window._activeDescFlaw) _applyEmojiToTitle();
       { const _te = document.getElementById('listing-title'); const _k = _keepNotes(_te.value, notes, 80); if (_k !== _te.value) { _te.value = _k; updateTitleCount(); } } }   // v555: the notes words are always in the title   // v500: never over the limit, whole words only; v519: + the preset's name
     if (parsed.partType && document.getElementById('part-type')) document.getElementById('part-type').value = parsed.partType;
     if (parsed.make && document.getElementById('make')) document.getElementById('make').value = parsed.make;
@@ -7074,7 +7140,8 @@ function resetForm(shippingOverride) {
   document.getElementById('color').value = '';
   document.getElementById('location').value = '';
   const _ptReset = document.getElementById('part-type'); if (_ptReset) _ptReset.value = '';
-  document.querySelectorAll('.interchange-input').forEach(i => { i.value = ''; });
+  document.querySelectorAll('.interchange-input').forEach(i => { i.value = ''; updateInterchangeCount(i); });   // v638: also hides box 7
+  _setLoose(false);   // v638: a new part starts with the normal scan
   document.querySelectorAll('.char-count').forEach(c => { c.textContent = '0/65'; c.className = 'char-count'; });
   document.getElementById('title-chars').textContent = '0 / 80';
   document.getElementById('title-chars').className = 'title-chars';
@@ -7389,7 +7456,24 @@ function updateInterchangeCount(input) {
   const counter = input.parentElement.querySelector('.char-count');
   counter.textContent = len + '/65';
   counter.className = 'char-count' + (len > 65 ? ' over' : '');
+  const row = document.getElementById('ich-overflow-row');   // v638: box 7 shows only while it holds something
+  if (row && row.contains(input)) row.style.display = input.value.trim() ? '' : 'none';
 }
+// v638: words that did not fit in their own box go to box 7 (overflow). Not twice, not words already in the title or a box,
+// not your Interchange Strip Words, 65 characters. colOf(word) gives each word the colour it had where it came from.
+function _ichOverflowAdd(words, colOf) {
+  const all = document.querySelectorAll('.interchange-input'), box = all[6]; if (!box || !words || !words.length) return [];
+  const have = new Set([(document.getElementById('listing-title') || {}).value || ''].concat([...all].map(b => b.value)).join(' ').split(/\s+/).map(_tk).filter(Boolean));
+  let v = box.value.trim(); const added = [];
+  words.forEach(w => { w = String(w || '').trim(); if (!w || !applyInterchangeStrip(w)) return; const ks = w.split(/\s+/).map(_tk).filter(Boolean);
+    if (!ks.length || ks.every(k => have.has(k)) || (v + ' ' + w).trim().length > 65) return; v = (v + ' ' + w).trim(); ks.forEach(k => have.add(k)); added.push(w); });
+  if (!added.length) return added;
+  box.value = applyInterchangeStrip(v); updateInterchangeCount(box);
+  if (colOf && window._pickTok) { let m = window._pickTok.get(box); if (!m) { m = new Map(); window._pickTok.set(box, m); } added.forEach(w => { const c = colOf(w); if (c) w.split(/\s+/).forEach(x => { const k = _tk(x); if (k) m.set(k, c); }); }); }
+  try { _scanMark(); } catch (e) { /* only a look */ }
+  return added;
+}
+function _ichOverflowClear() { const b = document.querySelectorAll('.interchange-input')[6]; if (b) { b.value = ''; if (window._pickTok) window._pickTok.delete(b); updateInterchangeCount(b); } }
 
 function refreshListing() {
   const desc = document.getElementById('np-desc').value.trim();
@@ -7687,7 +7771,9 @@ function _applyEmojiToTitle() {
   }
   const emoji = getActiveEmoji(), flaw = window._activeDescFlaw || '';
   const max = 80, head = (emoji ? emoji + ' ' : '') + (flaw ? flaw + ' ' : '');
-  let title, b3 = baseBox3; const added = [];
+  let title, b3 = baseBox3; const added = [], _left = [];
+  { const b7 = document.querySelectorAll('.interchange-input')[6], prev = (S && S.added7) || [];   // v638: take back what the last condition put in box 7
+    if (b7 && prev.length) { b7.value = dropWords(b7.value, prev); updateInterchangeCount(b7); } }
   if (flaw) {
     // v634: the part number, year, Make and Model stay; extra words (Module, OEM...) go first, instead of cutting the end
     const sh = _shortenWords(base.split(/\s+/).filter(Boolean), max - head.length), spill = sh.drop;
@@ -7695,18 +7781,20 @@ function _applyEmojiToTitle() {
     if (title.length > max) title = fitTitle(title, max);
     if (box3 && spill.length) {   // words that no longer fit go to box 3
       const have = new Set((b3 + ' ' + title).toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, '')).filter(Boolean));
-      spill.forEach(w => { const k = w.toLowerCase().replace(/[^a-z0-9]/g, ''); if (k && !have.has(k) && (b3 + ' ' + w).trim().length <= 65) { b3 = (b3 + ' ' + w).trim(); have.add(k); added.push(w); } });
+      spill.forEach(w => { const k = w.toLowerCase().replace(/[^a-z0-9]/g, ''); if (k && !have.has(k) && (b3 + ' ' + w).trim().length <= 65) { b3 = (b3 + ' ' + w).trim(); have.add(k); added.push(w); } else if (k && !have.has(k)) _left.push(w); });
     }
   } else {
     title = emoji ? fitTitle(emoji + ' ' + base, 80) : fitTitle(base, 80);
   }
+  b3 = applyInterchangeStrip(b3);   // v635: words on your Interchange Strip Words list (even two-word ones like Clock Spring) never land in box 4
   // v634: words moved from the title to box 4 keep the colour they had in the title (teal scanned, lavender from listings, white yours)
   const _tm = window._pickTok && window._pickTok.get(titleEl), _sk = _tokScanKeys(titleEl) || new Set(), _pnS = (document.getElementById('part-number') ? _tokScanKeys(document.getElementById('part-number')) : null) || new Set();
   const _moved = added.map(w => [_tk(w), (_tm && _tm.get(_tk(w))) || ((_sk.has(_tk(w)) || _pnS.has(_tk(w))) ? 'scan' : '')]);
   titleEl.value = title;
   if (box3 && box3.value !== b3) { box3.value = b3; if (typeof updateInterchangeCount === 'function') updateInterchangeCount(box3); }
+  const _added7 = _left.length ? _ichOverflowAdd(_left, w => (_tm && _tm.get(_tk(w))) || ((_sk.has(_tk(w)) || _pnS.has(_tk(w))) ? 'scan' : '')) : [];   // v638: did not fit box 4 -> box 7, same colour
   if (box3 && _moved.length && window._pickTok) { let m = window._pickTok.get(box3); if (!m) { m = new Map(); window._pickTok.set(box3, m); } _moved.forEach(([k, c]) => { if (k && c) m.set(k, c); }); try { _scanMark(); } catch (e) { /* only a look */ } }
-  window._flawState = { base, baseBox3, built: title, builtBox3: box3 ? box3.value : '', added };
+  window._flawState = { base, baseBox3, built: title, builtBox3: box3 ? box3.value : '', added, added7: _added7 };
   updateTitleCount();
 }
 
