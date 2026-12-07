@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v639</title>
+<title>QPUD Lister v640</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1013,7 +1013,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v639</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v640</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1120,6 +1120,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
           <button class="btn btn-secondary btn-sm" id="mode-np-btn" onclick="setMode('nopartnumber')" style="flex:1;font-size:12px;">No Part Number</button>
         </div>
 
+        <div id="scan-progress" style="display:none;margin:0 0 10px;"></div>   <!-- v640: scan progress, shown in both modes (it used to sit inside Has Part Number only) -->
         <!-- HAS PART NUMBER MODE -->
         <div id="mode-partnumber">
           <div class="part-ai-result" id="ai-result-box">
@@ -3891,14 +3892,19 @@ async function _hasLowRes(files) {
   return false;
 }
 // ─── SMART OCR - Scan all photos and identify sticker types ──────────────────
-async function runOCR(opts) {
+// v640: the scan's progress bar sits above both modes, so it shows in No Part Number and for the loose scan too
+function _progressHtml(label, color) { return '<div style="display:flex;align-items:center;gap:10px;width:100%;"><div class="spinner" style="border-top-color:' + (color || 'var(--accent)') + ';flex-shrink:0;"></div><div style="flex:1;min-width:0;"><span id="scan-label" style="color:var(--muted)">' + escHtml(label) + '</span><div style="height:6px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-top:6px;"><div id="scan-bar" style="width:0%;height:100%;background:' + (color || 'linear-gradient(90deg,#0064d2,#4d9dff)') + ';transition:width 0.3s;"></div></div></div></div>'; }
+function _progressShow(label, color) { const sp = document.getElementById('scan-progress'); if (sp) { sp.innerHTML = _progressHtml(label, color); sp.style.display = 'block'; } }
+function _progressHide() { const sp = document.getElementById('scan-progress'); if (sp) { sp.innerHTML = ''; sp.style.display = 'none'; } }
+async function runOCR(opts) { try { return await _runOCRCore(opts); } finally { _progressHide(); } }
+async function _runOCRCore(opts) {
   opts = opts || {};
   if (!settings.apiKey) { showNotif('⚠ Add your API key in Settings first', true); return; }
   if (!uploadedFiles.some(f => !_isPigEx(f))) return;   // v514: the pigtail example photo isn't scanned
 
   const box = document.getElementById('ai-result-box');
   // v428: progress bar — real progress while the photos are prepared, then a steady creep while the AI reads them (it gives no progress report)
-  box.innerHTML = '<div style="display:flex;align-items:center;gap:10px;width:100%;"><div class="spinner" style="border-top-color:var(--accent);flex-shrink:0;"></div><div style="flex:1;min-width:0;"><span id="scan-label" style="color:var(--muted)">Scanning ' + uploadedFiles.length + ' photo' + (uploadedFiles.length === 1 ? '' : 's') + '...</span><div style="height:6px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-top:6px;"><div id="scan-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#0064d2,#4d9dff);transition:width 0.3s;"></div></div></div></div>';
+  box.innerHTML = '<span style="color:var(--muted)">Scanning...</span>'; _progressShow('Scanning ' + uploadedFiles.length + ' photo' + (uploadedFiles.length === 1 ? '' : 's') + '...');   // v640
   const _scanSet = (pct, label) => { const b = document.getElementById('scan-bar'), l = document.getElementById('scan-label'); if (b) b.style.width = pct + '%'; if (l && label) l.textContent = label; };
   const _scanBtn = document.getElementById('scan-btn');
   const _gs = document.getElementById('global-status');
@@ -4264,9 +4270,13 @@ async function runLooseScan() {
   if (!settings.apiKey) { showNotif('Add your API key in Settings first', true); return; }
   const files = uploadedFiles.filter(f => !_isPigEx(f)); if (!files.length) { showNotif('Add photos first'); return; }
   const b = document.getElementById('mode-pn-btn'); if (b) b.classList.add('loose-busy');
+  _progressShow('Loose scan: preparing ' + files.length + ' photo' + (files.length === 1 ? '' : 's') + '...', '#3ddc97');   // v640
+  const _set = (pct, label) => { const x = document.getElementById('scan-bar'), l = document.getElementById('scan-label'); if (x) x.style.width = pct + '%'; if (l && label) l.textContent = label; };
+  let _creep = null;
   try {
     const content = [{ type: 'text', text: 'These are photos of one used auto part. List EVERY part number, code or number printed, stamped, molded or on a label on the part itself: part numbers, alternate numbers, patent numbers, approval marks (like E8 011530), date or batch codes, supplier codes. Do NOT include our own inventory stickers (SKU / BIN stickers, "Warranty Void If Removed" barcode stickers). Write each exactly as printed. Reply with JSON only: {"numbers":["..."]}' }];
-    for (let i = 0; i < files.length; i++) { content.push({ type: 'text', text: '[PHOTO ' + i + ']' }); content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await resizeImageForOCR(files[i], 1600, 0.85) } }); }
+    for (let i = 0; i < files.length; i++) { content.push({ type: 'text', text: '[PHOTO ' + i + ']' }); content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await resizeImageForOCR(files[i], 1600, 0.85) } }); _set(Math.round((i + 1) / files.length * 40), 'Loose scan: preparing photo ' + (i + 1) + ' of ' + files.length + '...'); }
+    { let pct = 40; _set(pct, 'Loose scan: Opus reading ' + files.length + ' photo' + (files.length === 1 ? '' : 's') + '...'); _creep = setInterval(() => { pct += (95 - pct) * 0.06; _set(Math.round(pct)); }, 500); }
     const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', 'X-AI-Use': 'main' },
       body: JSON.stringify({ model: 'claude-opus-5-5', max_tokens: 600, messages: [{ role: 'user', content }] }) });
     const d = await r.json(); if (d.error) throw new Error(d.error.message);
@@ -4280,7 +4290,7 @@ async function runLooseScan() {
     renderPNCandidates();
     showNotif(list.length - before ? 'Loose scan: ' + (list.length - before) + ' more number' + (list.length - before === 1 ? '' : 's') + ' to choose from (unticked)' : 'Loose scan: no other numbers found');
   } catch (e) { showNotif('Loose scan failed: ' + ((e && e.message) || 'a photo could not be read'), true); }
-  finally { if (b) b.classList.remove('loose-busy'); }
+  finally { if (b) b.classList.remove('loose-busy'); if (_creep) clearInterval(_creep); _progressHide(); }
 }
 function setMode(mode) {
   const _prevMode = currentMode;
