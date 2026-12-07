@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v633</title>
+<title>QPUD Lister v634</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1011,7 +1011,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v633</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v634</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -7652,6 +7652,19 @@ function _flawWord(p) {
 // and going back to Good gives the original title (and box 3) back. If the title is changed some other way
 // (typed, generated, regenerated), that becomes the new base.
 function _flawNames() { return (settings.descriptionPresets || []).map(_flawWord).filter(Boolean).sort((x, y) => y.length - x.length); }
+// v634: shortens a title's words to fit maxLen without losing what matters. Never dropped: part numbers, years, Make and Model words.
+// Dropped first: the extra words (ECM, Module, OEM, Used...), last one first; then other words from the end. Order is kept.
+// Returns { keep: [...words], drop: [...words in title order] }. Used by the condition prefix and List Pigtail.
+const _TITLE_EXTRA = new Set(['ecm', 'pcm', 'ecu', 'tcm', 'bcm', 'control', 'module', 'unit', 'computer', 'assembly', 'used', 'tested', 'working', 'good', 'oem', 'genuine', 'original', 'factory', 'stock', 'authentic']);
+function _shortenWords(ws, maxLen, extraKeep) {
+  const lk = w => String(w).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const keepW = new Set([(document.getElementById('make') || {}).value, (document.getElementById('model') || {}).value].concat(extraKeep || []).join(' ').split(/\s+/).map(lk).filter(Boolean));
+  const safe = w => _looksPN(w) || /^(19|20)\d{2}([-–](19|20)?\d{2})?$/.test(String(w)) || keepW.has(lk(w));
+  const keep = ws.slice(), gone = new Set(), fits = () => keep.filter((w, j) => !gone.has(j)).join(' ').length <= maxLen;
+  for (let j = keep.length - 1; j >= 0 && !fits(); j--) if (!safe(keep[j]) && _TITLE_EXTRA.has(lk(keep[j]))) gone.add(j);
+  for (let j = keep.length - 1; j >= 0 && !fits(); j--) if (!safe(keep[j])) gone.add(j);
+  return { keep: keep.filter((w, j) => !gone.has(j)), drop: keep.filter((w, j) => gone.has(j)) };
+}
 function _stripFlawNames(t) {
   let again = true;
   while (again) { again = false; for (const n of _flawNames()) { if (t.toLowerCase().startsWith(n.toLowerCase() + ' ')) { t = t.slice(n.length).trim(); again = true; } } }
@@ -7676,9 +7689,10 @@ function _applyEmojiToTitle() {
   const max = 80, head = (emoji ? emoji + ' ' : '') + (flaw ? flaw + ' ' : '');
   let title, b3 = baseBox3; const added = [];
   if (flaw) {
-    const words = base.split(/\s+/).filter(Boolean), spill = [];
-    while (words.length && (head + words.join(' ')).length > max) spill.unshift(words.pop());
-    title = (head + words.join(' ')).trim();
+    // v634: the part number, year, Make and Model stay; extra words (Module, OEM...) go first, instead of cutting the end
+    const sh = _shortenWords(base.split(/\s+/).filter(Boolean), max - head.length), spill = sh.drop;
+    title = (head + sh.keep.join(' ')).trim();
+    if (title.length > max) title = fitTitle(title, max);
     if (box3 && spill.length) {   // words that no longer fit go to box 3
       const have = new Set((b3 + ' ' + title).toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, '')).filter(Boolean));
       spill.forEach(w => { const k = w.toLowerCase().replace(/[^a-z0-9]/g, ''); if (k && !have.has(k) && (b3 + ' ' + w).trim().length <= 65) { b3 = (b3 + ' ' + w).trim(); have.add(k); added.push(w); } });
@@ -7686,8 +7700,12 @@ function _applyEmojiToTitle() {
   } else {
     title = emoji ? fitTitle(emoji + ' ' + base, 80) : fitTitle(base, 80);
   }
+  // v634: words moved from the title to box 4 keep the colour they had in the title (teal scanned, lavender from listings, white yours)
+  const _tm = window._pickTok && window._pickTok.get(titleEl), _sk = _tokScanKeys(titleEl) || new Set(), _pnS = (document.getElementById('part-number') ? _tokScanKeys(document.getElementById('part-number')) : null) || new Set();
+  const _moved = added.map(w => [_tk(w), (_tm && _tm.get(_tk(w))) || ((_sk.has(_tk(w)) || _pnS.has(_tk(w))) ? 'scan' : '')]);
   titleEl.value = title;
   if (box3 && box3.value !== b3) { box3.value = b3; if (typeof updateInterchangeCount === 'function') updateInterchangeCount(box3); }
+  if (box3 && _moved.length && window._pickTok) { let m = window._pickTok.get(box3); if (!m) { m = new Map(); window._pickTok.set(box3, m); } _moved.forEach(([k, c]) => { if (k && c) m.set(k, c); }); try { _scanMark(); } catch (e) { /* only a look */ } }
   window._flawState = { base, baseBox3, built: title, builtBox3: box3 ? box3.value : '', added };
   updateTitleCount();
 }
@@ -7989,16 +8007,8 @@ function applyPigtail(historyIndex, given) {
     .replace(/\s{2,}/g, ' ').trim();
   // v628: too long -> the part number(s) stay and the last description words go, instead of cutting the end (where the part number sits)
   if (maxBody > 0 && body.length > maxBody) {
-    const ws = body.split(/\s+/).filter(Boolean), pns = ws.filter(w => _looksPN(w)), rest = ws.filter(w => !_looksPN(w));
-    // v629: drop order: the extra words first (ECM, PCM, ECU, Control, Module, Unit, Computer, condition words), last one first;
-    // then other words from the end; Make and Model words are never dropped (the year is in front, outside the body)
-    const lk = w => w.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const extra = new Set(['ecm', 'pcm', 'ecu', 'tcm', 'bcm', 'control', 'module', 'unit', 'computer', 'used', 'tested', 'working', 'good', 'oem', 'genuine', 'original']);
-    const keepW = new Set([src.make, src.model, (document.getElementById('make') || {}).value, (document.getElementById('model') || {}).value].join(' ').split(/\s+/).map(lk).filter(Boolean));
-    const fits = () => (rest.concat(pns).join(' ')).length <= maxBody;
-    for (let j = rest.length - 1; j >= 0 && !fits(); j--) if (extra.has(lk(rest[j]))) rest.splice(j, 1);
-    for (let j = rest.length - 1; j >= 0 && !fits(); j--) if (!keepW.has(lk(rest[j]))) rest.splice(j, 1);
-    body = rest.concat(pns).join(' ');
+    // v629/v634: the same rule as the condition prefix (_shortenWords): part numbers, years, Make and Model stay; extra words go first
+    body = _shortenWords(body.split(/\s+/).filter(Boolean), maxBody, [src.make, src.model]).keep.join(' ');
     if (body.length > maxBody) body = body.slice(0, maxBody).replace(/\s\S*$/, '').trim();
   }
   const pigtailTitle = fitTitle((prefix + body).trim(), 80);
