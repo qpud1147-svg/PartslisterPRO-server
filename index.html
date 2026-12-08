@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v640</title>
+<title>QPUD Lister v641</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1013,7 +1013,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v640</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v641</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1724,6 +1724,9 @@ body.dev-mode #scan-btn{padding:0 10px!important}
         <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:6px;">Developer mode</div>   <!-- v522 -->
         <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-bottom:4px;"><input type="checkbox" id="dev-mode-input"> Show an <span class="dev-i" style="display:inline-flex;margin:0 2px">i</span> next to the Listing Tool's buttons that explains what each one does</label>
         <div style="font-size:11px;color:var(--muted);margin-bottom:16px;">The line under each photo after a scan (always shown): <b style="color:#f5c542">yellow</b> Haiku only sorted it, <b style="color:#f97316">orange</b> Sonnet read it, <b style="color:#3ddc97">teal</b> Opus read it.</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:6px;">Auto-rotate</div>   <!-- v641 -->
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-bottom:4px;"><input type="checkbox" id="auto-rotate-input"> Turn photos where the part is upside down or on its side, when they are scanned</label>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:16px;">Goes by the part and the writing on it, not the background. Asked in the scan call that already runs, so there is no extra AI call (a few extra words in and out). If a photo is turned wrong, use Rotate mode to fix it.</div>
         <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;">Package Size Padding</div>
       <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">Adds a percentage to Claude's estimated dimensions and weight to account for packaging. 0% = use raw estimate. 20% = add 20% to all values.</p>
       <div class="field" style="max-width:200px;">
@@ -2138,6 +2141,7 @@ let settings = {
   avgPct: 0,
   avgRound: '5',
   autoScan: true,
+  autoRotate: false,   // v641: the scan also says which photos show the part upside down or on its side, and turns them
   // pickExactOnly: false,   // v282-v288 — superseded by the per-mode keys below, kept for migration
   pickExactPN: false,     // v289: Exact filter, remembered for Has Part Number
   pickExactNP: false,     // v289: Exact filter, remembered for No Part Number
@@ -3189,6 +3193,7 @@ async function _rotatePhotoFile(index, degrees) {
   // v270 tracks the part-number photo by File identity, so hand the marker
   // over to the replacement or the yellow border would drop off.
   const wasPNPhoto = (window._pnPhotoFile && window._pnPhotoFile === current);
+  if (current._scanBy && replacement !== current) replacement._scanBy = current._scanBy;   // v641: the model line under the photo stays after a turn
   uploadedFiles[index] = replacement;
   if (wasPNPhoto) window._pnPhotoFile = replacement;
 }
@@ -3896,6 +3901,20 @@ async function _hasLowRes(files) {
 function _progressHtml(label, color) { return '<div style="display:flex;align-items:center;gap:10px;width:100%;"><div class="spinner" style="border-top-color:' + (color || 'var(--accent)') + ';flex-shrink:0;"></div><div style="flex:1;min-width:0;"><span id="scan-label" style="color:var(--muted)">' + escHtml(label) + '</span><div style="height:6px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-top:6px;"><div id="scan-bar" style="width:0%;height:100%;background:' + (color || 'linear-gradient(90deg,#0064d2,#4d9dff)') + ';transition:width 0.3s;"></div></div></div></div>'; }
 function _progressShow(label, color) { const sp = document.getElementById('scan-progress'); if (sp) { sp.innerHTML = _progressHtml(label, color); sp.style.display = 'block'; } }
 function _progressHide() { const sp = document.getElementById('scan-progress'); if (sp) { sp.innerHTML = ''; sp.style.display = 'none'; } }
+// v641: turn the photos the scan said show the part upside down or on its side. The scanned list is updated in place,
+// so everything after the read (part number photo, which photo each box came from, Opus rescan) uses the turned photos.
+async function _autoRotate(files, turn) {
+  if (!turn || typeof turn !== 'object' || Array.isArray(turn)) return 0;
+  let n = 0;
+  for (const [k, v] of Object.entries(turn)) {
+    const i = Number(k), deg = Number(v);
+    if (!Number.isInteger(i) || i < 0 || i >= files.length || ![90, 180, 270].includes(deg)) continue;
+    const at = uploadedFiles.indexOf(files[i]); if (at < 0) continue;
+    try { await _rotatePhotoFile(at, deg); files[i] = uploadedFiles[at]; n++; } catch (e) { console.warn('[auto-rotate] photo ' + i + ' could not be turned', e); }
+  }
+  if (n) renderPhotoStrip();
+  return n;
+}
 async function runOCR(opts) { try { return await _runOCRCore(opts); } finally { _progressHide(); } }
 async function _runOCRCore(opts) {
   opts = opts || {};
@@ -3997,6 +4016,10 @@ async function _runOCRCore(opts) {
     // the overview photo and any with a part number, SKU, bin or vehicle sticker. It doesn't read them.
     const _all = filesToScan.map((f, i) => i);
     let _pick = _all;
+    // v641: auto-rotate is asked of whichever call sees every photo: the Haiku sort when it runs, otherwise the read
+    const _rotOn = !!settings.autoRotate;
+    const TURN_ASK = 'which photos show the PART upside down or on its side. Judge by the part itself and the writing on its labels, never by the table, floor, wall or background. Give the degrees to turn each one clockwise so the part is upright and its writing reads normally: 90, 180 or 270. Leave out photos that are already upright or where you cannot tell. Use {} if none.';
+    let _turn = null;
     if (opts.opus) {   // v632: the Opus rescan reads EVERY photo, so a part number Haiku's sorting missed (a hard-to-see one) is still found
       _pick = _all;
     } else if (_n > 4 && settings.claudeModelSimple !== '') {
@@ -4011,8 +4034,10 @@ async function _runOCRCore(opts) {
           '- bin: the one photo where a ' + (examples.bin ? 'sticker like the BIN example' : 'small sticker with a short location code (like BF2, A12)') + ' is clearest\n' +
           '- vehicle: the one photo where a ' + (examples.vehicle ? 'sticker like the VEHICLE example' : 'salvage yard sticker with year, make and model') + ' is clearest\n' +
           'Stickers are often in the same photo, so the same index can be in several lists. Use [] when a sticker or number isn\'t in any photo. Most parts need only 3 or 4 photos read.\n' +
-          'Return ONLY this JSON (no markdown): {"overview":0,"partNumber":[],"sku":[],"bin":[],"vehicle":[]}';
-        const sorted = await _ask(_cached([{ type: 'text', text: SORT }].concat(_exampleBlocks)).concat([{ type: 'text', text: 'PHOTOS (' + _n + '):' }], thumbs), 200, 'simple', null, filesToScan);
+          (_rotOn ? '- turn: ' + TURN_ASK + ' Example: {"3":180,"5":90}\n' : '') +
+          'Return ONLY this JSON (no markdown): {"overview":0,"partNumber":[],"sku":[],"bin":[],"vehicle":[]' + (_rotOn ? ',"turn":{}' : '') + '}';
+        const sorted = await _ask(_cached([{ type: 'text', text: SORT }].concat(_exampleBlocks)).concat([{ type: 'text', text: 'PHOTOS (' + _n + '):' }], thumbs), _rotOn ? 260 : 200, 'simple', null, filesToScan);
+        if (_rotOn) _turn = sorted.turn || {};   // v641
         const want = new Set();
         const add = v => { const i = Number(v); if (Number.isInteger(i) && i >= 0 && i < _n) want.add(i); };
         add(sorted.overview);
@@ -4026,7 +4051,8 @@ async function _runOCRCore(opts) {
     const _readBlocks = async (idxs, from, to) => _cached([{ type: 'text', text: promptText }].concat(_exampleBlocks)).concat(
       [{ type: 'text', text: `PART PHOTOS TO SCAN (${idxs.length} total)${idxs.length < _n ? ' — the photos of this part that show stickers, labels or the whole part' : ''}:` }],
       await _photoBlocks(idxs, 1600, 0.85, from, to, 'Preparing photo'),
-      [{ type: 'text', text: 'Also add to the JSON "partNumberPhotos": the index N of EVERY photo above where any of the part numbers you returned can be read, e.g. [2,5]. [] if none. And add "skuPhoto", "binPhoto" and "vehiclePhoto": the index N of the photo you read the SKU, the bin and the vehicle sticker from, or -1 if none.' }]);   // v564: so removing that photo can clear just that box   // v550: highlight every part-number photo
+      [{ type: 'text', text: 'Also add to the JSON "partNumberPhotos": the index N of EVERY photo above where any of the part numbers you returned can be read, e.g. [2,5]. [] if none. And add "skuPhoto", "binPhoto" and "vehiclePhoto": the index N of the photo you read the SKU, the bin and the vehicle sticker from, or -1 if none.' +
+        (_rotOn && !_turn ? ' And add "turn": ' + TURN_ASK + ' Write it as {"index": degrees}, e.g. {"1":180}.' : '') }]);   // v641   // v564: so removing that photo can clear just that box   // v550: highlight every part-number photo
     const _startCreep = (from, label) => {
       let pct = from; _scanSet(from, label);
       const t = setInterval(() => {
@@ -4041,7 +4067,8 @@ async function _runOCRCore(opts) {
     let _scanTimer = _startCreep(40, (opts.opus ? 'Opus reading ' : 'Reading ') + (_pick.length < _n ? _pick.length + ' of ' + _n : _n) + ' photo' + (_n === 1 ? '' : 's') + '...');
     let parsed;
     const _model = opts.opus ? TOP_MODEL : null, _use = opts.opus ? 'main' : undefined;
-    try { parsed = await _ask(imageContents, 700, _use, _model, _pick.map(i => filesToScan[i])); } finally { clearInterval(_scanTimer); }
+    try { parsed = await _ask(imageContents, _rotOn && !_turn ? 760 : 700, _use, _model, _pick.map(i => filesToScan[i])); } finally { clearInterval(_scanTimer); }
+    const _turned = _rotOn ? await _autoRotate(filesToScan, _turn || parsed.turn) : 0;   // v641: before anything below remembers the photos
     window._lastReadFiles = _pick.map(i => filesToScan[i]);   // v522: what Rescan with Opus reads
 
     // v528: no second look — if the photos Haiku picked show no part number, the part has none
@@ -4189,7 +4216,7 @@ async function _runOCRCore(opts) {
         setMode('partnumber');
       }
     } catch (e) { console.warn('auto mode switch failed', e); }
-    showNotif('✓ Stickers scanned!');
+    showNotif('✓ Stickers scanned!' + (_turned ? ' Turned ' + _turned + ' photo' + (_turned === 1 ? '' : 's') + '.' : ''));   // v641
 
   } catch(err) {
     const isRateLimit = err.message && err.message.includes('rate limit');
@@ -7235,6 +7262,7 @@ function openSettings() {
   if (document.getElementById('exact-exclude-input')) document.getElementById('exact-exclude-input').value = settings.exactExcludeWords === undefined ? DEFAULT_EXACT_EXCLUDE : settings.exactExcludeWords;   // v470
   if (document.getElementById('pigtail-desc-input')) document.getElementById('pigtail-desc-input').value = settings.pigtailDescription === undefined ? DEFAULT_PIGTAIL_DESC : settings.pigtailDescription;   // v514
   if (document.getElementById('dev-mode-input')) document.getElementById('dev-mode-input').checked = !!settings.devMode;   // v522
+  if (document.getElementById('auto-rotate-input')) document.getElementById('auto-rotate-input').checked = !!settings.autoRotate;   // v641
   if (document.getElementById('pigtail-photo-input')) document.getElementById('pigtail-photo-input').checked = settings.pigtailExamplePhoto !== false;   // v514
   if (document.getElementById('pigtail-keywords-input')) document.getElementById('pigtail-keywords-input').value = settings.pigtailKeywords === undefined ? DEFAULT_PIGTAIL_FILLERS : settings.pigtailKeywords;   // v468
   if (document.getElementById('dim-padding-input')) {
@@ -7312,6 +7340,7 @@ function saveSettings() {
   if (document.getElementById('pigtail-keywords-input')) settings.pigtailKeywords = document.getElementById('pigtail-keywords-input').value.trim();
   if (document.getElementById('pigtail-desc-input')) settings.pigtailDescription = document.getElementById('pigtail-desc-input').value.trim();   // v514
   if (document.getElementById('dev-mode-input')) { settings.devMode = document.getElementById('dev-mode-input').checked; _devApply(); }   // v522
+  if (document.getElementById('auto-rotate-input')) settings.autoRotate = document.getElementById('auto-rotate-input').checked;   // v641
   if (document.getElementById('pigtail-photo-input')) settings.pigtailExamplePhoto = document.getElementById('pigtail-photo-input').checked;   // v514
   settings.dimPadding       = document.getElementById('dim-padding-input') ? parseInt(document.getElementById('dim-padding-input').value) : 20;
   const _selRound = document.querySelector('input[name="dim-rounding"]:checked');
