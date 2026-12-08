@@ -1425,6 +1425,14 @@ body.dev-mode #scan-btn{padding:0 10px!important}
         <div id="variant-tag" style="display:none;font-size:11px;color:var(--muted);margin-top:4px;"></div>
         <div id="fitment-tag" style="display:none;font-size:12px;color:var(--muted);margin-top:6px;"></div>   <!-- v531 -->
       </div>
+      <!-- v609: condition notes under the title (eBay shows them as Seller notes); words past what the search feed shows turn yellow -->
+      <div class="field" style="margin-bottom:10px;">
+        <label style="display:flex;align-items:center;justify-content:space-between;">Condition Notes <span id="cn-count" style="font-size:11px;color:var(--muted);">0 / 80</span></label>
+        <div style="position:relative;">
+          <textarea id="condition-notes" rows="1" maxlength="1000" placeholder="Seller notes, e.g. Tested, works. Light scratches." oninput="this.value=this.value.replace(/[\r\n]+/g,' ');cnRender()" onkeydown="if(event.key==='Enter')event.preventDefault()" style="font-size:12px;resize:none;overflow:hidden;line-height:1.5;"></textarea>
+        </div>
+      </div>
+
       <!-- Row 1: Price + Part Number + SKU/BIN -->
       <div class="form-grid three" style="margin-bottom:10px;grid-template-columns:1fr 1.35fr 0.7fr;">   <!-- v431: SKU / BIN a little narrower -->
         <div class="field">
@@ -1455,28 +1463,24 @@ body.dev-mode #scan-btn{padding:0 10px!important}
         </div>
       </div>
 
-      <!-- Shipping + Condition — single row; v641: moved up under Price / Part Number / SKU -->
+      <!-- Shipping row; v641: moved up under Price / Part Number / SKU, Condition moved to its own line below it -->
       <div style="margin-bottom:10px;">
-        <label style="margin-bottom:5px;">Shipping Policy &amp; Condition</label>
+        <label style="margin-bottom:5px;">Shipping Policy</label>
         <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
           <div id="shipping-quick-btns" style="display:flex;gap:4px;flex-wrap:wrap;flex:1;min-width:0;"></div>
           <select id="shipping-policy-select" style="width:160px;font-size:12px;padding:5px 6px;flex-shrink:0;" onchange="syncShippingQuickHighlight(this.value);avgPriceRecalc()" title="All shipping policies">
             <option value="">Shipping</option>
           </select>
-          <select id="condition" style="width:90px;font-size:12px;padding:5px 6px;flex-shrink:0;">
-            <option value="Used">Used</option>
-            <option value="For Parts">For Parts / Not Working</option>
-          </select>
         </div>
       </div>
-      <!-- v609: condition notes (eBay shows them as Seller notes); v641: under the shipping row; words past what the search feed shows turn yellow -->
+      <!-- v641: Condition on its own line, under the shipping row -->
       <div class="field" style="margin-bottom:10px;">
-        <label style="display:flex;align-items:center;justify-content:space-between;">Condition Notes <span id="cn-count" style="font-size:11px;color:var(--muted);">0 / 80</span></label>
-        <div style="position:relative;">
-          <textarea id="condition-notes" rows="1" maxlength="1000" placeholder="Seller notes, e.g. Tested, works. Light scratches." oninput="this.value=this.value.replace(/[\r\n]+/g,' ');cnRender()" onkeydown="if(event.key==='Enter')event.preventDefault()" style="font-size:12px;resize:none;overflow:hidden;line-height:1.5;"></textarea>
-        </div>
+        <label style="margin-bottom:5px;">Condition</label>
+        <select id="condition" style="width:160px;font-size:12px;padding:5px 6px;">
+          <option value="Used">Used</option>
+          <option value="For Parts">For Parts / Not Working</option>
+        </select>
       </div>
-
       <!-- Row 2: Category (merged ID + Name) -->
       <div style="margin-bottom:16px;">
         <div class="field">
