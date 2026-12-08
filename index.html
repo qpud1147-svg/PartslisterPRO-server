@@ -1463,24 +1463,31 @@ body.dev-mode #scan-btn{padding:0 10px!important}
         </div>
       </div>
 
-      <!-- Shipping row; v641: moved up under Price / Part Number / SKU, Condition moved to its own line below it -->
+      <!-- Shipping + Condition — single row; v641: moved up under Price / Part Number / SKU -->
       <div style="margin-bottom:10px;">
-        <label style="margin-bottom:5px;">Shipping Policy</label>
+        <label style="margin-bottom:5px;">Shipping Policy &amp; Condition</label>
         <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
           <div id="shipping-quick-btns" style="display:flex;gap:4px;flex-wrap:wrap;flex:1;min-width:0;"></div>
           <select id="shipping-policy-select" style="width:160px;font-size:12px;padding:5px 6px;flex-shrink:0;" onchange="syncShippingQuickHighlight(this.value);avgPriceRecalc()" title="All shipping policies">
             <option value="">Shipping</option>
           </select>
+          <select id="condition" style="width:90px;font-size:12px;padding:5px 6px;flex-shrink:0;">
+            <option value="Used">Used</option>
+            <option value="For Parts">For Parts / Not Working</option>
+          </select>
         </div>
       </div>
-      <!-- v641: Condition on its own line, under the shipping row -->
-      <div class="field" style="margin-bottom:10px;">
-        <label style="margin-bottom:5px;">Condition</label>
-        <select id="condition" style="width:160px;font-size:12px;padding:5px 6px;">
-          <option value="Used">Used</option>
-          <option value="For Parts">For Parts / Not Working</option>
+      <!-- Description; v641: moved up under the shipping row -->
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+          <label style="margin:0;">Description</label>
+          <button onclick="document.getElementById('description-box').value=''" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;padding:2px 6px;border-radius:3px;" onmouseover="this.style.color='var(--danger)'" onmouseout="this.style.color='var(--muted)'">✕ Clear</button>
+        </div>
+        <select id="description-preset-select" onchange="applyDescriptionPreset(this.value)" style="width:100%;margin-bottom:6px;font-size:12px;">
         </select>
+        <textarea id="description-box" rows="3" style="resize:vertical;line-height:1.5;"></textarea>
       </div>
+
       <!-- Row 2: Category (merged ID + Name) -->
       <div style="margin-bottom:16px;">
         <div class="field">
@@ -1573,16 +1580,6 @@ body.dev-mode #scan-btn{padding:0 10px!important}
         </div>
       </div>
 
-      <!-- Description -->
-      <div style="margin-bottom:20px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
-          <label style="margin:0;">Description</label>
-          <button onclick="document.getElementById('description-box').value=''" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;padding:2px 6px;border-radius:3px;" onmouseover="this.style.color='var(--danger)'" onmouseout="this.style.color='var(--muted)'">✕ Clear</button>
-        </div>
-        <select id="description-preset-select" onchange="applyDescriptionPreset(this.value)" style="width:100%;margin-bottom:6px;font-size:12px;">
-        </select>
-        <textarea id="description-box" rows="3" style="resize:vertical;line-height:1.5;"></textarea>
-      </div>
 
       <input type="hidden" id="warranty" value="30 Day Warranty">
 
