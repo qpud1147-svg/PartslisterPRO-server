@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v651</title>
+<title>QPUD Lister v652</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -1013,7 +1013,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v651</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v652</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1524,7 +1524,8 @@ body.dev-mode #scan-btn{padding:0 10px!important}
           <label style="margin:0;">Description</label>
           <button onclick="document.getElementById('description-box').value=''" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;padding:2px 6px;border-radius:3px;" onmouseover="this.style.color='var(--danger)'" onmouseout="this.style.color='var(--muted)'">✕ Clear</button>
         </div>
-        <select id="description-preset-select" onchange="applyDescriptionPreset(this.value)" style="width:100%;margin-bottom:6px;font-size:12px;">
+        <div id="desc-quick-btns" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;"></div>   <!-- v652: one button per preset, like the shipping buttons -->
+        <select id="description-preset-select" onchange="applyDescriptionPreset(this.value)" style="display:none;">   <!-- v652: hidden; the buttons set it, drafts keep it -->
         </select>
         <textarea id="description-box" rows="3" style="resize:vertical;line-height:1.5;"></textarea>
       </div>
@@ -7558,6 +7559,7 @@ function populateDescriptionDropdown() {
     opt.value = '';
     opt.textContent = '— No presets saved —';
     sel.appendChild(opt);
+    _descBtnsRender(presets);   // v652
     return;
   }
   presets.forEach((p, i) => {
@@ -7569,6 +7571,34 @@ function populateDescriptionDropdown() {
   // Select the default preset in the dropdown
   const defIdx = presets.findIndex(p => p.isDefault);
   if (defIdx >= 0) sel.value = defIdx;
+  _descBtnsRender(presets);   // v652
+}
+
+// v652: description presets as buttons on the listing (same look as the shipping policy buttons)
+function _descBtnsRender(presets) {
+  const wrap = document.getElementById('desc-quick-btns');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  if (!presets.length) { wrap.innerHTML = '<span style="font-size:12px;color:var(--muted);">No description presets saved. Add them in Settings &gt; Descriptions.</span>'; return; }
+  presets.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'desc-quick-btn'; btn.dataset.idx = String(i);
+    btn.style.cssText = 'font-family:"Barlow Condensed",sans-serif;font-size:12px;font-weight:700;padding:5px 11px;border-radius:4px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;white-space:nowrap;';
+    btn.textContent = (p.emoji ? p.emoji + ' ' : '') + (p.name || ('Preset ' + (i + 1)));
+    btn.title = p.isDefault ? 'Default description' : '';
+    btn.onclick = () => { const sel = document.getElementById('description-preset-select'); if (sel) sel.value = String(i); applyDescriptionPreset(String(i)); };
+    wrap.appendChild(btn);
+  });
+  _descBtnsSync();
+}
+function _descBtnsSync() {
+  const sel = document.getElementById('description-preset-select'), v = sel ? String(sel.value) : '';
+  document.querySelectorAll('.desc-quick-btn').forEach(btn => {
+    const active = btn.dataset.idx === v;
+    btn.style.background = active ? 'rgba(245,166,35,0.15)' : 'var(--surface)';
+    btn.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+    btn.style.color = active ? 'var(--text)' : 'var(--muted)';
+  });
 }
 
 // v519: a description preset with "Title" ticked puts its name at the start of the title, after the emoji
@@ -7676,6 +7706,7 @@ function applyDescriptionPreset(idx) {
   window._activeDescFlaw = _flawWord(p);   // v519
   _applyPresetNotes(p);   // v612
   _applyPresetCondition(p);   // v645
+  _descBtnsSync();   // v652
   // Live-update the title prefix emoji
   _applyEmojiToTitle();
 }
@@ -11438,6 +11469,7 @@ function _restoreDraft(d, files, rescan, msg) {
   T(() => { if (window._pnPhotoIdx >= 0) { window._pnPhotoFile = uploadedFiles[window._pnPhotoIdx]; try { const rd = new FileReader(); rd.onload = e => { window._pnPhotoDataUrl = e.target.result; }; rd.readAsDataURL(window._pnPhotoFile); } catch (e) { /* only the re-open link needs it */ } } });
   T(() => { if (s.val) { document.getElementById('ebay-category-id').value = s.val['ebay-category-id'] || ''; document.getElementById('ebay-category').value = s.val['ebay-category'] || ''; } });
   T(() => { if (s.val && s.val['shipping-policy-select'] && typeof applyShippingPolicy === 'function') applyShippingPolicy(s.val['shipping-policy-select']); });
+  T(() => _descBtnsSync());   // v652: light up the description button the draft had
   T(() => { setMode(s.mode || 'partnumber'); });
   // v415: rebuild the color swatches (restored HTML loses its click handlers) and keep the color the description already has
   T(() => { if (currentMode === 'nopartnumber') showColorPicker(getDetectedColor(document.getElementById('np-desc').value) || null); });
