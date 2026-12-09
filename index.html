@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v654</title>
+<title>QPUD Lister v655</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -549,6 +549,25 @@
   body.embed .modal-overlay { background: transparent; align-items: stretch; justify-content: stretch; }
   body.embed .modal { width: 100%; max-width: none; max-height: none; height: 100%; border: none; border-radius: 0; }
   body.embed .modal-header, body.embed #keys-note, body.embed #api-key-warning { display: none !important; }
+  /* v655: My Store cards - the Active page look, sized for the half-width panel */
+  .ms-fbtn { font-family: 'Barlow Condensed', sans-serif; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; }
+  .ms-fbtn.on { background: rgba(245,166,35,0.15); border-color: var(--accent); color: var(--text); }
+  .ms-card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px; display: flex; gap: 12px; align-items: stretch; cursor: pointer; transition: border-color 0.15s; }
+  .ms-card:hover { border-color: var(--accent); }
+  .ms-img { flex: 0 0 96px; width: 96px; height: 96px; background: var(--surface2); border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; }
+  .ms-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ms-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .ms-title { font-size: 13px; font-weight: 600; line-height: 1.3; word-break: break-word; }
+  .ms-price { font-size: 17px; font-weight: 700; }
+  .ms-price small { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .ms-sub { color: var(--muted); font-size: 11px; }
+  .ms-sku { font-size: 14px; font-weight: 700; color: var(--accent); letter-spacing: 0.3px; word-break: break-word; }
+  .ms-sku small { font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: 1px; margin-right: 5px; text-transform: uppercase; }
+  .ms-st { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border: 1px solid currentColor; border-radius: 10px; padding: 1px 8px; margin-right: 6px; }
+  .ms-st.active { color: #3cc47c; } .ms-st.sold { color: #5aa0ff; }
+  .ms-chk { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+  .ms-chk button { font-size: 11px; padding: 3px 9px; border-radius: 4px; border: 1px solid var(--border); background: transparent; color: var(--text, #ddd); cursor: pointer; }
+  .ms-chk button:hover { border-color: var(--accent); color: var(--accent); }
   /* SETTINGS MODAL */
   .modal-overlay {
     display: none;
@@ -1016,7 +1035,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v654</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v655</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1350,21 +1369,26 @@ body.dev-mode #scan-btn{padding:0 10px!important}
 
 
     <!-- MY STORE OVERLAY -->
-    <div id="ms-overlay" style="display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:var(--bg);z-index:100;overflow-y:auto;border-radius:8px;">
+    <div id="ms-overlay" style="display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:var(--bg);z-index:100;overflow-y:auto;border-radius:8px;">   <!-- v655: your own live and sold listings, like the Active page -->
       <div style="position:sticky;top:0;background:var(--bg);z-index:1;padding:16px 16px 0 16px;">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
           <div style="font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:900;letter-spacing:1px;color:var(--accent);white-space:nowrap;flex-shrink:0;">MY STORE</div>
           <div style="flex:1;display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:24px;overflow:hidden;">
-            <span style="padding:0 5px;"></span>
-            <input id="ms-search-input" type="text" placeholder="Search your store..." style="flex:1;background:none;border:none;outline:none;font-size:13px;color:var(--text);padding:7px 0;" onkeydown="if(event.key==='Enter')searchMyStore()">
-            <button onclick="searchMyStore()" style="background:var(--accent);color:#000;border:none;padding:7px 14px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:0.05em;cursor:pointer;">GO</button>
+            <input id="ms-search-input" type="text" placeholder="Search title, SKU or item number..." autocomplete="off" style="flex:1;background:none;border:none;outline:none;font-size:13px;color:var(--text);padding:7px 14px;" oninput="msRender()" onkeydown="if(event.key==='Enter')msRender()">
           </div>
+          <button onclick="msLoad(true)" title="Get the newest list from eBay" style="background:none;border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--muted);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;padding:5px 10px;flex-shrink:0;">Refresh</button>
           <button onclick="closeMyStore()" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:18px;line-height:1;flex-shrink:0;" title="Close">✕</button>
+        </div>
+        <div id="ms-filter" style="display:flex;gap:4px;margin-bottom:8px;">
+          <button type="button" class="ms-fbtn" data-f="all" onclick="msFilter('all')">All</button>
+          <button type="button" class="ms-fbtn" data-f="active" onclick="msFilter('active')">Active</button>
+          <button type="button" class="ms-fbtn" data-f="sold" onclick="msFilter('sold')">Sold</button>
         </div>
         <div id="ms-status" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
         <div style="height:1px;background:var(--border);margin-bottom:12px;"></div>
       </div>
       <div id="ms-results" style="padding:0 16px 16px 16px;display:flex;flex-direction:column;gap:10px;"></div>
+      <div style="text-align:center;padding:0 16px 20px;"><button type="button" id="ms-more" onclick="msMore()" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer;font-size:12px;padding:6px 16px;">Show more</button></div>
     </div>
 
     <!-- TABS -->
@@ -10252,11 +10276,17 @@ function closeSellSimilar() {
   ssUpdateSelectBar();
 }
 
+// v655: MY STORE - your own live and sold listings (the same lists the Active page uses), newest first.
+// Filter All / Active / Sold, search title, SKU or item number; each card has Check Active / Check Sold like the Active page.
+// Clicking a card still fills the listing from it.
+window._msItems = window._msItems || []; window._msFilter = window._msFilter || 'all'; window._msShown = 30;
 function openMyStore() {
   const overlay = document.getElementById('ms-overlay');
   if (!overlay) return;
   _showOnlyPanel('ms-overlay');   // v505
   overlay.style.display = 'block';
+  msFilter(window._msFilter, true);
+  if (!window._msItems.length && !window._msBusy) msLoad(false);
   setTimeout(() => { const inp = document.getElementById('ms-search-input'); if (inp) inp.focus(); }, 100);
 }
 
@@ -10265,116 +10295,148 @@ function closeMyStore() {
   if (overlay) overlay.style.display = 'none';
 }
 
-async function searchMyStore() {
-  const query = (document.getElementById('ms-search-input').value || '').trim();
-  const username = (settings.ebayUsername || '').trim();
+async function msLoad(force) {
   const statusEl = document.getElementById('ms-status');
-  const resultsEl = document.getElementById('ms-results');
-
-  if (!username) {
-    statusEl.textContent = '⚠ Add your eBay username in Settings first.';
-    resultsEl.innerHTML = '';
-    return;
-  }
-  if (!query) {
-    statusEl.textContent = '⚠ Enter a search term.';
-    return;
-  }
-  if (!_ebayKeysOk()) {   // v491: Sign in with eBay accounts search with the app's keys
-    statusEl.textContent = '⚠ eBay API credentials not set in Settings.';
-    return;
-  }
-
-  statusEl.textContent = 'Searching your store...';
-  resultsEl.innerHTML = '';
-
+  window._msBusy = true; statusEl.textContent = 'Loading your listings from eBay...';
+  if (force) { document.getElementById('ms-results').innerHTML = ''; }
   try {
-    const res = await fetch('/api/ebaybrowse', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        clientId:     settings.ebayClientId,
-        clientSecret: settings.ebayClientSecret,
-        keywords:     query,
-        limit:        50,
-        fullData:     true,
-        seller:       username
-      })
-    });
+    const q = force ? '?refresh=1' : '';
+    const [lr, sr] = await Promise.all([fetch('/api/active/items' + q), fetch('/api/active/sold' + q)]);
+    if (lr.status === 401 || sr.status === 401) throw new Error('You are signed out. Sign in again on the Home page.');
+    if (lr.status === 404 || sr.status === 404) throw new Error('The server is out of date. Upload the newest server.js to Railway.');
+    const lj = await lr.json().catch(() => ({})), sj = await sr.json().catch(() => ({}));
+    if (!lr.ok) throw new Error(lj.error || ('server ' + lr.status));
+    const soldBy = new Map();
+    (sr.ok ? (sj.items || []) : []).forEach(x => { const o = soldBy.get(String(x.itemId)); if (!o || Date.parse(x.soldAt || 0) > Date.parse(o.soldAt || 0)) soldBy.set(String(x.itemId), x); });
+    const items = [];
+    (lj.items || []).forEach(x => { if (soldBy.has(String(x.itemId)) && (x.qty || 1) <= 1) return; items.push(Object.assign({}, x, { status: 'active', when: x.start || null })); });   // a single-quantity listing that sold is shown as sold
+    soldBy.forEach(x => items.push(Object.assign({}, x, { status: 'sold', when: x.soldAt || null })));
+    items.forEach(x => { x.url = 'https://www.ebay.com/itm/' + x.itemId; });
+    items.sort((p, q2) => (Date.parse(q2.when || 0) || 0) - (Date.parse(p.when || 0) || 0));
+    window._msItems = items;
+    window._msNote = sr.ok ? '' : ' (sold listings could not be loaded: ' + (sj.error || ('server ' + sr.status)) + ')';
+    msRender();
+  } catch (e) { statusEl.textContent = 'Could not load your listings: ' + e.message; }
+  finally { window._msBusy = false; }
+}
 
-    const data = await res.json();
-    if (data.error) { statusEl.textContent = '⚠ ' + data.error; return; }
-    if (data.sellerFilterIgnored) {
-      statusEl.textContent = '⚠ Username not recognized — eBay ignored the seller filter';
-      resultsEl.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">eBay did not find seller "<strong style=\'color:var(--accent)\'>' + escHtml(username) + '</strong>" — check Settings. Use your eBay <em>login name</em> (found at ebay.com/usr/<em>yourname</em>), not your store name.</div>';
-      return;
+function msFilter(f, quiet) {
+  window._msFilter = f;
+  document.querySelectorAll('#ms-filter .ms-fbtn').forEach(b => b.classList.toggle('on', b.dataset.f === f));
+  if (!quiet) msRender();
+}
+
+function _msMatches() {
+  const q = ((document.getElementById('ms-search-input') || {}).value || '').toLowerCase().trim();
+  const words = q.split(/\s+/).filter(Boolean), flat = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return window._msItems.filter(x => {
+    if (window._msFilter !== 'all' && x.status !== window._msFilter) return false;
+    if (!words.length) return true;
+    const hay = (String(x.title || '') + ' ' + (x.sku || '') + ' ' + (x.itemId || '')).toLowerCase(), hf = flat(hay);
+    return words.every(w => hay.includes(w) || (flat(w) && hf.includes(flat(w))));
+  });
+}
+
+function msRender(keep) {
+  if (!keep) window._msShown = 30;
+  const list = _msMatches(), all = window._msItems;
+  const nA = all.filter(x => x.status === 'active').length, nS = all.length - nA;
+  document.querySelectorAll('#ms-filter .ms-fbtn').forEach(b => { const n = b.dataset.f === 'all' ? all.length : b.dataset.f === 'active' ? nA : nS; b.textContent = b.dataset.f.charAt(0).toUpperCase() + b.dataset.f.slice(1) + (all.length ? ' ' + n : ''); });
+  const statusEl = document.getElementById('ms-status'), resultsEl = document.getElementById('ms-results');
+  statusEl.textContent = all.length ? (list.length + ' listing' + (list.length !== 1 ? 's' : '') + ' shown' + (window._msNote || '')) : (window._msBusy ? 'Loading your listings from eBay...' : 'No listings found.');
+  const money = v => v == null || isNaN(v) ? '' : '$' + Number(v).toFixed(2);
+  const day = t => { const d = t ? new Date(t) : null; return d && !isNaN(d) ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) : ''; };
+  const ago = t => { const d = t ? Math.floor((Date.now() - new Date(t).getTime()) / 86400000) : null; return d == null || isNaN(d) ? '' : d === 0 ? 'today' : d === 1 ? '1 day' : d + ' days'; };
+  resultsEl.innerHTML = list.slice(0, window._msShown).map(x => {
+    const ship = x.shipping == null ? '' : (Number(x.shipping) === 0 ? 'Free shipping' : '+ ' + money(x.shipping) + ' shipping');
+    const st = x.status === 'sold' ? '<span class="ms-st sold">Sold</span>' + (x.when ? 'on ' + day(x.when) : '') + (x.start ? ' · listed ' + day(x.start) : '')
+                                   : '<span class="ms-st active">Active</span>' + (x.when ? 'on eBay ' + ago(x.when) : '') + (x.qty > 1 ? ' · ' + x.qty + ' available' : '');
+    const img = x.image ? '<img loading="lazy" alt="" src="' + escHtml(String(x.image).replace(/\/s-l\d+\./i, '/s-l500.')) + '" onerror="this.onerror=null;this.src=\'' + escHtml(x.image) + '\'">' : 'No photo';
+    return '<div class="ms-card" data-id="' + escHtml(x.itemId) + '" data-status="' + x.status + '" title="Use this listing to fill the form">' +
+      '<div class="ms-img">' + img + '</div><div class="ms-body">' +
+      '<div class="ms-title">' + escHtml(x.title || '') + '</div>' +
+      '<div class="ms-price">' + money(x.price) + (ship ? '<small>' + ship + '</small>' : '') + '</div>' +
+      '<div class="ms-sub">' + st + '</div>' +
+      (x.sku ? '<div class="ms-sku"><small>SKU</small>' + escHtml(x.sku) + '</div>' : '') +
+      '<div class="ms-chk"><button type="button" data-chk="0">Check Active</button><button type="button" data-chk="1">Check Sold</button></div>' +
+      '</div></div>';
+  }).join('') || (all.length ? '<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">Nothing matches.</div>' : '');
+  resultsEl.querySelectorAll('.ms-card').forEach(card => {
+    const x = list.find(i => String(i.itemId) === card.dataset.id && i.status === card.dataset.status);
+    card.onclick = e => { const b = e.target.closest('button[data-chk]'); if (b) { e.stopPropagation(); msCheck(card.dataset.id, b.dataset.chk === '1'); return; } pickMyStoreListing(x); };
+    const im = card.querySelector('.ms-img img'); if (im && typeof _enableListingZoom === 'function') _enableListingZoom(im, x);
+  });
+  document.getElementById('ms-more').style.display = list.length > window._msShown ? 'inline-block' : 'none';
+  _msSkuFill(list.slice(0, window._msShown));
+}
+function msMore() { window._msShown += 30; msRender(true); }
+
+// eBay's live list has no SKUs, so the ones on screen are looked up (the same lookup the Active page uses)
+async function _msSkuFill(rows) {
+  window._msSkuTried = window._msSkuTried || {};
+  const need = rows.filter(x => !x.sku && !window._msSkuTried[x.itemId]).map(x => String(x.itemId));
+  if (!need.length || window._msSkuBusy) return;
+  window._msSkuBusy = true; let changed = false;
+  try {
+    for (let k = 0; k < need.length; k += 40) {
+      const chunk = need.slice(k, k + 40); chunk.forEach(id => window._msSkuTried[id] = 1);
+      const r = await fetch('/api/items/thumbs?ids=' + chunk.join(',')); const d = r.ok ? await r.json().catch(() => null) : null;
+      if (!d || !d.skus) break;
+      window._msItems.forEach(x => { if (!x.sku && d.skus[x.itemId]) { x.sku = d.skus[x.itemId]; changed = true; } });
     }
+  } catch (e) { /* SKUs are a nice-to-have */ } finally { window._msSkuBusy = false; }
+  if (changed) msRender(true);
+}
 
-    const items = data.items || [];
-    statusEl.textContent = items.length + ' listing' + (items.length !== 1 ? 's' : '') + ' found in your store';
-
-    if (!items.length) {
-      resultsEl.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">No listings found matching "' + query + '"</div>';
-      return;
-    }
-
-    items.forEach(item => {
-      const card = document.createElement('div');
-      card.style.cssText = 'display:flex;gap:12px;background:var(--surface);border:2px solid var(--border);border-radius:6px;cursor:pointer;overflow:hidden;transition:border-color 0.15s;padding:10px;align-items:flex-start;';
-      card.onmouseover = () => card.style.borderColor = 'var(--accent)';
-      card.onmouseout  = () => card.style.borderColor = 'var(--border)';
-      card.onclick = () => pickMyStoreListing(item);
-
-      const imgWrap = document.createElement('div');
-      imgWrap.style.cssText = 'flex-shrink:0;width:100px;height:100px;background:var(--surface2);border-radius:4px;overflow:hidden;';
-      if (item.image) {
-        const img = document.createElement('img');
-        img.src = item.image;
-        img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
-        img.onerror = () => { imgWrap.style.background = 'var(--surface2)'; };
-        _enableListingZoom(img, item);   // v271
-        imgWrap.appendChild(img);
-      }
-
-      const info = document.createElement('div');
-      info.style.cssText = 'flex:1;min-width:0;';
-
-      const titleEl2 = document.createElement('div');
-      titleEl2.style.cssText = 'font-size:13px;line-height:1.45;color:var(--text);margin-bottom:6px;';
-      titleEl2.textContent = item.title || '';
-
-      const priceEl = document.createElement('div');
-      priceEl.style.cssText = 'font-size:15px;font-weight:700;color:var(--accent);';
-      priceEl.textContent = item.price ? '$' + parseFloat(item.price).toFixed(2) : '';
-
-      const shipEl = document.createElement('div');
-      shipEl.style.cssText = 'font-size:11px;color:var(--muted);margin-top:3px;';
-      const sv = item.shipping;
-      if (sv === 'Free' || parseFloat(sv) === 0) {
-        shipEl.textContent = 'Original shipping: Free';
-        shipEl.style.color = '#4caf50';
-      } else if (sv !== null && sv !== undefined) {
-        shipEl.textContent = 'Original shipping: $' + parseFloat(sv).toFixed(2);
-      } else {
-        shipEl.textContent = 'Original shipping: —';
-      }
-
-      const catEl = document.createElement('div');
-      catEl.style.cssText = 'font-size:10px;color:var(--muted);margin-top:3px;';
-      catEl.textContent = item.categoryName ? item.categoryName : '';
-
-      info.appendChild(titleEl2);
-      info.appendChild(priceEl);
-      info.appendChild(shipEl);
-      info.appendChild(catEl);
-      card.appendChild(imgWrap);
-      card.appendChild(info);
-      resultsEl.appendChild(card);
+// Check Active / Check Sold - the same as on the Active page: Claude reads the title for the part number
+// (or year make model + part name), then the listing's item specifics, then the plain title; opens eBay in the shared tab
+  function _msClean(t) { return String(t || '').replace(/[\u{1F000}-\u{1FFFF}\u{2190}-\u{2BFF}\u{FE00}-\u{FE0F}‍]/gu, ' ').replace(/[^\w\s\-\/.]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  // v391: years and year ranges (2017, 2017-2021, 2017 - 2021, 2017–2021) are never a part number
+  function _msIsYears(v) { if (/^\d\d\s*(?:-|–|—|\/)\s*\d\d$/.test(String(v).trim())) return true; if (/^(?:19|20)\d\d\s*(?:-|–|—|\/)\s*\d\d$/.test(String(v).trim())) return true; return /^(?:(?:19|20)\d\d(?:\s*(?:-|–|—|\/|,|to|thru)\s*|\s+|$))+$/i.test(String(v).trim()); }
+  // v396: several candidates -> prefer one with no dashes/spaces (the longest such), else the first
+  function _msPickPN(c) { const plain = c.filter(v => !/[\s\-]/.test(v)); if (plain.length) return plain.reduce((a, b) => b.length > a.length ? b : a); return c[0] || ''; }
+  function _msPN(title) {
+    const toks = _msClean(title).split(/\s+/).map(t => t.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '')).filter(Boolean);
+    const cands = [];
+    toks.forEach(t => {
+      if (t.length < 5 || (t.match(/\d/g) || []).length < 4) return;   // v392: needs 4+ digits so models like RX400h aren't taken for a part number
+      if (_msIsYears(t)) return;
+      if (/^\d{4}$/.test(t)) return;
+      cands.push(t);
     });
-
-  } catch(e) {
-    statusEl.textContent = '⚠ Error: ' + e.message;
+    return _msPickPN(cands);
   }
+async function msCheck(id, sold) {
+    const x = (window._msItems || []).find(i => String(i.itemId) === String(id)); if (!x) return;
+    const mk = q => 'https://www.ebay.com/sch/i.html?_nkw=' + encodeURIComponent(q) + (sold ? '&LH_Sold=1&LH_Complete=1' : '') + '&LH_ItemCondition=3000&_ipg=60';
+    // open the shared tab now (inside the click, so it isn't blocked), then point it at the right search
+    let w = null; try { w = window.open('', 'partslister-sold'); } catch (e) {}
+    if (!w) { alert('The eBay tab was blocked — allow pop-ups for this site.'); return; }
+    try { w.document.title = 'Reading the title…'; w.document.body.innerHTML = '<p style="font:16px Arial;margin:30px">Reading your listing title…</p>'; } catch (e) {}
+    // v445: Claude reads the title (same reader the Relaunch uses): part number, or year make model + part name
+    let pj = null;
+    try {
+      const pr = await fetch('/api/parse-title', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: x.title }) });
+      const j = await pr.json().catch(() => ({}));
+      if (pr.ok && (j.partNumber || j.make || j.part)) pj = j;
+    } catch (e) { /* the older reader below */ }
+    let q = '';
+    if (pj && pj.partNumber) { const c = _msClean(pj.partNumber).replace(/\s+/g, ' ').trim(); if (c && !_msIsYears(c)) q = c; }
+    if (!pj && !q) q = _msPN(x.title);   // Claude not available (no key / error): the older title reader
+    if (!q) {
+      try { w.document.title = 'Looking up part number…'; w.document.body.innerHTML = '<p style="font:16px Arial;margin:30px">Looking up the part number on your listing…</p>'; } catch (e) {}
+      try {
+        const r = await fetch('/api/active/item/' + encodeURIComponent(id));
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.specifics) {
+          const want = ['manufacturer part number', 'interchange part number', 'oe/oem part number', 'part number', 'oem part number'];
+          for (const nm of want) { const f = j.specifics.find(sp => String(sp.name).toLowerCase() === nm && sp.value && !/^(does not apply|n\/a|unknown)$/i.test(String(sp.value).trim())); if (f) { const pv = _msPickPN(String(f.value).split(/\s+\/\s+|[,;|\n]/).map(z => z.trim()).filter(z => z.length >= 4 && /\d/.test(z) && !_msIsYears(z))); if (pv) { q = pv; break; } } }
+        }
+      } catch (e) {}
+    }
+    if (!q && pj && pj.make && pj.part) q = [pj.yearFrom, pj.make, pj.model, pj.part].filter(Boolean).join(' ');   // no part number anywhere: year make model + part name
+    if (!q) q = _msClean(x.title);   // last resort = the plain title (emoji stripped)
+    try { w.location.href = mk(q); w.focus(); } catch (e) {}
 }
 
 function pickMyStoreListing(item) {
