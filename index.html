@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v652</title>
+<title>QPUD Lister v653</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -555,11 +555,13 @@
     position: fixed;
     inset: 0;
     background: rgba(0,0,0,0.75);
-    z-index: 200;
+    z-index: 950;   /* v653: above the sticky header (300), so its buttons no longer show through Settings */
     align-items: center;
     justify-content: center;
+    overscroll-behavior: contain;
   }
   .modal-overlay.open { display: flex; }
+  body:has(.modal-overlay.open) { overflow: hidden; }   /* v653: the page behind Settings does not scroll */
   .modal {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -568,6 +570,7 @@
     max-width: 95vw;
     max-height: 90vh;
     overflow-y: auto;
+    overscroll-behavior: contain;   /* v653: scrolling hard to the end of Settings does not carry on into the page */
   }
   .modal-header {
     display: flex;
@@ -767,7 +770,7 @@
     right: 0;
     width: calc(100% - 380px);
     background: rgba(0,0,0,0.82);
-    z-index: 300;
+    z-index: 960;   /* v653: still above Settings */
     align-items: center;
     justify-content: center;
     cursor: zoom-out;
@@ -1013,7 +1016,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v652</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v653</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -1409,14 +1412,6 @@ body.dev-mode #scan-btn{padding:0 10px!important}
         <div id="variant-tag" style="display:none;font-size:11px;color:var(--muted);margin-top:4px;"></div>
         <div id="fitment-tag" style="display:none;font-size:12px;color:var(--muted);margin-top:6px;"></div>   <!-- v531 -->
       </div>
-      <!-- v609: condition notes under the title (eBay shows them as Seller notes); words past what the search feed shows turn yellow -->
-      <div class="field" style="margin-bottom:10px;">
-        <label style="display:flex;align-items:center;justify-content:space-between;">Condition Notes <span id="cn-count" style="font-size:11px;color:var(--muted);">0 / 80</span></label>
-        <div style="position:relative;">
-          <textarea id="condition-notes" rows="1" maxlength="1000" placeholder="Seller notes, e.g. Tested, works. Light scratches." oninput="this.value=this.value.replace(/[\r\n]+/g,' ');cnRender()" onkeydown="if(event.key==='Enter')event.preventDefault()" style="font-size:12px;resize:none;overflow:hidden;line-height:1.5;"></textarea>
-        </div>
-      </div>
-
       <!-- Row 1: Price + Part Number + SKU/BIN -->
       <div class="form-grid three" style="margin-bottom:10px;grid-template-columns:1fr 1.35fr 0.7fr;">   <!-- v431: SKU / BIN a little narrower -->
         <div class="field">
@@ -1458,7 +1453,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
           <select id="condition" style="width:90px;font-size:12px;padding:5px 6px;flex-shrink:0;">
             <option value="New">New</option>   <!-- v645 -->
             <option value="Used" selected>Used</option>
-            <option value="For Parts">For Parts / Not Working</option>
+            <option value="For Parts">For Parts</option>   <!-- v653: shorter, fits the box -->
           </select>
         </div>
       </div>
@@ -1528,6 +1523,14 @@ body.dev-mode #scan-btn{padding:0 10px!important}
         <select id="description-preset-select" onchange="applyDescriptionPreset(this.value)" style="display:none;">   <!-- v652: hidden; the buttons set it, drafts keep it -->
         </select>
         <textarea id="description-box" rows="3" style="resize:vertical;line-height:1.5;"></textarea>
+      </div>
+
+      <!-- v609: condition notes (eBay shows them as Seller notes); v653: under the description; words past what the search feed shows turn yellow -->
+      <div class="field" style="margin-bottom:10px;">
+        <label style="display:flex;align-items:center;justify-content:space-between;">Condition Notes <span id="cn-count" style="font-size:11px;color:var(--muted);">0 / 80</span></label>
+        <div style="position:relative;">
+          <textarea id="condition-notes" rows="1" maxlength="1000" placeholder="Seller notes, e.g. Tested, works. Light scratches." oninput="this.value=this.value.replace(/[\r\n]+/g,' ');cnRender()" onkeydown="if(event.key==='Enter')event.preventDefault()" style="font-size:12px;resize:none;overflow:hidden;line-height:1.5;"></textarea>
+        </div>
       </div>
 
       <!-- Interchange / Keywords -->
