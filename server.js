@@ -1,4 +1,5 @@
-// QPUD Lister server — v536
+// QPUD Lister server — v537
+// v537: /api/ebaybrowse with fullData sends eBay's real result count as total (it sent the number fetched, at most 50); a My Store / seller search still counts what it returns
 // v536: /api/fitment/check also sends each listing's item specifics (same eBay call, nothing extra), for Generate's "Specifics" test toggle and the title Pool
 // v535: /api/fitment/check also sends each listing's Manufacturer Part Number (same eBay call, nothing extra), for the listing part number under Part Number.
 // v534: /api/items/thumbs also sends when each listing started (and days from earlier relaunches), for "listed N days" on Orders.
@@ -1389,7 +1390,7 @@ app.post('/api/ebaybrowse', requireUser, express.json(), async (req, res) => {
         if (sellerFiltered.length === 0) return res.json({ items: [], total: 0, sellerFilterIgnored: true });
         items = sellerFiltered;
       }
-      return res.json({ items, total: items.length });
+      return res.json({ items, total: seller ? items.length : (browseData.total || items.length) });   // v537: eBay's real count, not the 50 fetched
     }
     const titles = (browseData.itemSummaries || [])
       .map(item => item.title || '')
