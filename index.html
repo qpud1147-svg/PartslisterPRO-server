@@ -42,7 +42,7 @@
   // refresh, overriding anything init does.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 </script>
-<title>QPUD Lister v655</title>
+<title>QPUD Lister v656</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v409: hover the green L to see exactly which listings (price + shipping) were averaged. -->
@@ -552,7 +552,9 @@
   /* v655: My Store cards - the Active page look, sized for the half-width panel */
   .ms-fbtn { font-family: 'Barlow Condensed', sans-serif; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; }
   .ms-fbtn.on { background: rgba(245,166,35,0.15); border-color: var(--accent); color: var(--text); }
-  .ms-card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px; display: flex; gap: 12px; align-items: stretch; cursor: pointer; transition: border-color 0.15s; }
+  .ms-card { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px; display: flex; gap: 12px; align-items: stretch; cursor: pointer; transition: border-color 0.15s; }
+  .ms-card .ms-st { position: absolute; top: 8px; right: 10px; margin: 0; }   /* v656: top right, like the Active page */
+  .ms-card .ms-title { padding-right: 70px; }
   .ms-card:hover { border-color: var(--accent); }
   .ms-img { flex: 0 0 96px; width: 96px; height: 96px; background: var(--surface2); border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; }
   .ms-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1035,7 +1037,7 @@ body.dev-mode #scan-btn{padding:0 10px!important}
     <!-- v302: logo goes to the dashboard -->
     <a href="/" title="Dashboard" style="text-decoration:none;color:inherit;">
       <div class="logo"><span>QPUD</span>LISTER</div>
-      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v655</span></div>
+      <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v656</span></div>
     </a>
     <div class="platform-badge" id="global-status" style="display:none;"><span id="global-status-icon"></span><span id="global-status-text"></span></div>
   </div>
@@ -6908,6 +6910,7 @@ function exportCSV() {
 // ─── RESET FORM ───────────────────────────────────────────────────────────────
 function resetForm(shippingOverride) {
   _ltReset();   // v549
+  window._storeQuery = null;   // v656
   window._cp = { items: [], sel: new Set() };   // v543: a new listing starts a fresh category Pick
   try { window._fitment = null; _fitRender(); } catch (e) { /* fine */ }   // v531
   window._pnStash = '';   // v442: a cleared page forgets the number kept aside by No Part Number mode
@@ -8439,6 +8442,7 @@ function _getEbayQuery() {
 // was built from. Switching between Part Number and No Part Number (or editing
 // the fields) used to leave View Sold / View Active pointing at the old query.
 function _cacheEbayQuery(q) {
+  window._storeQuery = null;   // v656: a new search replaces a My Store pick's words
   window._lastEbayQuery = q;
   window._lastEbayQueryMode = currentMode;
   window._lastEbayQueryBase = _getEbayQuery();
@@ -8446,6 +8450,8 @@ function _cacheEbayQuery(q) {
 
 function _ebayLinkQuery() {
   const fresh = _getEbayQuery();
+  const sq = window._storeQuery;   // v656: a My Store pick, while the part number / vehicle are as they were
+  if (sq && sq.mode === currentMode && sq.base === fresh) return sq.q;
   if (window._lastEbayQuery
       && window._lastEbayQueryMode === currentMode
       && window._lastEbayQueryBase === fresh) {
@@ -10349,11 +10355,12 @@ function msRender(keep) {
   const ago = t => { const d = t ? Math.floor((Date.now() - new Date(t).getTime()) / 86400000) : null; return d == null || isNaN(d) ? '' : d === 0 ? 'today' : d === 1 ? '1 day' : d + ' days'; };
   resultsEl.innerHTML = list.slice(0, window._msShown).map(x => {
     const ship = x.shipping == null ? '' : (Number(x.shipping) === 0 ? 'Free shipping' : '+ ' + money(x.shipping) + ' shipping');
-    const st = x.status === 'sold' ? '<span class="ms-st sold">Sold</span>' + (x.when ? 'on ' + day(x.when) : '') + (x.start ? ' · listed ' + day(x.start) : '')
-                                   : '<span class="ms-st active">Active</span>' + (x.when ? 'on eBay ' + ago(x.when) : '') + (x.qty > 1 ? ' · ' + x.qty + ' available' : '');
+    const badge = x.status === 'sold' ? '<span class="ms-st sold">Sold</span>' : '<span class="ms-st active">Active</span>';   // v656: top right of the card
+    const st = x.status === 'sold' ? (x.when ? 'Sold ' + day(x.when) : 'Sold') + (x.start ? ' · listed ' + day(x.start) : '')
+                                   : (x.when ? 'On eBay ' + ago(x.when) : '') + (x.qty > 1 ? ' · ' + x.qty + ' available' : '');
     const img = x.image ? '<img loading="lazy" alt="" src="' + escHtml(String(x.image).replace(/\/s-l\d+\./i, '/s-l500.')) + '" onerror="this.onerror=null;this.src=\'' + escHtml(x.image) + '\'">' : 'No photo';
     return '<div class="ms-card" data-id="' + escHtml(x.itemId) + '" data-status="' + x.status + '" title="Use this listing to fill the form">' +
-      '<div class="ms-img">' + img + '</div><div class="ms-body">' +
+      badge + '<div class="ms-img">' + img + '</div><div class="ms-body">' +
       '<div class="ms-title">' + escHtml(x.title || '') + '</div>' +
       '<div class="ms-price">' + money(x.price) + (ship ? '<small>' + ship + '</small>' : '') + '</div>' +
       '<div class="ms-sub">' + st + '</div>' +
@@ -10413,6 +10420,12 @@ async function msCheck(id, sold) {
     let w = null; try { w = window.open('', 'partslister-sold'); } catch (e) {}
     if (!w) { alert('The eBay tab was blocked — allow pop-ups for this site.'); return; }
     try { w.document.title = 'Reading the title…'; w.document.body.innerHTML = '<p style="font:16px Arial;margin:30px">Reading your listing title…</p>'; } catch (e) {}
+    const q = await _msSearchWords(x, msg => { try { w.document.title = msg; w.document.body.innerHTML = '<p style="font:16px Arial;margin:30px">' + msg + '</p>'; } catch (e) {} });
+    try { w.location.href = mk(q); w.focus(); } catch (e) {}
+}
+// v656: the search words for one of your listings (Check Active / Check Sold, and the top Sold / Active buttons after a My Store pick)
+async function _msSearchWords(x, step) {
+    const id = x.itemId;
     // v445: Claude reads the title (same reader the Relaunch uses): part number, or year make model + part name
     let pj = null;
     try {
@@ -10424,7 +10437,7 @@ async function msCheck(id, sold) {
     if (pj && pj.partNumber) { const c = _msClean(pj.partNumber).replace(/\s+/g, ' ').trim(); if (c && !_msIsYears(c)) q = c; }
     if (!pj && !q) q = _msPN(x.title);   // Claude not available (no key / error): the older title reader
     if (!q) {
-      try { w.document.title = 'Looking up part number…'; w.document.body.innerHTML = '<p style="font:16px Arial;margin:30px">Looking up the part number on your listing…</p>'; } catch (e) {}
+      if (step) step('Looking up the part number on your listing…');
       try {
         const r = await fetch('/api/active/item/' + encodeURIComponent(id));
         const j = await r.json().catch(() => ({}));
@@ -10436,19 +10449,24 @@ async function msCheck(id, sold) {
     }
     if (!q && pj && pj.make && pj.part) q = [pj.yearFrom, pj.make, pj.model, pj.part].filter(Boolean).join(' ');   // no part number anywhere: year make model + part name
     if (!q) q = _msClean(x.title);   // last resort = the plain title (emoji stripped)
-    try { w.location.href = mk(q); w.focus(); } catch (e) {}
+    return q;
 }
 
 function pickMyStoreListing(item) {
   closeMyStore();
+  window._storeQuery = null;
+  const _wordsP = (item && item.itemId) ? _msSearchWords(item).catch(() => '') : Promise.resolve('');   // v656: same words as Check Active / Check Sold
   // Flag that this listing came from the store — price already ends in .99, skip deduction
   window._priceFromStore = true;
-  pickSellSimilar(item).then(() => {
+  pickSellSimilar(item).then(async () => {
     // After crafting completes, carry over the original price as a starting point
     if (item.price) {
       const priceEl = document.getElementById('your-price');
       if (priceEl) priceEl.value = parseFloat(item.price).toFixed(2);
     }
+    // v656: the top Sold / Active buttons search what Check Sold / Check Active would, until the part number or vehicle changes
+    const q = await _wordsP;
+    if (q) { window._storeQuery = { q, mode: currentMode, base: _getEbayQuery() }; setEbayBtnsDisabled(false); }
   });
 }
 
