@@ -1,4 +1,5 @@
-// QPUD Lister server — v538
+// QPUD Lister server — v539
+// v539: RLNCH in the SKU marks a relaunched listing. GET /api/relaunch/sku-tag lists your live relaunched listings without it; POST adds it on eBay (Active > Manage)
 // v538: ended listings that a Swap ended (the older copy that was shipped) come marked swapped: Active > Ended and Find a part say Swapped
 // v537: /api/ebaybrowse with fullData sends eBay's real result count as total (it sent the number fetched, at most 50); a My Store / seller search still counts what it returns
 // v536: /api/fitment/check also sends each listing's item specifics (same eBay call, nothing extra), for Generate's "Specifics" test toggle and the title Pool
@@ -5225,6 +5226,53 @@ async function recordRelaunch(uid, oldId, newId, start, endedAlready) {
       [uid, newId, oldId, days + (prev.prior_days || 0), (tr.views || 0) + (prev.prior_views || 0), (tr.impressions || 0) + (prev.prior_impressions || 0)]);
   } catch (e) { console.error('[relaunch history]', oldId, '->', newId, e.message); }
 }
+// v539: RLNCH in the SKU marks a relaunched listing (before TRIAL, which stays the last word). Never twice; never past eBay's 50.
+function skuWithRelaunchTag(sku) {
+  const s = String(sku || '').trim();
+  if (/(^|\s)RLNCH(\s|$)/i.test(s)) return s;
+  const m = /^(.*?)(?:\s+(YOLO|TRIAL))?$/i.exec(s);
+  const t = ((m[1] + ' RLNCH').trim() + (m[2] ? ' ' + m[2] : '')).trim();
+  return t.length <= 50 ? t : null;
+}
+// your live listings that a relaunch made (the relaunch record) and whose SKU does not have RLNCH yet - nothing changes here
+app.get('/api/relaunch/sku-tag', requireUser, async (req, res) => {
+  try {
+    const uid = req.user.id;
+    const live = new Map((await fetchLiveList(uid, req.query.refresh === '1')).map(x => [String(x.itemId), x]));
+    const ids = [...new Set((await pool.query('SELECT item_id FROM listing_history WHERE user_id = $1', [uid])).rows.map(r => String(r.item_id)))].filter(id => live.has(id));
+    const items = []; let tagged = 0, i = 0;
+    async function worker() {
+      while (i < ids.length) {
+        const id = ids[i++]; let r = await getItemData(uid, id);
+        if (r.data && r.data.sku === undefined) { const f = await fetchItem(uid, id); if (f && f.data) r = f; }
+        const sku = (r.data && r.data.sku) || '', x = live.get(id);
+        if (/(^|\s)RLNCH(\s|$)/i.test(sku)) { tagged++; continue; }
+        items.push({ itemId: id, title: x.title || '', image: x.image || null, sku, newSku: skuWithRelaunchTag(sku) });
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    res.json({ items, tagged, relaunchedLive: ids.length });
+  } catch (e) { console.error('[sku-tag list]', e.message); res.status(502).json({ error: 'Could not list your relaunched listings: ' + e.message }); }
+});
+// adds RLNCH to these listings' SKUs on eBay (each SKU is read fresh first, so nothing is overwritten)
+app.post('/api/relaunch/sku-tag', requireUser, express.json({ limit: '50kb' }), async (req, res) => {
+  const uid = req.user.id, ids = [...new Set(((req.body || {}).ids || []).map(s => String(s).replace(/\D/g, '')).filter(s => s.length >= 6))].slice(0, 500);
+  if (!ids.length) return res.status(400).json({ error: 'No listings chosen' });
+  const results = [];
+  for (const id of ids) {
+    try {
+      const f = await fetchItem(uid, id);
+      if (!f || !f.data) throw new Error((f && f.error) || 'could not read the listing');
+      const sku = f.data.sku || '', next = skuWithRelaunchTag(sku);
+      if (next === sku) { results.push({ itemId: id, ok: true, sku, already: true }); continue; }
+      if (next == null) throw new Error('the SKU would be longer than eBay allows (50)');
+      await tradingCall(uid, 'ReviseFixedPriceItem', `<Item><ItemID>${id}</ItemID><SKU>${xmlEsc(next)}</SKU></Item>`, '100');
+      await pool.query(`UPDATE ebay_items SET data = jsonb_set(data, '{sku}', to_jsonb($3::text)) WHERE user_id = $1 AND item_id = $2 AND data IS NOT NULL`, [uid, id, next]).catch(() => {});
+      results.push({ itemId: id, ok: true, sku: next });
+    } catch (e) { results.push({ itemId: id, ok: false, error: e.message }); }
+  }
+  res.json({ results, done: results.filter(r => r.ok && !r.already).length, failed: results.filter(r => !r.ok).length });
+});
 app.post('/api/relaunch/link/:id', requireUser, async (req, res) => {   // v519: the old listing had already ended — just remember the link
   const id = String(req.params.id || '').replace(/\D/g, ''), newId = String(req.query.newId || '').replace(/\D/g, '');
   if (!id || !newId || id === newId) return res.status(400).json({ error: 'Missing item number' });

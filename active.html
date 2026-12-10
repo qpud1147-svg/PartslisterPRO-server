@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Active v440</title>
+<title>QPUD Lister Active v441</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v387: click a listing → your own eBay-style view (big photos with arrows, price, shipping, condition, item specifics, description); sharper list photos; shipping on the rows when eBay gives it. -->
@@ -152,7 +152,7 @@
   /* v435: one status label on every listing — outlined, so it reads apart from the filled shipping badges */
   .shipbadge.stl { background: transparent; border: 1px solid currentColor; padding: 1px 9px; }
   .shipbadge.stl.act { color: #3cc47c; } .shipbadge.stl.sold { color: #5aa0ff; } .shipbadge.stl.end { color: #9a9a9a; }
-  .shipbadge.stl.rel { color: #14b8a6; } .shipbadge.stl.retn { color: #f08a24; } .shipbadge.stl.swap { color: #c084fc; }   /* v440 */
+  .shipbadge.stl.rel { color: #14b8a6; } .shipbadge.stl.retn { color: #8a4fd8; } .shipbadge.stl.swap { color: #4aa3ff; }   /* v441: Swapped = the Orders page Swap blue, Returned = the Orders page Return purple (was orange, which is Refund there) */
   .ebl.st .ebl-body { padding-right: 90px; }
   @media (max-width: 600px) { .ebl.st .ebl-body { padding-right: 0; } .ebl.st .shipbadges { position: static; order: 9; width: 100%; justify-content: flex-start; } }
   .shipbadge.can { color: #fff; background: #6b6b6b; }
@@ -288,7 +288,7 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v440</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v441</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
     <a href="/">Home</a>
@@ -314,6 +314,7 @@
   <!-- <div class="page-title">Active listings</div>   v318 -->
   <div class="title-row"><div class="page-title">Active listings</div>
     <button type="button" class="sample-badge" id="l-badge" onclick="refreshListings()">eBay</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="manage-btn" onclick="manageOpen()" style="margin-left:auto" title="Tools for your listings">Manage</button>   <!-- v441 -->
 </div>   <!-- v384: the Drafts link moved into the bar below -->
   <div class="seg" role="group" aria-label="View" id="seg-view">
     <button type="button" id="seg-active" aria-pressed="true" onclick="setView('active')">Active</button>
@@ -422,6 +423,7 @@
     <div id="fl-list"></div>
   </div>
   <div id="fl-ov" class="ld-ov" hidden onclick="if(event.target===this)flagClose()"><div class="ld" style="max-width:420px" id="fl-box"></div></div>
+  <div id="mg-ov" class="ld-ov" hidden onclick="if(event.target===this)manageClose()"><div class="ld" style="max-width:640px" id="mg-box"></div></div>   <!-- v441: Manage -->
   <div id="view-find" hidden>   <!-- v435: one search across everything -->
     <div class="ll-bar" style="margin-top:8px">
       <input type="search" id="fd-q" placeholder="SKU, part number, words from the title, or item number" oninput="fdSearch()">
@@ -1230,6 +1232,50 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
         if (!r.ok) throw 0; flagClose(); flLoad();
       } catch (e) { g('fl-save').disabled = false; alert('Could not save the flag — try again.'); }
     };
+  };
+  // v441: MANAGE - tools for your listings. First tool: put RLNCH in the SKU of listings you relaunched before the Listing Tool did it
+  // (from the relaunch record). It shows the list first; nothing changes on eBay until you press the button.
+  window.manageClose = function () { g('mg-ov').hidden = true; };
+  window.manageOpen = function () {
+    g('mg-box').innerHTML = '<button class="ld-x" onclick="manageClose()" title="Close">×</button><div class="ld-title" style="font-size:16px;padding-right:30px">Manage</div>' +
+      '<div class="ld-row" style="margin:10px 0 4px"><b>Mark relaunched listings</b></div>' +
+      '<div class="ld-row" style="opacity:.8;margin-bottom:10px">New relaunches get RLNCH in the SKU. This adds it to the live listings you relaunched before that, so you can tell them apart in Seller Hub and on packing slips.</div>' +
+      '<div id="mg-rl"><button class="btn btn-sm" style="background:var(--accent);color:#000" onclick="mgRlFind()">Find them</button></div>';
+    g('mg-ov').hidden = false;
+  };
+  let mgRl = [];
+  window.mgRlFind = async function () {
+    const box = g('mg-rl'); box.innerHTML = '<div class="ld-row">Checking your relaunched listings with eBay…</div>';
+    try {
+      const r = await fetch('/api/relaunch/sku-tag'); const j = await r.json().catch(() => ({}));
+      if (r.status === 404) throw new Error('The server is out of date — upload the newest server.js to Railway.');
+      if (!r.ok) throw new Error(j.error || ('server ' + r.status));
+      mgRl = j.items || [];
+      const head = '<div class="ld-row" style="margin-bottom:8px">' + (j.relaunchedLive || 0) + ' live relaunched listing' + (j.relaunchedLive === 1 ? '' : 's') + ' · ' + (j.tagged || 0) + ' already have RLNCH · <b>' + mgRl.length + '</b> without it</div>';
+      if (!mgRl.length) { box.innerHTML = head + '<div class="ld-row">Nothing to do.</div>'; return; }
+      box.innerHTML = head + '<label class="ld-row" style="display:block;margin-bottom:6px;cursor:pointer"><input type="checkbox" id="mg-all" checked onchange="document.querySelectorAll(\'.mg-pick\').forEach(c => { if (!c.disabled) c.checked = this.checked; })"> All</label>' +
+        '<div style="max-height:46vh;overflow-y:auto;border:1px solid var(--border);border-radius:6px">' + mgRl.map(x => '<label style="display:flex;gap:10px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--border);cursor:pointer">' +
+          '<input type="checkbox" class="mg-pick" value="' + esc(x.itemId) + '"' + (x.newSku == null ? ' disabled' : ' checked') + '>' +
+          '<span style="flex:1;min-width:0"><span style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(x.title || x.itemId) + '</span>' +
+          '<span style="font-size:12px;opacity:.85">' + (x.sku ? esc(x.sku) : '<i>no SKU</i>') + ' → ' + (x.newSku == null ? '<span style="color:#ff6b66">too long for eBay\'s 50 characters, left as is</span>' : '<b>' + esc(x.newSku) + '</b>') + '</span></span></label>').join('') + '</div>' +
+        '<div style="margin-top:10px"><button class="btn btn-sm" style="background:var(--accent);color:#000" id="mg-go" onclick="mgRlGo()">Add RLNCH on eBay</button> <span class="ld-row" id="mg-msg" style="display:inline"></span></div>';
+    } catch (e) { box.innerHTML = '<div class="ld-row" style="color:#ff6b66">' + esc(e.message || 'Could not check') + '</div>'; }
+  };
+  window.mgRlGo = async function () {
+    const ids = [...document.querySelectorAll('.mg-pick:checked')].map(c => c.value);
+    if (!ids.length) { g('mg-msg').textContent = 'Nothing ticked.'; return; }
+    if (!confirm('Change the SKU of ' + ids.length + ' live listing' + (ids.length === 1 ? '' : 's') + ' on eBay to add RLNCH?')) return;
+    g('mg-go').disabled = true; g('mg-msg').textContent = ' Updating ' + ids.length + ' on eBay…';
+    try {
+      const r = await fetch('/api/relaunch/sku-tag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }); const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || ('server ' + r.status));
+      const ok = (j.results || []).filter(x => x.ok), bad = (j.results || []).filter(x => !x.ok);
+      ok.forEach(x => { const it = llAll.find(i => String(i.itemId) === String(x.itemId)); if (it) it.sku = x.sku; });   // the new SKUs show at once
+      if (ok.length) { try { LIVE_DB.put({ at: Date.now(), fullAt: Date.now(), items: llAll }); } catch (e) { /* fine */ } window.llRender(true); }
+      g('mg-rl').innerHTML = '<div class="ld-row"><b>' + (j.done || 0) + '</b> updated on eBay' + (bad.length ? ' · <span style="color:#ff6b66">' + bad.length + ' not changed</span>' : '') + '.</div>' +
+        bad.map(x => '<div class="ld-row" style="font-size:12px;color:#ff6b66">' + esc(x.itemId) + ': ' + esc(x.error || 'not changed') + '</div>').join('') +
+        '<div style="margin-top:10px"><button class="btn btn-secondary btn-sm" onclick="mgRlFind()">Check again</button></div>';
+    } catch (e) { g('mg-go').disabled = false; g('mg-msg').textContent = ' ' + (e.message || 'Could not update'); }
   };
   // v519: views / impressions per listing (eBay traffic report, kept on the server) + what a relaunched listing carried over
   fetch('/api/active/stats').then(r => r.ok ? r.json() : null).then(d => { if (d) { window.__llStats = d; if (llAll.length) window.llRender(true); if (enAll.length) histRender('ended'); } }).catch(() => {});   // v439: + Ended learns which were relaunched
