@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Active v437</title>
+<title>QPUD Lister Active v439</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v387: click a listing → your own eBay-style view (big photos with arrows, price, shipping, condition, item specifics, description); sharper list photos; shipping on the rows when eBay gives it. -->
@@ -288,7 +288,7 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v437</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v439</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
     <a href="/">Home</a>
@@ -426,7 +426,7 @@
     <div class="ll-bar" style="margin-top:8px">
       <input type="search" id="fd-q" placeholder="SKU, part number, words from the title, or item number" oninput="fdSearch()">
     </div>
-    <div class="dr-note" id="fd-note">Searches your active, sold, ended, relisted and returned listings, and every order on record.</div>
+    <div class="dr-note" id="fd-note">Searches your active, sold, ended, relaunched and returned listings, and every order on record.</div>
     <div class="error-box" id="fd-error" style="display:none"></div>
     <div id="fd-list"></div>
   </div>
@@ -895,7 +895,7 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
     { const S = window.__llStats; if (S && llAll.length) g('ll-note').textContent += S.needScope ? ' · views need one more eBay permission: ⚙ Settings → Admin → Reconnect eBay' : !S.through ? ' · views and impressions are being collected from eBay (first time takes a day or two)' : !S.ready ? ' · views still being filled in (counted up to ' + S.through + ')' : ' · views up to ' + S.through; }   // v519
     g('ll-list').innerHTML = a.slice(0, llShown).map((x, ix) => {
       const n = x.start ? Math.floor((Date.now() - new Date(x.start).getTime()) / 86400000) : null;
-      return '<div class="ebl ll st">' + (() => { const fg = flAll.find(f => f.itemId === x.itemId); return fg ? stLabel('act').replace('<span class="shipbadges">', '<span class="shipbadges has-flag">').replace(/<\/span>$/, '<span class="ebl-flag" title="Flagged">\u2691 ' + esc(FLAG_WHY[fg.reason] || 'Flagged') + '</span></span>') : stLabel('act'); })() + '<span class="ebl-n">' + (ix + 1) + '</span>' + photo(x) + '<div class="ebl-body"><div class="ebl-title"><a href="#" onclick="openListing(\'' + esc(x.itemId) + '\');return false">' + esc(x.title) + '</a>' + (/(^|\s)(YOLO|TRIAL)$/i.test(x.sku || '') ? '<span class="ebl-tag">TRIAL</span>' : '') + '</div>' +
+      return '<div class="ebl ll st" data-id="' + esc(x.itemId) + '">' + (() => { const fg = flAll.find(f => f.itemId === x.itemId); return fg ? stLabel('act').replace('<span class="shipbadges">', '<span class="shipbadges has-flag">').replace(/<\/span>$/, '<span class="ebl-flag" title="Flagged">\u2691 ' + esc(FLAG_WHY[fg.reason] || 'Flagged') + '</span></span>') : stLabel('act'); })() + '<span class="ebl-n">' + (ix + 1) + '</span>' + photo(x) + '<div class="ebl-body"><div class="ebl-title"><a href="#" onclick="openListing(\'' + esc(x.itemId) + '\');return false">' + esc(x.title) + '</a>' + (/(^|\s)(YOLO|TRIAL)$/i.test(x.sku || '') ? '<span class="ebl-tag">TRIAL</span>' : '') + '</div>' +
         '<div class="ebl-price">' + money(x.price) + (x.shipping != null ? '<small>' + (x.shipping === 0 ? 'Free shipping' : '+ ' + money(x.shipping) + ' shipping') + '</small>' : '') + (x.qty > 1 ? '<small>' + x.qty + ' available</small>' : '') + '</div>' +
         '<div class="ebl-sub">' + statLine(x, n) + '</div>' +
         (x.sku ? '<div class="ebl-sku-l"><small>SKU</small>' + esc(x.sku) + '</div>' : '<div class="ebl-sub" style="opacity:.55">No SKU</div>') +
@@ -1122,14 +1122,14 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
   let histShown = { sold: 50, ended: 50 };
   window.histMore = function (kind) { histShown[kind] += 50; histRender(kind); };
   // v435: STATUS LABELS + FIND A PART
-  const ST = { act: 'Active', sold: 'Sold', end: 'Ended', rel: 'Relisted', retn: 'Returned' };
+  const ST = { act: 'Active', sold: 'Sold', end: 'Ended', rel: 'Relaunched', retn: 'Returned' };   // v439: Relaunched (was Relisted)
   const stLabel = k => '<span class="shipbadges"><span class="shipbadge stl ' + k + '">' + ST[k] + '</span></span>';
   const withSold = h => h ? h.replace('<span class="shipbadges">', '<span class="shipbadges"><span class="shipbadge stl sold">Sold</span>') : stLabel('sold');
   let fdTimer = null, fdSeq = 0, fdItems = [];
   window.fdSearch = function () {
     clearTimeout(fdTimer);
     const q = g('fd-q').value.trim();
-    if (q.replace(/\s/g, '').length < 2) { g('fd-list').innerHTML = ''; g('fd-note').textContent = 'Searches your active, sold, ended, relisted and returned listings, and every order on record.'; return; }
+    if (q.replace(/\s/g, '').length < 2) { g('fd-list').innerHTML = ''; g('fd-note').textContent = 'Searches your active, sold, ended, relaunched and returned listings, and every order on record.'; return; }
     fdTimer = setTimeout(async () => {
       const my = ++fdSeq; g('fd-error').style.display = 'none'; g('fd-note').textContent = 'Searching everything…';
       try {
@@ -1162,6 +1162,8 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
     need.forEach(x => { const u = d.thumbs[x.itemId], s2 = d.skus && d.skus[x.itemId]; if (u && !x.image) { x.image = u; ch = true; } if (s2 && !x.sku) { x.sku = s2; ch = true; } });
     if (ch) fdRender(null);
   }
+  // v439: old item numbers of listings you relaunched (from the relaunch record the page already loads)
+  const relaunchedOld = () => { const R = (window.__llStats && window.__llStats.relaunch) || {}; return new Set(Object.values(R).map(r => String(r && r.oldId))); };
   function histRender(kind) {
     const sold = kind === 'sold', a = sold ? soAll : enAll, P = sold ? 'so' : 'en';
     const total = sold ? a.reduce((s, x) => s + x.price * (x.qty || 1), 0) : 0;
@@ -1169,7 +1171,7 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
     if (sold) setTimeout(soLoadReturns, 0);   // v420
     g(P + '-list').innerHTML = a.slice(0, histShown[kind]).map((x, ix) => {
       const ran = daysBetween(x.start, sold ? x.soldAt : x.endedAt);
-      return '<div class="ebl ll' + (sold ? '' : ' st') + '"><span class="ebl-n">' + (ix + 1) + '</span>' + (sold ? withSold(shipBadgeHTML(x.order, x.order && soRet[x.order.id])) : stLabel(x.relisted ? 'rel' : 'end')) + photo(x) + '<div class="ebl-body"' + (sold ? ' style="padding-right:200px"' : '') + '><div class="ebl-title"><a href="#" onclick="openListing(\'' + esc(x.itemId) + '\');return false">' + esc(x.title || ('Item ' + x.itemId)) + '</a></div>' +
+      return '<div class="ebl ll' + (sold ? '' : ' st') + '"><span class="ebl-n">' + (ix + 1) + '</span>' + (sold ? withSold(shipBadgeHTML(x.order, x.order && soRet[x.order.id])) : stLabel((x.relisted || relaunchedOld().has(String(x.itemId))) ? 'rel' : 'end')) + photo(x) + '<div class="ebl-body"' + (sold ? ' style="padding-right:200px"' : '') + '><div class="ebl-title"><a href="#" onclick="openListing(\'' + esc(x.itemId) + '\');return false">' + esc(x.title || ('Item ' + x.itemId)) + '</a></div>' +
         '<div class="ebl-price">' + (sold ? '<span class="yo-g">' + money(x.price) + '</span>' : money(x.price)) + (sold && x.qty > 1 ? '<small>' + x.qty + ' sold</small>' : '') + '</div>' + (sold && x.shipping != null ? '<div class="ebl-ship">' + (x.shipping === 0 ? 'Free shipping' : '+' + money(x.shipping) + ' shipping') + '</div>' : '') +
         '<div class="ebl-sub">' + (sold ? 'Sold <b>' + esc(dstr(x.soldAt)) + '</b>' : 'Ended <b>' + esc(dstr(x.endedAt)) + '</b>') + (ran != null ? ' · ran <b>' + ran + (ran === 1 ? ' day' : ' days') + '</b>' : '') + '</div>' +
         (x.sku ? '<div class="ebl-sku-l"><small>SKU</small>' + esc(x.sku) + '</div>' : '<div class="ebl-sub" style="opacity:.55">No SKU</div>') + (sold && x.swap ? swapTagHTML(x.swap) : '') + chkBtns(x) + '</div></div>';   // v414
@@ -1230,7 +1232,7 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
     };
   };
   // v519: views / impressions per listing (eBay traffic report, kept on the server) + what a relaunched listing carried over
-  fetch('/api/active/stats').then(r => r.ok ? r.json() : null).then(d => { if (d) { window.__llStats = d; if (llAll.length) window.llRender(true); } }).catch(() => {});
+  fetch('/api/active/stats').then(r => r.ok ? r.json() : null).then(d => { if (d) { window.__llStats = d; if (llAll.length) window.llRender(true); if (enAll.length) histRender('ended'); } }).catch(() => {});   // v439: + Ended learns which were relaunched
   fetch('/api/flags').then(r => r.ok ? r.json() : null).then(d => { if (d) { flAll = d.items || []; g('flag-n').textContent = flAll.length ? flAll.length : ''; if (llAll.length) window.llRender(true); } }).catch(() => {});
   window.setView = function (v) {
     const dr = v === 'drafts', yo = v === 'yolo', so = v === 'sold', en = v === 'ended', fl = v === 'flagged', fd = v === 'find', other = dr || yo || so || en || fl || fd;
@@ -1247,24 +1249,49 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
     if (en) histLoad('ended', false);
   };
   // v437: your spot on this page (tab, search, rows loaded, scroll) is kept when you leave; after a relaunch
-  // the Listing Tool comes back to /active?back=1 and you land where you were
+  // the Listing Tool comes back to /active?back=1 and you land where you were.
+  // v438: smooth - the list stays hidden until it is in place, the spot is pinned to the listings that were on screen
+  // (not a pixel count, so a row ending or being added above does not shift it), and it is pinned again inside each redraw, before the screen updates.
   window.addEventListener('pagehide', () => { try {
     const v = (/[?&]view=(\w+)/.exec(location.search) || [])[1] || 'active';
-    sessionStorage.setItem('plp_active_spot', JSON.stringify({ v, y: Math.round(window.scrollY), q: g('ll-q').value || '', shown: llShown, t: Date.now() }));
+    const anchors = [...document.querySelectorAll('#ll-list .ebl[data-id]')].map(el => ({ id: el.dataset.id, off: Math.round(el.getBoundingClientRect().top) })).filter(a => a.off > -150 && a.off < window.innerHeight).slice(0, 8);
+    sessionStorage.setItem('plp_active_spot', JSON.stringify({ v, y: Math.round(window.scrollY), anchors, q: g('ll-q').value || '', shown: llShown, t: Date.now() }));
   } catch (e) { /* fine */ } });
   const _back = /[?&]back=1\b/.test(location.search) ? (() => { try { const sp = JSON.parse(sessionStorage.getItem('plp_active_spot') || 'null'); return sp && Date.now() - sp.t < 6 * 3600 * 1000 ? sp : null; } catch (e) { return null; } })() : null;
   if (_back) {
+    try { history.scrollRestoration = 'manual'; } catch (e) { /* fine */ }
     if (_back.q) g('ll-q').value = _back.q;
     window.__llMinShown = _back.shown || 0;
     const clr = () => { window.__llMinShown = 0; };
     g('ll-q').addEventListener('input', clr, { once: true }); g('ll-sort').addEventListener('change', clr, { once: true });
     if (_back.v && _back.v !== 'active') window.setView(_back.v); else { try { history.replaceState(null, '', '/active'); } catch (e) { /* fine */ } }
-    // the list fills in over a second or two; keep returning to the spot until you scroll yourself
-    let moved = false; const stop = () => { moved = true; };
-    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev => window.addEventListener(ev, stop, { once: true, passive: true }));
-    const until = Date.now() + 8000;
-    const go = () => { if (moved) return; if (document.documentElement.scrollHeight >= _back.y + window.innerHeight - 5) window.scrollTo(0, _back.y); if (Date.now() < until) setTimeout(go, 250); };
-    setTimeout(go, 0);
+    const live = !_back.v || _back.v === 'active', area = g(live ? 'view-active' : 'view-' + _back.v);
+    let done = false; const until = Date.now() + 10000;
+    const show = () => { if (area) area.style.visibility = ''; };
+    const finish = () => { done = true; show(); };
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev => window.addEventListener(ev, finish, { once: true, passive: true }));
+    // put the page where it was: the first listing from before that is still here, at the same height on screen
+    const pin = () => {
+      if (done || Date.now() > until) { finish(); return false; }
+      for (const a of (_back.anchors || [])) {
+        const el = document.querySelector('#ll-list .ebl[data-id="' + a.id + '"]');
+        if (el) { window.scrollTo(0, Math.max(0, window.scrollY + el.getBoundingClientRect().top - a.off)); show(); return true; }
+      }
+      if (!live || !(_back.anchors || []).length) {   // other tabs, or nothing to pin to: the old scroll height once the page is tall enough
+        if (document.documentElement.scrollHeight >= _back.y + window.innerHeight - 5) { window.scrollTo(0, _back.y); show(); return true; }
+      }
+      return false;
+    };
+    if (area) area.style.visibility = 'hidden';
+    setTimeout(show, 2500);   // never hidden for long, even if nothing is found
+    if (live) {
+      const draw = window.llRender;
+      window.llRender = function (keep) { const r = draw.apply(this, arguments); if (!done) pin(); return r; };   // pinned in the same step as the redraw, so nothing jumps on screen
+    } else {
+      const tick = () => { if (done) return; if (pin()) { finish(); return; } if (Date.now() < until) setTimeout(tick, 200); };
+      setTimeout(tick, 0);
+    }
+    setTimeout(finish, 10000);
   }
   // the count on the bar, and ?view=drafts (from the Listing Tool's Drafts link)
   fetch('/api/drafts').then(r => r.ok ? r.json() : null).then(d => { if (d) g('drafts-n').textContent = d.drafts.length ? d.drafts.length : ''; }).catch(() => {});
