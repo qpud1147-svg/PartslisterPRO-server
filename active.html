@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Active v436</title>
+<title>QPUD Lister Active v437</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v387: click a listing → your own eBay-style view (big photos with arrows, price, shipping, condition, item specifics, description); sharper list photos; shipping on the rows when eBay gives it. -->
@@ -230,9 +230,11 @@
   .ebl-sku-l { font-size: 17px; font-weight: 700; color: var(--accent); letter-spacing: 0.3px; line-height: 1.2; word-break: break-word; }
   .ebl-sku-l small { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 1px; margin-right: 6px; text-transform: uppercase; }
   .ebl-flag { font-size: 12px; font-weight: 700; color: #ff6b66; margin-right: 10px; letter-spacing: .3px; }
-  /* v436: the flag (Trash it, ...) sits under the status label instead of behind it; it wraps inside the space the title leaves free */
-  .ebl.st .ebl-n .ebl-flag { position: absolute; top: 26px; right: 0; margin-right: 0; width: max-content; max-width: 86px; text-align: right; line-height: 1.25; }
-  @media (max-width: 600px) { .ebl.st .ebl-n .ebl-flag { position: static; max-width: none; margin-right: 10px; } }
+  /* v437: the flag (Trash it, ...) sits right under the status label, centred, in the same corner block */
+  .shipbadges.has-flag { flex-direction: column; align-items: center; flex-wrap: nowrap; gap: 3px; }
+  .shipbadges.has-flag .ebl-flag { margin-right: 0; max-width: 96px; text-align: center; line-height: 1.25; }
+  .ebl.st:has(.shipbadges.has-flag) .ebl-body { padding-right: 140px; }
+  @media (max-width: 600px) { .ebl.st:has(.shipbadges.has-flag) .ebl-body { padding-right: 0; } .shipbadges.has-flag { align-items: flex-start; } .shipbadges.has-flag .ebl-flag { max-width: none; text-align: left; } }
   .ebl-chk { display: flex; gap: 8px; margin-top: 8px; }
   .ebl-chk button { font-size: 12px; padding: 4px 10px; border-radius: 4px; border: 1px solid var(--border); background: transparent; color: var(--text, #ddd); cursor: pointer; }
   .ebl-chk button:hover { border-color: var(--accent); color: var(--accent); }
@@ -286,7 +288,7 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v436</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v437</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
     <a href="/">Home</a>
@@ -886,14 +888,14 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
     try { w.location.href = mk(q); w.focus(); } catch (e) {}
   };
   window.llRender = function (keep) {
-    if (!keep) llShown = LL_PAGE;
+    if (!keep) llShown = Math.max(LL_PAGE, window.__llMinShown || 0);   // v437: coming back from a relaunch keeps the rows you had loaded
     const a = llFiltered();
     g('ll-note').textContent = llAll.length ? (a.length === llAll.length ? llAll.length + ' live listings' : a.length + ' of ' + llAll.length + ' listings') : '';
     if (llStatus && llAll.length) g('ll-note').textContent += ' · ' + llStatus;   // v437
     { const S = window.__llStats; if (S && llAll.length) g('ll-note').textContent += S.needScope ? ' · views need one more eBay permission: ⚙ Settings → Admin → Reconnect eBay' : !S.through ? ' · views and impressions are being collected from eBay (first time takes a day or two)' : !S.ready ? ' · views still being filled in (counted up to ' + S.through + ')' : ' · views up to ' + S.through; }   // v519
     g('ll-list').innerHTML = a.slice(0, llShown).map((x, ix) => {
       const n = x.start ? Math.floor((Date.now() - new Date(x.start).getTime()) / 86400000) : null;
-      return '<div class="ebl ll st">' + stLabel('act') + '<span class="ebl-n">' + (() => { const fg = flAll.find(f => f.itemId === x.itemId); return fg ? '<span class="ebl-flag" title="Flagged">\u2691 ' + esc(FLAG_WHY[fg.reason] || 'Flagged') + '</span>' : ''; })() + (ix + 1) + '</span>' + photo(x) + '<div class="ebl-body"><div class="ebl-title"><a href="#" onclick="openListing(\'' + esc(x.itemId) + '\');return false">' + esc(x.title) + '</a>' + (/(^|\s)(YOLO|TRIAL)$/i.test(x.sku || '') ? '<span class="ebl-tag">TRIAL</span>' : '') + '</div>' +
+      return '<div class="ebl ll st">' + (() => { const fg = flAll.find(f => f.itemId === x.itemId); return fg ? stLabel('act').replace('<span class="shipbadges">', '<span class="shipbadges has-flag">').replace(/<\/span>$/, '<span class="ebl-flag" title="Flagged">\u2691 ' + esc(FLAG_WHY[fg.reason] || 'Flagged') + '</span></span>') : stLabel('act'); })() + '<span class="ebl-n">' + (ix + 1) + '</span>' + photo(x) + '<div class="ebl-body"><div class="ebl-title"><a href="#" onclick="openListing(\'' + esc(x.itemId) + '\');return false">' + esc(x.title) + '</a>' + (/(^|\s)(YOLO|TRIAL)$/i.test(x.sku || '') ? '<span class="ebl-tag">TRIAL</span>' : '') + '</div>' +
         '<div class="ebl-price">' + money(x.price) + (x.shipping != null ? '<small>' + (x.shipping === 0 ? 'Free shipping' : '+ ' + money(x.shipping) + ' shipping') + '</small>' : '') + (x.qty > 1 ? '<small>' + x.qty + ' available</small>' : '') + '</div>' +
         '<div class="ebl-sub">' + statLine(x, n) + '</div>' +
         (x.sku ? '<div class="ebl-sku-l"><small>SKU</small>' + esc(x.sku) + '</div>' : '<div class="ebl-sub" style="opacity:.55">No SKU</div>') +
@@ -1244,6 +1246,26 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
     if (so) histLoad('sold', false);
     if (en) histLoad('ended', false);
   };
+  // v437: your spot on this page (tab, search, rows loaded, scroll) is kept when you leave; after a relaunch
+  // the Listing Tool comes back to /active?back=1 and you land where you were
+  window.addEventListener('pagehide', () => { try {
+    const v = (/[?&]view=(\w+)/.exec(location.search) || [])[1] || 'active';
+    sessionStorage.setItem('plp_active_spot', JSON.stringify({ v, y: Math.round(window.scrollY), q: g('ll-q').value || '', shown: llShown, t: Date.now() }));
+  } catch (e) { /* fine */ } });
+  const _back = /[?&]back=1\b/.test(location.search) ? (() => { try { const sp = JSON.parse(sessionStorage.getItem('plp_active_spot') || 'null'); return sp && Date.now() - sp.t < 6 * 3600 * 1000 ? sp : null; } catch (e) { return null; } })() : null;
+  if (_back) {
+    if (_back.q) g('ll-q').value = _back.q;
+    window.__llMinShown = _back.shown || 0;
+    const clr = () => { window.__llMinShown = 0; };
+    g('ll-q').addEventListener('input', clr, { once: true }); g('ll-sort').addEventListener('change', clr, { once: true });
+    if (_back.v && _back.v !== 'active') window.setView(_back.v); else { try { history.replaceState(null, '', '/active'); } catch (e) { /* fine */ } }
+    // the list fills in over a second or two; keep returning to the spot until you scroll yourself
+    let moved = false; const stop = () => { moved = true; };
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev => window.addEventListener(ev, stop, { once: true, passive: true }));
+    const until = Date.now() + 8000;
+    const go = () => { if (moved) return; if (document.documentElement.scrollHeight >= _back.y + window.innerHeight - 5) window.scrollTo(0, _back.y); if (Date.now() < until) setTimeout(go, 250); };
+    setTimeout(go, 0);
+  }
   // the count on the bar, and ?view=drafts (from the Listing Tool's Drafts link)
   fetch('/api/drafts').then(r => r.ok ? r.json() : null).then(d => { if (d) g('drafts-n').textContent = d.drafts.length ? d.drafts.length : ''; }).catch(() => {});
   if (/[?&]view=drafts\b/.test(location.search)) window.setView('drafts');
