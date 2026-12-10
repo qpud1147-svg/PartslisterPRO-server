@@ -1,4 +1,5 @@
-// QPUD Lister server — v537
+// QPUD Lister server — v538
+// v538: ended listings that a Swap ended (the older copy that was shipped) come marked swapped: Active > Ended and Find a part say Swapped
 // v537: /api/ebaybrowse with fullData sends eBay's real result count as total (it sent the number fetched, at most 50); a My Store / seller search still counts what it returns
 // v536: /api/fitment/check also sends each listing's item specifics (same eBay call, nothing extra), for Generate's "Specifics" test toggle and the title Pool
 // v535: /api/fitment/check also sends each listing's Manufacturer Part Number (same eBay call, nothing extra), for the listing part number under Part Number.
@@ -5386,7 +5387,7 @@ app.get('/api/locate', requireUser, wrapAsync(async (req, res) => {
   const flat = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const hit = x => { const hay = (String(x.title || '') + ' ' + (x.sku || '') + ' ' + (x.itemId || '')).toLowerCase(), hf = flat(hay); return words.every(w => hay.includes(w) || (flat(w) && hf.includes(flat(w)))); };
   const uid = req.user.id, out = new Map(), notes = [];
-  const RANK = { active: 5, returned: 4, sold: 3, relisted: 2, ended: 1 };
+  const RANK = { active: 5, returned: 4, sold: 3, relisted: 2, swapped: 2, ended: 1 };   // v538: + swapped
   const put = (x, status, when) => {
     const id = String(x.itemId || ''); if (!id) return;
     const old = out.get(id);
@@ -5401,12 +5402,13 @@ app.get('/api/locate', requireUser, wrapAsync(async (req, res) => {
     fetchHistory(uid, 'sold').catch(e => { notes.push('sold: ' + e.message); return []; }),
     fetchHistory(uid, 'ended').catch(e => { notes.push('ended: ' + e.message); return []; })
   ]);
-  const returned = new Set(), relisted = new Set();
+  const returned = new Set(), relisted = new Set(), swapped = new Set();
   try { (await pool.query('SELECT item_id FROM ebay_return_log WHERE user_id = $1 AND item_id IS NOT NULL', [uid])).rows.forEach(r => returned.add(String(r.item_id))); } catch (e) { /* no table yet */ }
   try { (await pool.query('SELECT old_item_id FROM listing_history WHERE user_id = $1', [uid])).rows.forEach(r => relisted.add(String(r.old_item_id))); } catch (e) { /* no table yet */ }
+  try { (await pool.query('SELECT old_item FROM order_swaps WHERE user_id = $1', [uid])).rows.forEach(r => swapped.add(String(r.old_item))); } catch (e) { /* no table yet */ }   // v538
   live.filter(hit).forEach(x => put(x, 'active', x.start));
   sold.filter(hit).forEach(x => put(x, returned.has(String(x.itemId)) ? 'returned' : 'sold', x.soldAt));
-  ended.filter(hit).forEach(x => put(x, relisted.has(String(x.itemId)) ? 'relisted' : 'ended', x.endedAt));
+  ended.filter(hit).forEach(x => put(x, swapped.has(String(x.itemId)) ? 'swapped' : relisted.has(String(x.itemId)) ? 'relisted' : 'ended', x.endedAt));   // v538: + swapped
   try {   // every order on record, older than eBay's 60-day lists
     const like = '%' + words.sort((a, b) => b.length - a.length)[0].replace(/[%_\\]/g, '') + '%';
     const rows = (await pool.query(
@@ -5422,7 +5424,8 @@ app.get('/api/active/ended', requireUser, async (req, res) => {
   try {
     const items = await fetchHistory(req.user.id, 'ended', req.query.refresh === '1');
     let rel = new Set(); try { rel = new Set((await pool.query('SELECT old_item_id FROM listing_history WHERE user_id = $1', [req.user.id])).rows.map(r => String(r.old_item_id))); } catch (e) { /* no table yet */ }
-    res.json({ items: rel.size ? items.map(x => rel.has(String(x.itemId)) ? Object.assign({}, x, { relisted: true }) : x) : items });   // v533: Relisted label
+    let swp = new Set(); try { swp = new Set((await pool.query('SELECT old_item FROM order_swaps WHERE user_id = $1', [req.user.id])).rows.map(r => String(r.old_item))); } catch (e) { /* no table yet */ }   // v538
+    res.json({ items: (rel.size || swp.size) ? items.map(x => swp.has(String(x.itemId)) ? Object.assign({}, x, { swapped: true }) : rel.has(String(x.itemId)) ? Object.assign({}, x, { relisted: true }) : x) : items });   // v533: Relisted label; v538: Swapped
   }
   catch (e) { console.error('[ended list]', e.message); res.status(502).json({ error: 'Could not load your ended listings from eBay: ' + e.message }); }
 });

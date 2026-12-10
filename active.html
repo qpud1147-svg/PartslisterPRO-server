@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QPUD Lister Active v439</title>
+<title>QPUD Lister Active v440</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23000%22/%3E%3Cpath%20fill%3D%22%230000FF%22%20d%3D%22M32.0%2052.25752919483712C34.71419791026429%2052.25752919483712%2037.28703134603565%2051.80516287645974%2039.63368162261831%2050.92870313460356L43.054701905347265%2055.0H52.073755377996314L45.74062692071297%2047.16840811309157C49.64228641671789%2043.49293177627535%2052.01720958819914%2037.92317148125384%2052.01720958819914%2030.657037492317144C52.01720958819914%2016.74677320221266%2043.28088506453595%209.0%2032.0%209.0C20.662569145666872%209.0%2011.926244622003688%2016.74677320221266%2011.926244622003688%2030.657037492317144C11.926244622003688%2044.482483097725876%2020.662569145666872%2052.25752919483712%2032.0%2052.25752919483712ZM28.946527350952675%2036.67916410571604%2034.00737553779963%2043.32329440688383C33.357098955132145%2043.43638598647818%2032.70682237246466%2043.49293177627535%2032.0%2043.49293177627535C25.86478180700676%2043.49293177627535%2022.132759680393363%2038.969268592501535%2022.132759680393363%2030.657037492317144C22.132759680393363%2022.316533497234172%2025.86478180700676%2017.76459741856177%2032.0%2017.76459741856177C38.10694529809465%2017.76459741856177%2041.83896742470805%2022.288260602335583%2041.83896742470805%2030.657037492317144C41.83896742470805%2034.55869698832206%2041.01905347264905%2037.640442532267976%2039.49231714812538%2039.78918254456054L37.03257529194837%2036.67916410571604Z%22/%3E%3C/svg%3E">   <!-- tab icon: style 2 Q, pure blue #0000FF, on black -->
 <style>/* QPUD Lister logo: QPUD in pure blue, LISTER in white, same letter style as the tab icon */ .logo, .auth-logo { font-family: 'Inter', 'Barlow Condensed', sans-serif !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #fff !important; } .logo span, .auth-logo span { color: #0000FF !important; }</style>
 <!-- v387: click a listing → your own eBay-style view (big photos with arrows, price, shipping, condition, item specifics, description); sharper list photos; shipping on the rows when eBay gives it. -->
@@ -152,7 +152,7 @@
   /* v435: one status label on every listing — outlined, so it reads apart from the filled shipping badges */
   .shipbadge.stl { background: transparent; border: 1px solid currentColor; padding: 1px 9px; }
   .shipbadge.stl.act { color: #3cc47c; } .shipbadge.stl.sold { color: #5aa0ff; } .shipbadge.stl.end { color: #9a9a9a; }
-  .shipbadge.stl.rel { color: #14b8a6; } .shipbadge.stl.retn { color: #f08a24; }
+  .shipbadge.stl.rel { color: #14b8a6; } .shipbadge.stl.retn { color: #f08a24; } .shipbadge.stl.swap { color: #c084fc; }   /* v440 */
   .ebl.st .ebl-body { padding-right: 90px; }
   @media (max-width: 600px) { .ebl.st .ebl-body { padding-right: 0; } .ebl.st .shipbadges { position: static; order: 9; width: 100%; justify-content: flex-start; } }
   .shipbadge.can { color: #fff; background: #6b6b6b; }
@@ -288,7 +288,7 @@
 <header>
   <a href="/" class="logo-link" title="Home">
     <div class="logo"><span>QPUD</span>LISTER</div>
-    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v439</span></div>
+    <div class="logo-sub"><span style="font-size:9px;opacity:0.6;font-weight:400;letter-spacing:0.5px;">v440</span></div>
   </a>
   <nav class="page-tabs" aria-label="Pages">
     <a href="/">Home</a>
@@ -426,7 +426,7 @@
     <div class="ll-bar" style="margin-top:8px">
       <input type="search" id="fd-q" placeholder="SKU, part number, words from the title, or item number" oninput="fdSearch()">
     </div>
-    <div class="dr-note" id="fd-note">Searches your active, sold, ended, relaunched and returned listings, and every order on record.</div>
+    <div class="dr-note" id="fd-note">Searches your active, sold, ended, relaunched, swapped and returned listings, and every order on record.</div>
     <div class="error-box" id="fd-error" style="display:none"></div>
     <div id="fd-list"></div>
   </div>
@@ -1122,14 +1122,14 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
   let histShown = { sold: 50, ended: 50 };
   window.histMore = function (kind) { histShown[kind] += 50; histRender(kind); };
   // v435: STATUS LABELS + FIND A PART
-  const ST = { act: 'Active', sold: 'Sold', end: 'Ended', rel: 'Relaunched', retn: 'Returned' };   // v439: Relaunched (was Relisted)
+  const ST = { act: 'Active', sold: 'Sold', end: 'Ended', rel: 'Relaunched', swap: 'Swapped', retn: 'Returned' };   // v439: Relaunched (was Relisted); v440: + Swapped (Ended is only for listings you took down)
   const stLabel = k => '<span class="shipbadges"><span class="shipbadge stl ' + k + '">' + ST[k] + '</span></span>';
   const withSold = h => h ? h.replace('<span class="shipbadges">', '<span class="shipbadges"><span class="shipbadge stl sold">Sold</span>') : stLabel('sold');
   let fdTimer = null, fdSeq = 0, fdItems = [];
   window.fdSearch = function () {
     clearTimeout(fdTimer);
     const q = g('fd-q').value.trim();
-    if (q.replace(/\s/g, '').length < 2) { g('fd-list').innerHTML = ''; g('fd-note').textContent = 'Searches your active, sold, ended, relaunched and returned listings, and every order on record.'; return; }
+    if (q.replace(/\s/g, '').length < 2) { g('fd-list').innerHTML = ''; g('fd-note').textContent = 'Searches your active, sold, ended, relaunched, swapped and returned listings, and every order on record.'; return; }
     fdTimer = setTimeout(async () => {
       const my = ++fdSeq; g('fd-error').style.display = 'none'; g('fd-note').textContent = 'Searching everything…';
       try {
@@ -1141,8 +1141,8 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
       } catch (e) { if (my === fdSeq) { g('fd-note').textContent = ''; g('fd-error').textContent = e.message; g('fd-error').style.display = 'block'; } }
     }, 400);
   };
-  const FDK = { active: 'act', sold: 'sold', ended: 'end', relisted: 'rel', returned: 'retn' };
-  const FDW = { active: 'Listed', sold: 'Sold', ended: 'Ended', relisted: 'Ended', returned: 'Sold' };
+  const FDK = { active: 'act', sold: 'sold', ended: 'end', relisted: 'rel', swapped: 'swap', returned: 'retn' };   // v440: + swapped
+  const FDW = { active: 'Listed', sold: 'Sold', ended: 'Ended', relisted: 'Ended', swapped: 'Ended', returned: 'Sold' };
   function fdRender(d) {
     const a = fdItems, cnt = {}; a.forEach(x => { cnt[x.status] = (cnt[x.status] || 0) + 1; });
     g('fd-note').textContent = a.length ? a.length + ' found' + (d && d.total > a.length ? ' (showing ' + a.length + ' of ' + d.total + ')' : '') + ' · ' + Object.keys(FDK).filter(k => cnt[k]).map(k => cnt[k] + ' ' + ST[FDK[k]].toLowerCase()).join(', ') + (d && d.notes && d.notes.length ? ' · some of eBay didn’t answer, try again' : '') : 'Nothing found. Try the SKU, or fewer words.';
@@ -1171,7 +1171,7 @@ pageCache.rerun = () => { loadListings(false); loadDaily(false); };   // v380: f
     if (sold) setTimeout(soLoadReturns, 0);   // v420
     g(P + '-list').innerHTML = a.slice(0, histShown[kind]).map((x, ix) => {
       const ran = daysBetween(x.start, sold ? x.soldAt : x.endedAt);
-      return '<div class="ebl ll' + (sold ? '' : ' st') + '"><span class="ebl-n">' + (ix + 1) + '</span>' + (sold ? withSold(shipBadgeHTML(x.order, x.order && soRet[x.order.id])) : stLabel((x.relisted || relaunchedOld().has(String(x.itemId))) ? 'rel' : 'end')) + photo(x) + '<div class="ebl-body"' + (sold ? ' style="padding-right:200px"' : '') + '><div class="ebl-title"><a href="#" onclick="openListing(\'' + esc(x.itemId) + '\');return false">' + esc(x.title || ('Item ' + x.itemId)) + '</a></div>' +
+      return '<div class="ebl ll' + (sold ? '' : ' st') + '"><span class="ebl-n">' + (ix + 1) + '</span>' + (sold ? withSold(shipBadgeHTML(x.order, x.order && soRet[x.order.id])) : stLabel(x.swapped ? 'swap' : (x.relisted || relaunchedOld().has(String(x.itemId))) ? 'rel' : 'end')) + photo(x) + '<div class="ebl-body"' + (sold ? ' style="padding-right:200px"' : '') + '><div class="ebl-title"><a href="#" onclick="openListing(\'' + esc(x.itemId) + '\');return false">' + esc(x.title || ('Item ' + x.itemId)) + '</a></div>' +
         '<div class="ebl-price">' + (sold ? '<span class="yo-g">' + money(x.price) + '</span>' : money(x.price)) + (sold && x.qty > 1 ? '<small>' + x.qty + ' sold</small>' : '') + '</div>' + (sold && x.shipping != null ? '<div class="ebl-ship">' + (x.shipping === 0 ? 'Free shipping' : '+' + money(x.shipping) + ' shipping') + '</div>' : '') +
         '<div class="ebl-sub">' + (sold ? 'Sold <b>' + esc(dstr(x.soldAt)) + '</b>' : 'Ended <b>' + esc(dstr(x.endedAt)) + '</b>') + (ran != null ? ' · ran <b>' + ran + (ran === 1 ? ' day' : ' days') + '</b>' : '') + '</div>' +
         (x.sku ? '<div class="ebl-sku-l"><small>SKU</small>' + esc(x.sku) + '</div>' : '<div class="ebl-sub" style="opacity:.55">No SKU</div>') + (sold && x.swap ? swapTagHTML(x.swap) : '') + chkBtns(x) + '</div></div>';   // v414
